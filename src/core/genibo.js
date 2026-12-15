@@ -1,7 +1,7 @@
 // @ts-check
 'use strict';
 /**
- * GENIBO (SD / Edu) for simulation. Dongbu publishes no 3D data or motion protocol for GENIBO, so
+ * GENIBO (SD / Edu) for simulation. HYULIM A-TECH (robot division, formerly Dongbu Robot) publishes no 3D data or motion protocol for GENIBO, so
  * this is our own simple model of its 15 joints, built from boxes and balls in the same part format
  * the DR-SIM robots use (see dhf.js), so one renderer and one motion editor serve both.
  *

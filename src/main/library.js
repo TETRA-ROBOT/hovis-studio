@@ -1,8 +1,8 @@
 // @ts-check
 'use strict';
 /**
- * Robot models. HOVIS robots come from a DR-SIM folder on this PC (DR-SIM is Dongbu Robot's free
- * motion tool; its robot files and part meshes are not ours to redistribute, so we read them where
+ * Robot models. HOVIS robots come from a DR-SIM folder on this PC (DR-SIM is the free motion tool of
+ * HYULIM A-TECH's robot division, formerly Dongbu Robot; its robot files and part meshes are not ours to redistribute, so we read them where
  * the user installed or unpacked it). GENIBO is our own built-in model.
  */
 const fs = require('node:fs');
@@ -29,6 +29,7 @@ function candidateFolders() {
   const roots = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
   const out = [];
   for (const root of roots) {
+    // Install folders still carry the old company names.
     for (const vendor of ['DST Robot', 'Dongbu Robot', 'DongbuRobot', 'Robobuilder']) {
       for (const app of ['DR-SIM', 'DR-SIM for Genie', 'DR-SIM_GENIE', 'DR-SIM Genie']) out.push(path.join(/** @type {string} */ (root), vendor, app));
     }

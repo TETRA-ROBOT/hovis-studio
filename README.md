@@ -13,13 +13,13 @@ HOVIS 휴머노이드(Lite·Eco Plus·Genie·Fighter)와 GENIBO 의 모션을 **
 
 ## 준비물: DR-SIM 폴더
 
-HOVIS 로봇의 3D 모델은 동부로봇 DR-SIM 에 들어 있는 파일을 써요. **이 앱에는 들어 있지 않아요.** DR-SIM 을 설치한 다음 앱 위쪽의 **📁 DR-SIM 폴더** 버튼으로 설치 폴더를 골라 주세요. 앱이 아래 로봇들을 찾아서 목록에 보여 줘요.
+HOVIS 로봇의 3D 모델은 휴림에이텍 로봇사업부의 DR-SIM 에 들어 있는 파일을 써요. **이 앱에는 들어 있지 않아요.** DR-SIM 을 설치한 다음 앱 위쪽의 **📁 DR-SIM 폴더** 버튼으로 설치 폴더를 골라 주세요. 앱이 아래 로봇들을 찾아서 목록에 보여 줘요.
 
-- HOVIS Lite (20·19·18·16축), HOVIS Eco Plus, HOVIS Fighter
-- HOVIS Genie: DR-SIM for Genie 폴더도 함께 골라 주세요.
-- GENIBO (SD·Edu): 공개된 3D 데이터가 없어서 앱에 들어 있는 간단한 모델로 시뮬레이션만 해요.
+- HOVIS Lite (20·19·18·16축), HOVIS Fighter, HOVIS Eco Plus (단종)
+- HOVIS Genie (단종): DR-SIM for Genie 폴더도 함께 골라 주세요.
+- GENIBO SD·Edu (단종): 공개된 3D 데이터가 없어서 앱에 들어 있는 간단한 모델로 시뮬레이션만 해요.
 
-DR-SIM 설치 파일은 [HOVIS 자료실](https://hovis.co.kr)의 소프트웨어 메뉴에 있어요.
+DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.kr)의 소프트웨어 메뉴에 있어요. 설치 폴더 이름은 예전 회사 이름(`Dongbu Robot`)으로 만들어져요.
 
 ## 설치
 
@@ -67,4 +67,4 @@ npm run dist:linux # Ubuntu 설치 파일 (Linux 에서)
 
 ## 라이선스
 
-[Apache-2.0](LICENSE). DR-SIM 의 로봇 파일과 3D 데이터는 동부로봇의 자료라 이 저장소에 포함하지 않아요.
+[Apache-2.0](LICENSE). DR-SIM 의 로봇 파일과 3D 데이터는 휴림에이텍 로봇사업부의 자료라 이 저장소에 포함하지 않아요.

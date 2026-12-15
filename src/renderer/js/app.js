@@ -67,7 +67,7 @@ async function loadRobots(selectId) {
   const empty = $('empty-robot');
   empty.classList.toggle('hidden', hovisCount > 0);
   empty.innerHTML = hovisCount ? '' : `<h2>HOVIS 로봇 모델이 아직 없어요</h2>
-    <p>HOVIS 로봇의 3D 모델은 동부로봇의 무료 프로그램 DR-SIM 안에 있어요.<br>
+    <p>HOVIS 로봇의 3D 모델은 휴림에이텍 로봇사업부의 무료 프로그램 DR-SIM 안에 있어요.<br>
     DR-SIM 을 설치했거나 설치 파일(.msi)을 푼 폴더를 알려 주세요. GENIBO 는 지금 바로 쓸 수 있어요.</p>
     <button class="btn" id="empty-folder">📁 DR-SIM 폴더 고르기</button>`;
   $('empty-folder')?.addEventListener('click', pickFolder);
