@@ -1,7 +1,7 @@
 {
   "name": "hovis-studio",
   "productName": "HOVIS Studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "HOVIS·GENIBO 로봇 모션을 3D로 만들고 시뮬레이션하고 블록으로 프로그래밍해서 로봇에 넣는 앱",
   "main": "src/main/main.js",
   "license": "Apache-2.0",
