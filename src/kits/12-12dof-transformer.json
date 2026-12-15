@@ -1,0 +1,1900 @@
+{
+ "id": "12dof-transformer",
+ "dof": 12,
+ "order": 122,
+ "name": {
+  "ko": "변신 바퀴·보행 로봇 (12자유도)",
+  "en": "Wheel & leg transformer (12 DOF)"
+ },
+ "summary": {
+  "ko": "다리 끝에 바퀴가 달려 있어서, 다리를 옆으로 펴고 바퀴로 달리다가 무릎을 굽혀 다리로 걷기도 하는 변신 로봇이에요.",
+  "en": "A transformer with a wheel at the end of each leg: it spreads its legs and drives on the wheels, then bends its knees to walk."
+ },
+ "source": "12DOF_Dual_Use(Wheel_&_Leg)_Transformer_assembly_manual_kor.pdf, Motion Files (transform_walk_left, transform_show2, transform_wait), Program Source (trf_pos, trf_move)",
+ "links": [
+  {
+   "name": "chassis",
+   "parent": null,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      66,
+      4,
+      150
+     ],
+     "at": [
+      0,
+      20,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      66,
+      4,
+      150
+     ],
+     "at": [
+      0,
+      56,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      32,
+      40
+     ],
+     "at": [
+      0,
+      38,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      32,
+      30
+     ],
+     "at": [
+      31,
+      38,
+      50
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      32,
+      30
+     ],
+     "at": [
+      -31,
+      38,
+      50
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      32,
+      30
+     ],
+     "at": [
+      31,
+      38,
+      -50
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      32,
+      30
+     ],
+     "at": [
+      -31,
+      38,
+      -50
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "hip_servos",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -45,
+      38,
+      49
+     ],
+     "rot": [
+      0,
+      90,
+      180
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      45,
+      38,
+      49
+     ],
+     "rot": [
+      0,
+      90,
+      180
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      -45,
+      38,
+      -49
+     ],
+     "rot": [
+      0,
+      -90,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      45,
+      38,
+      -49
+     ],
+     "rot": [
+      0,
+      -90,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "psd",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      44,
+      13,
+      10
+     ],
+     "at": [
+      0,
+      38,
+      72
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      4,
+      2
+     ],
+     "at": [
+      -12,
+      38,
+      78
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "accent"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      4,
+      2
+     ],
+     "at": [
+      12,
+      38,
+      78
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "controller",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      58,
+      32,
+      70
+     ],
+     "at": [
+      0,
+      74,
+      32
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      2,
+      40
+     ],
+     "at": [
+      0,
+      91,
+      34
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      12,
+      2,
+      12
+     ],
+     "at": [
+      -8,
+      92.5,
+      34
+     ],
+     "color": "accent"
+    },
+    {
+     "type": "box",
+     "size": [
+      12,
+      2,
+      12
+     ],
+     "at": [
+      8,
+      92.5,
+      34
+     ],
+     "color": "plate"
+    }
+   ]
+  },
+  {
+   "name": "battery",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      50,
+      4,
+      66
+     ],
+     "at": [
+      0,
+      60,
+      -40
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      44,
+      26,
+      64
+     ],
+     "at": [
+      0,
+      75,
+      -40
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      16,
+      2,
+      16
+     ],
+     "at": [
+      0,
+      89,
+      -40
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "ir",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      18,
+      8,
+      8
+     ],
+     "at": [
+      0,
+      62,
+      71
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      4,
+      2
+     ],
+     "at": [
+      0,
+      67,
+      71
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "hip_fr",
+   "parent": "chassis",
+   "at": [
+    -45,
+    57,
+    60
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 0,
+    "axis": "y",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "오른쪽 앞 엉덩이(다리 돌리기)",
+     "en": "Right front hip (leg swing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "cyl",
+     "size": [
+      11,
+      3
+     ],
+     "at": [
+      0,
+      1.5,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      46,
+      3,
+      52
+     ],
+     "at": [
+      -17.5,
+      1.5,
+      15
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      3.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      -38.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      6,
+      3
+     ],
+     "at": [
+      -41.5,
+      -27,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "plate"
+    }
+   ]
+  },
+  {
+   "name": "knee_fr",
+   "parent": "hip_fr",
+   "at": [
+    0,
+    -27,
+    28
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 1,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -90,
+     90
+    ],
+    "label": {
+     "ko": "오른쪽 앞 무릎(다리 들기)",
+     "en": "Right front knee (leg lift)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -17.5,
+      -11,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      -17.5,
+      -11,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      -17.5,
+      -28,
+      14
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      -17.5,
+      6,
+      14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "wheel_fr",
+   "parent": "knee_fr",
+   "at": [
+    -17.5,
+    0,
+    47
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 2,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "오른쪽 앞 바퀴 (바퀴 모드)",
+     "en": "Right front wheel (wheel mode)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      12
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      13
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      40,
+      2
+     ],
+     "at": [
+      0,
+      0,
+      14
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "hip_fl",
+   "parent": "chassis",
+   "at": [
+    45,
+    57,
+    60
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 3,
+    "axis": "y",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "왼쪽 앞 엉덩이(다리 돌리기)",
+     "en": "Left front hip (leg swing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "cyl",
+     "size": [
+      11,
+      3
+     ],
+     "at": [
+      0,
+      1.5,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      46,
+      3,
+      52
+     ],
+     "at": [
+      17.5,
+      1.5,
+      15
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      -3.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      38.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      6,
+      3
+     ],
+     "at": [
+      41.5,
+      -27,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "plate"
+    }
+   ]
+  },
+  {
+   "name": "knee_fl",
+   "parent": "hip_fl",
+   "at": [
+    0,
+    -27,
+    28
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 4,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -90,
+     90
+    ],
+    "label": {
+     "ko": "왼쪽 앞 무릎(다리 들기)",
+     "en": "Left front knee (leg lift)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      17.5,
+      -11,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      17.5,
+      -11,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      17.5,
+      -28,
+      14
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      17.5,
+      6,
+      14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "wheel_fl",
+   "parent": "knee_fl",
+   "at": [
+    17.5,
+    0,
+    47
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 5,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "왼쪽 앞 바퀴 (바퀴 모드)",
+     "en": "Left front wheel (wheel mode)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      12
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      13
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      40,
+      2
+     ],
+     "at": [
+      0,
+      0,
+      14
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "hip_rr",
+   "parent": "chassis",
+   "at": [
+    -45,
+    57,
+    -60
+   ],
+   "rot": [
+    180,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 6,
+    "axis": "y",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "오른쪽 뒤 엉덩이(다리 돌리기)",
+     "en": "Right rear hip (leg swing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "cyl",
+     "size": [
+      11,
+      3
+     ],
+     "at": [
+      0,
+      1.5,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      46,
+      3,
+      52
+     ],
+     "at": [
+      17.5,
+      1.5,
+      15
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      -3.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      38.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      6,
+      3
+     ],
+     "at": [
+      41.5,
+      -27,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "plate"
+    }
+   ]
+  },
+  {
+   "name": "knee_rr",
+   "parent": "hip_rr",
+   "at": [
+    0,
+    -27,
+    28
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 7,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -90,
+     90
+    ],
+    "label": {
+     "ko": "오른쪽 뒤 무릎(다리 들기)",
+     "en": "Right rear knee (leg lift)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      17.5,
+      -11,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      17.5,
+      -11,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      17.5,
+      -28,
+      14
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      17.5,
+      6,
+      14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "wheel_rr",
+   "parent": "knee_rr",
+   "at": [
+    17.5,
+    0,
+    47
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 8,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "오른쪽 뒤 바퀴 (바퀴 모드)",
+     "en": "Right rear wheel (wheel mode)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      12
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      13
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      40,
+      2
+     ],
+     "at": [
+      0,
+      0,
+      14
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "hip_rl",
+   "parent": "chassis",
+   "at": [
+    45,
+    57,
+    -60
+   ],
+   "rot": [
+    180,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 9,
+    "axis": "y",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "왼쪽 뒤 엉덩이(다리 돌리기)",
+     "en": "Left rear hip (leg swing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "cyl",
+     "size": [
+      11,
+      3
+     ],
+     "at": [
+      0,
+      1.5,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      46,
+      3,
+      52
+     ],
+     "at": [
+      -17.5,
+      1.5,
+      15
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      3.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      42,
+      26
+     ],
+     "at": [
+      -38.5,
+      -19,
+      28
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      6,
+      3
+     ],
+     "at": [
+      -41.5,
+      -27,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "plate"
+    }
+   ]
+  },
+  {
+   "name": "knee_rl",
+   "parent": "hip_rl",
+   "at": [
+    0,
+    -27,
+    28
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 10,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -90,
+     90
+    ],
+    "label": {
+     "ko": "왼쪽 뒤 무릎(다리 들기)",
+     "en": "Left rear knee (leg lift)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -17.5,
+      -11,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      -17.5,
+      -11,
+      28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      -17.5,
+      -28,
+      14
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      10,
+      8,
+      4
+     ],
+     "at": [
+      -17.5,
+      6,
+      14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "wheel_rl",
+   "parent": "knee_rl",
+   "at": [
+    -17.5,
+    0,
+    47
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 11,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "왼쪽 뒤 바퀴 (바퀴 모드)",
+     "en": "Left rear wheel (wheel mode)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      12
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      13
+     ],
+     "at": [
+      0,
+      0,
+      7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      40,
+      2
+     ],
+     "at": [
+      0,
+      0,
+      14
+     ],
+     "color": "accent"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": {
+    "ko": "엉덩이 서보 준비하기 (0·3·6·9번)",
+    "en": "Prepare the hip servos (IDs 0, 3, 6, 9)"
+   },
+   "text": {
+    "ko": "혼이 달린 서보 4개에 L자 조인트를 8개씩 붙여요. 이 서보들이 엉덩이예요: 오른쪽 앞 0번, 왼쪽 앞 3번, 오른쪽 뒤 6번, 왼쪽 뒤 9번. 먼저 서보마다 ID를 정해 두고, 혼을 달기 전에 모두 0°(가운데)에 맞춰요.",
+    "en": "Fit eight L-joints to each of four servos with horns. These are the hips: right front ID 0, left front ID 3, right rear ID 6, left rear ID 9. Set each ID first and put every servo at 0° (centre) before its horn goes on."
+   },
+   "show": [
+    "hip_servos"
+   ],
+   "highlight": [
+    "hip_servos"
+   ]
+  },
+  {
+   "title": {
+    "ko": "무릎·바퀴 서보 짝 만들기",
+    "en": "Pair the knee and wheel servos"
+   },
+   "text": {
+    "ko": "서보 2개를 L자 조인트로 ㄱ자로 붙여 한 쌍을 만들어요. 무릎 서보 혼과 바퀴 서보 혼이 서로 직각을 보게 해요. 짝은 1번+2번, 4번+5번, 7번+8번, 10번+11번이에요 (앞 번호가 무릎, 뒤 번호가 바퀴). 1·2번과 7·8번은 같은 모양, 4·5번과 10·11번은 거울처럼 반대 모양이에요. 75mm 케이블로 두 서보를 이어요.",
+    "en": "Join two servos at right angles with L-joints so the knee horn and the wheel horn face 90° apart. The pairs are 1+2, 4+5, 7+8 and 10+11 (first number knee, second wheel). 1+2 and 7+8 are built the same; 4+5 and 10+11 are mirror images. Link the two servos with a 75 mm cable."
+   },
+   "show": [
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl"
+   ],
+   "highlight": [
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl"
+   ]
+  },
+  {
+   "title": {
+    "ko": "브래킷으로 엉덩이와 무릎 잇기",
+    "en": "Join hip and knee with the brackets"
+   },
+   "text": {
+    "ko": "U2·U4 브래킷 4세트를 만들어요. 무릎 서보(1·4·7·10번)를 0°에 두고 혼에 브래킷 한쪽을, 반대쪽에는 부싱을 끼워요. 브래킷의 다른 쪽은 0°에 둔 엉덩이 서보(0·3·6·9번) 혼에 고정해요. 0°일 때 다리가 몸 앞뒤로 쭉 펴져야 해요.",
+    "en": "Build four U2 + U4 bracket sets. With the knee servo (1, 4, 7, 10) at 0°, screw one side of the bracket to its horn and put a bushing on the other side. Fix the other end of the bracket to the hip servo horn (0, 3, 6, 9), also at 0°. At 0° each leg points straight forward or back."
+   },
+   "show": [
+    "hip_servos",
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl",
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl"
+   ],
+   "highlight": [
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl"
+   ]
+  },
+  {
+   "title": {
+    "ko": "몸통 틀 만들고 다리 달기",
+    "en": "Build the body frame and fit the legs"
+   },
+   "text": {
+    "ko": "유니버설 플레이트 4장과 L자 조인트로 가운데 상자를 만들고, 위아래에 앞/뒤 판을 붙여요. 엉덩이 서보를 판 네 모서리에 나사로 고정해요: 0번과 3번은 앞쪽, 6번과 9번은 뒤쪽이에요.",
+    "en": "Make the centre box from four universal plates and L-joints, then add the front/back plates above and below. Screw the hip servos to the four corners: IDs 0 and 3 at the front, 6 and 9 at the back."
+   },
+   "show": [
+    "chassis",
+    "hip_servos",
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl",
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl"
+   ],
+   "highlight": [
+    "chassis"
+   ]
+  },
+  {
+   "title": {
+    "ko": "거리 센서 달기",
+    "en": "Add the distance sensor"
+   },
+   "text": {
+    "ko": "몸 앞쪽 두 판 사이에 PSD 거리 센서를 달고 3핀 케이블을 꽂아 둬요.",
+    "en": "Mount the PSD distance sensor between the two plates at the front and plug in its 3-pin cable."
+   },
+   "show": [
+    "chassis",
+    "hip_servos",
+    "psd",
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl",
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl"
+   ],
+   "highlight": [
+    "psd"
+   ]
+  },
+  {
+   "title": {
+    "ko": "제어기 올리기",
+    "en": "Mount the controller"
+   },
+   "text": {
+    "ko": "제어기(DRC)를 윗판 앞쪽에 L자 조인트로 고정해요. 버튼이 위를 보게 해요.",
+    "en": "Fix the DRC controller on the front of the top plate with L-joints, buttons facing up."
+   },
+   "show": [
+    "chassis",
+    "hip_servos",
+    "psd",
+    "controller",
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl",
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl"
+   ],
+   "highlight": [
+    "controller"
+   ]
+  },
+  {
+   "title": {
+    "ko": "배터리 달기",
+    "en": "Fit the battery"
+   },
+   "text": {
+    "ko": "배터리 홀더를 윗판 뒤쪽에 달고 배터리를 넣어요. 홀더 방향을 그림과 맞춰야 배터리가 빠지지 않아요.",
+    "en": "Fit the battery holder at the back of the top plate and slide the battery in. Match the holder direction to the picture so the battery stays in."
+   },
+   "show": [
+    "chassis",
+    "hip_servos",
+    "psd",
+    "controller",
+    "battery",
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl",
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl"
+   ],
+   "highlight": [
+    "battery"
+   ]
+  },
+  {
+   "title": {
+    "ko": "바퀴 끼우기",
+    "en": "Fit the wheels"
+   },
+   "text": {
+    "ko": "바퀴 4개를 바퀴 서보(2·5·8·11번) 혼에 나사로 고정해요. 이 4개는 계속 도는 바퀴 모드로 쓰고, 나머지 8개는 각도를 맞추는 관절 모드로 써요.",
+    "en": "Screw the four wheels onto the wheel servos (IDs 2, 5, 8, 11). These four run in endless-turn wheel mode; the other eight are position joints."
+   },
+   "show": [
+    "chassis",
+    "hip_servos",
+    "psd",
+    "controller",
+    "battery",
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl",
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl",
+    "wheel_fr",
+    "wheel_fl",
+    "wheel_rr",
+    "wheel_rl"
+   ],
+   "highlight": [
+    "wheel_fr",
+    "wheel_fl",
+    "wheel_rr",
+    "wheel_rl"
+   ]
+  },
+  {
+   "title": {
+    "ko": "케이블과 리모컨 수신기",
+    "en": "Cables and IR receiver"
+   },
+   "text": {
+    "ko": "200mm·300mm 케이블로 엉덩이 서보와 무릎 서보를 이어 제어기까지 연결해요. 리모컨 수신기를 앞쪽 위에 달고 제어기에 꽂으면 완성이에요!",
+    "en": "Chain the hip and knee servos to the controller with the 200 mm and 300 mm cables. Fit the IR receiver at the front top, plug it in and you are done!"
+   },
+   "show": [
+    "chassis",
+    "hip_servos",
+    "psd",
+    "controller",
+    "battery",
+    "ir",
+    "hip_fr",
+    "hip_fl",
+    "hip_rr",
+    "hip_rl",
+    "knee_fr",
+    "knee_fl",
+    "knee_rr",
+    "knee_rl",
+    "wheel_fr",
+    "wheel_fl",
+    "wheel_rr",
+    "wheel_rl"
+   ],
+   "highlight": [
+    "ir"
+   ]
+  }
+ ],
+ "demo": {
+  "name": {
+   "ko": "바퀴로 달리다 다리로 걷기",
+   "en": "Drive, transform and walk"
+  },
+  "frames": [
+   {
+    "ms": 1000,
+    "deg": {
+     "0": -90,
+     "1": 0,
+     "2": 0,
+     "3": 90,
+     "4": 0,
+     "5": 0,
+     "6": 90,
+     "7": 0,
+     "8": 0,
+     "9": -90,
+     "10": 0,
+     "11": 0
+    }
+   },
+   {
+    "ms": 1500,
+    "deg": {
+     "2": -150,
+     "5": 150,
+     "8": -150,
+     "11": 150
+    }
+   },
+   {
+    "ms": 1500,
+    "deg": {
+     "2": 0,
+     "5": 0,
+     "8": 0,
+     "11": 0
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "1": -8,
+     "4": 8,
+     "7": -8,
+     "10": 8
+    }
+   },
+   {
+    "ms": 1000,
+    "deg": {
+     "1": -30,
+     "4": 30,
+     "7": -30,
+     "10": 30
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -30,
+     "4": 50,
+     "7": -10,
+     "10": 0
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -50,
+     "4": 50,
+     "7": -10,
+     "10": 10
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -10,
+     "4": 10,
+     "7": -10,
+     "10": 30
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -10,
+     "4": 10,
+     "7": -30,
+     "10": 30
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -30,
+     "4": 50,
+     "7": -10,
+     "10": 0
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -50,
+     "4": 50,
+     "7": -10,
+     "10": 10
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -10,
+     "4": 10,
+     "7": -10,
+     "10": 30
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "1": -10,
+     "4": 10,
+     "7": -30,
+     "10": 30
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "1": -30,
+     "4": 30,
+     "7": -30,
+     "10": 30
+    }
+   },
+   {
+    "ms": 1000,
+    "deg": {
+     "1": 0,
+     "4": 0,
+     "7": 0,
+     "10": 0
+    }
+   },
+   {
+    "ms": 1500,
+    "deg": {
+     "2": 150,
+     "5": -150,
+     "8": 150,
+     "11": -150
+    }
+   }
+  ]
+ }
+}
