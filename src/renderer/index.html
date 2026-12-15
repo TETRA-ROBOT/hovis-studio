@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'">
+  <title>HOVIS Studio</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="../../node_modules/blockly/blockly_compressed.js"></script>
+  <script src="../../node_modules/blockly/blocks_compressed.js"></script>
+  <script src="../../node_modules/blockly/msg/ko.js"></script>
+  <script src="../core/design.js"></script>
+  <script src="../core/timeline.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🤖 HOVIS Studio</div>
+    <label class="field">로봇
+      <select id="robot-select"></select>
+    </label>
+    <button id="drsim-folder" class="btn ghost" title="HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요">📁 DR-SIM 폴더</button>
+    <nav class="tabs">
+      <button class="tab active" data-tab="motion">🎬 모션 만들기</button>
+      <button class="tab" data-tab="blocks">🧩 블록 프로그래밍</button>
+      <button class="tab" data-tab="robot">⬇️ 로봇에 넣기</button>
+    </nav>
+    <div class="conn">
+      <select id="port-select"></select>
+      <select id="baud-select">
+        <option>57600</option><option selected>115200</option><option>200000</option><option>250000</option>
+        <option>400000</option><option>500000</option><option>666666</option>
+      </select>
+      <button id="connect-btn" class="btn">연결</button>
+      <span id="conn-state" class="pill off">연결 안 됨</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="stage" class="stage">
+      <div id="viewer" class="viewer"></div>
+      <div class="viewer-tools">
+        <button id="view-front" class="btn small ghost">앞</button>
+        <button id="view-side" class="btn small ghost">옆</button>
+        <button id="view-back" class="btn small ghost">뒤</button>
+        <button id="view-top" class="btn small ghost">위</button>
+        <label class="check"><input type="checkbox" id="live-toggle"> 진짜 로봇도 같이 움직이기</label>
+      </div>
+      <div id="empty-robot" class="empty hidden"></div>
+    </section>
+
+    <section id="tab-motion" class="panel">
+      <div class="motion-side">
+        <div class="box">
+          <div class="box-head">모션 목록
+            <span class="spacer"></span>
+            <button id="motion-new" class="btn small">새 모션</button>
+            <button id="motion-open" class="btn small ghost">열기</button>
+          </div>
+          <ul id="motion-list" class="motion-list"></ul>
+          <div class="row">
+            <input id="motion-name" class="grow" placeholder="모션 이름">
+            <button id="motion-save" class="btn small">저장</button>
+            <button id="motion-save-as" class="btn small ghost">다른 이름</button>
+          </div>
+        </div>
+        <div class="box joints-box">
+          <div class="box-head">관절
+            <span class="spacer"></span>
+            <button id="pose-home" class="btn small ghost" title="모든 서보가 가운데(512)에 있는 자세">기본 자세</button>
+            <button id="pose-mirror" class="btn small ghost" title="오른쪽 관절을 왼쪽에 거울처럼 복사">좌우 대칭 ▶</button>
+          </div>
+          <div id="joint-list" class="joint-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-blocks" class="panel hidden">
+      <div id="blockly" class="blockly"></div>
+      <div class="block-bar">
+        <button id="prog-run" class="btn">▶ 실행</button>
+        <button id="prog-stop" class="btn ghost">⏹ 멈추기</button>
+        <span id="prog-state" class="muted"></span>
+        <span class="spacer"></span>
+        <button id="prog-open" class="btn small ghost">열기</button>
+        <button id="prog-save" class="btn small ghost">저장</button>
+      </div>
+    </section>
+
+    <section id="tab-robot" class="panel hidden">
+      <div class="box">
+        <div class="box-head">로봇(DRC-005T)에 모션 넣기</div>
+        <p class="muted">아래 순서대로 로봇의 0번부터 저장돼요. 로봇에 있던 모션 목록은 지워지고 새로 써요.
+          모션 번호는 DR-Visual Logic 과 리모컨에서 쓰는 번호와 같아요.</p>
+        <ol id="download-list" class="download-list"></ol>
+        <div class="row">
+          <button id="download-btn" class="btn">⬇️ 로봇에 넣기</button>
+          <button id="robot-list-btn" class="btn ghost">로봇에 있는 모션 보기</button>
+        </div>
+        <div id="download-progress" class="progress hidden"><div></div></div>
+        <div id="download-state" class="muted"></div>
+        <ol id="robot-motions" class="robot-motions" start="0"></ol>
+      </div>
+      <div class="box">
+        <div class="box-head">로봇에 저장된 것 실행하기</div>
+        <div class="row">
+          <label class="field">모션 번호 <input id="play-no" type="number" min="0" max="127" value="0"></label>
+          <button id="play-ready" class="btn small ghost" title="첫 자세로만 천천히 가요 (넘어짐 방지)">준비 자세</button>
+          <button id="play-motion" class="btn small">▶ 모션 실행</button>
+          <button id="stop-motion" class="btn small ghost">⏹ 정지</button>
+        </div>
+        <div class="row">
+          <button id="task-run" class="btn small">▶ 태스크 실행</button>
+          <button id="task-stop" class="btn small ghost">⏹ 태스크 정지</button>
+          <button id="torque-on" class="btn small ghost">💪 힘주기</button>
+          <button id="torque-off" class="btn small ghost">😴 힘빼기</button>
+        </div>
+        <p class="muted">태스크(DR-Visual Logic 프로그램)를 로봇에 넣는 기능은 아직 없어요. 지금은 DR-Visual Logic 으로 넣은 태스크를 실행·정지만 할 수 있어요.</p>
+      </div>
+    </section>
+
+    <footer id="timeline" class="timeline">
+      <div class="timeline-bar">
+        <button id="play-btn" class="btn">▶ 재생</button>
+        <button id="pause-btn" class="btn ghost">⏹</button>
+        <label class="check"><input type="checkbox" id="loop-toggle"> 반복</label>
+        <span id="time-label" class="muted">0.00 / 0.00초</span>
+        <input id="scrub" type="range" min="0" max="1000" value="0" class="grow">
+        <button id="frame-add" class="btn small">➕ 지금 자세 추가</button>
+        <button id="frame-update" class="btn small ghost">✏️ 선택한 프레임에 저장</button>
+        <button id="frame-copy" class="btn small ghost">복사</button>
+        <button id="frame-delete" class="btn small ghost">삭제</button>
+      </div>
+      <div id="frames" class="frames"></div>
+    </footer>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

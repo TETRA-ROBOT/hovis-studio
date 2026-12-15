@@ -1,0 +1,115 @@
+// @ts-check
+'use strict';
+/**
+ * Robot models. HOVIS robots come from a DR-SIM folder on this PC (DR-SIM is Dongbu Robot's free
+ * motion tool; its robot files and part meshes are not ours to redistribute, so we read them where
+ * the user installed or unpacked it). GENIBO is our own built-in model.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { parseDhf } = require('../core/dhf');
+const { parseDat } = require('../core/dat');
+const { geniboRobot } = require('../core/genibo');
+
+/** Friendly names for DR-SIM's robot files. */
+const KNOWN = {
+  'humanoid_20.dhf': { name: 'HOVIS Lite 20축', family: 'hovis', order: 1 },
+  'humanoid_19.dhf': { name: 'HOVIS Lite 19축', family: 'hovis', order: 2 },
+  'humanoid_19_no_head.dhf': { name: 'HOVIS Lite 19축 (머리 없음)', family: 'hovis', order: 3 },
+  'humanoid_18.dhf': { name: 'HOVIS Lite 18축', family: 'hovis', order: 4 },
+  'humanoid_16.dhf': { name: 'HOVIS Lite 16축', family: 'hovis', order: 5 },
+  'humanoid_20_eco.dhf': { name: 'HOVIS Eco Plus 20축', family: 'hovis', order: 6 },
+  'humanoid_genie.dhf': { name: 'HOVIS Genie', family: 'hovis', order: 7 },
+  'hovis_Fighter.dhf': { name: 'HOVIS Fighter 17축', family: 'hovis', order: 8 },
+  'model_5dof.dhf': { name: '5축 로봇팔', family: 'hovis', order: 20 },
+};
+
+/** Places DR-SIM and DR-SIM for Genie install to on Windows. */
+function candidateFolders() {
+  const roots = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
+  const out = [];
+  for (const root of roots) {
+    for (const vendor of ['DST Robot', 'Dongbu Robot', 'DongbuRobot', 'Robobuilder']) {
+      for (const app of ['DR-SIM', 'DR-SIM for Genie', 'DR-SIM_GENIE', 'DR-SIM Genie']) out.push(path.join(/** @type {string} */ (root), vendor, app));
+    }
+  }
+  return out;
+}
+
+/** @param {string} dir */
+function isDrsimFolder(dir) {
+  try {
+    return fs.existsSync(path.join(dir, 'Robot')) && fs.readdirSync(dir).some((n) => /^\d\d\.dat$/.test(n));
+  } catch {
+    return false;
+  }
+}
+
+/** A folder the user picked may be DR-SIM itself or contain it a level or two down (an unpacked MSI). */
+function findDrsimFolders(dir, depth = 3) {
+  if (isDrsimFolder(dir)) return [dir];
+  if (depth === 0) return [];
+  let names = [];
+  try {
+    names = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  } catch {
+    return [];
+  }
+  return names.flatMap((n) => findDrsimFolders(path.join(dir, n), depth - 1));
+}
+
+/** @param {string[]} folders */
+function listRobots(folders) {
+  const robots = [{ id: 'builtin:genibo', name: 'GENIBO (SD·Edu)', family: 'genibo', source: '내장 모델', order: 50 }];
+  const seen = new Set();
+  for (const folder of folders) {
+    const robotDir = path.join(folder, 'Robot');
+    let files = [];
+    try {
+      files = fs.readdirSync(robotDir).filter((n) => n.toLowerCase().endsWith('.dhf'));
+    } catch {
+      continue;
+    }
+    const genie = /genie/i.test(folder);
+    for (const f of files) {
+      // DR-SIM for Genie ships the Lite robots too; take Genie from its own folder, the rest from DR-SIM.
+      const isGenie = f === 'humanoid_genie.dhf';
+      if (genie !== isGenie && folders.some((o) => /genie/i.test(o) !== genie && isDrsimFolder(o))) continue;
+      const known = KNOWN[f];
+      const key = known?.name || f;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      robots.push({
+        id: path.join(robotDir, f), name: known?.name || f.replace(/\.dhf$/i, ''), family: 'hovis',
+        source: path.basename(folder), order: known?.order ?? 30,
+      });
+    }
+  }
+  return robots.sort((a, b) => a.order - b.order);
+}
+
+/** @param {string} id path of a .dhf, or builtin:genibo */
+function loadRobot(id) {
+  if (id === 'builtin:genibo') return geniboRobot();
+  const dhf = parseDhf(fs.readFileSync(id));
+  const folder = path.dirname(path.dirname(id));
+  /** @type {Record<number, { positions: Float32Array, normals: Float32Array, color: number[] }[]>} */
+  const meshes = {};
+  for (const p of dhf.parts) {
+    if (p.model < 4096 || meshes[p.model - 4096]) continue;
+    const n = p.model - 4096;
+    const file = path.join(folder, `${String(n).padStart(2, '0')}.dat`);
+    try {
+      meshes[n] = parseDat(fs.readFileSync(file)).map((s) => ({ positions: s.positions, normals: s.normals, color: s.diffuse }));
+    } catch {
+      meshes[n] = [];
+    }
+  }
+  const known = KNOWN[path.basename(id)];
+  return {
+    id, name: known?.name || dhf.name, family: 'hovis', motorCount: dhf.motorCount, motors: dhf.motors,
+    parts: dhf.parts, meshes, canDownload: !/5dof|default/i.test(id), floor: null,
+  };
+}
+
+module.exports = { listRobots, loadRobot, candidateFolders, isDrsimFolder, findDrsimFolders };

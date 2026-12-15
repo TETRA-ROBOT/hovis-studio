@@ -1,0 +1,29 @@
+{
+  "name": "hovis-studio",
+  "productName": "HOVIS Studio",
+  "version": "0.1.0",
+  "description": "HOVIS·GENIBO 로봇 모션을 3D로 만들고 시뮬레이션하고 블록으로 프로그래밍해서 로봇에 넣는 앱",
+  "main": "src/main/main.js",
+  "license": "Apache-2.0",
+  "author": "johny",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win"
+  },
+  "dependencies": {
+    "blockly": "^13.5.1",
+    "serialport": "^13.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "homepage": "https://github.com/TETRA-ROBOT/hovis-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TETRA-ROBOT/hovis-studio.git"
+  }
+}

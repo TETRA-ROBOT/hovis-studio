@@ -1,0 +1,80 @@
+# Builds the Ubuntu and Windows installers on every version tag (v0.1.0 ...) or by hand.
+# Windows builds run on a Windows runner, so NSIS and the serialport prebuilds need nothing extra.
+# A version tag also publishes the installers as a GitHub Release (the tag must match package.json).
+name: build
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux
+          - os: windows-latest
+            target: --win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hovis-studio-${{ matrix.os }}
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json $version" >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: HOVIS Studio ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            ## 내려받기 / Downloads
+            | 컴퓨터 / OS | 파일 / File |
+            |---|---|
+            | Windows (설치 / installer) | `HOVIS.Studio-Setup-*.exe` |
+            | Windows (설치 없이 / portable) | `HOVIS.Studio-Portable-*.exe` |
+            | Ubuntu (설치 / installer) | `hovis-studio_*_amd64.deb` |
+            | Ubuntu (설치 없이 / portable) | `HOVIS.Studio-*-x86_64.AppImage` (`--no-sandbox`) |
+
+            Windows 설치 파일은 코드 서명이 없어서 SmartScreen 이 뜨면 **추가 정보 → 실행** 을 누르세요.
+            The Windows files are unsigned: on the SmartScreen prompt choose **More info → Run anyway**.
+
+            HOVIS 로봇의 3D 모델은 DR-SIM 설치 폴더에서 읽어요. 처음 실행하면 **📁 DR-SIM 폴더** 로 DR-SIM 이 설치된 폴더를 골라 주세요.
+            HOVIS robot models are read from your DR-SIM install: pick it with **📁 DR-SIM 폴더** on first run.
+          files: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.exe

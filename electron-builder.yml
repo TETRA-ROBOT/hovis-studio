@@ -1,0 +1,41 @@
+# npm run dist:win    -> dist/*Setup*.exe, portable .exe (build on Windows)
+# npm run dist:linux  -> dist/*.deb, dist/*.AppImage   (build on Linux)
+# DR-SIM robot files and 3D meshes are NOT bundled: the app reads them from the user's DR-SIM folder.
+appId: io.github.tetrarobot.hovisstudio
+productName: HOVIS Studio
+copyright: Copyright © 2026 johny
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**/*
+  - package.json
+  - "!src/main/screenshot.js"
+# serialport ships N-API prebuilds that load in Electron unchanged; skip the node-gyp rebuild.
+npmRebuild: false
+asarUnpack:
+  - node_modules/@serialport/bindings-cpp/**
+linux:
+  target: [deb, AppImage]
+  category: Education
+  syncDesktopName: true
+  icon: build/icon.png
+  synopsis: Make, simulate and program HOVIS and GENIBO robot motions in 3D
+  description: 3D motion editor, simulator and block programming for HOVIS humanoids and GENIBO, with direct download to the DRC-005T controller.
+  maintainer: johny <dkswndud1992@naver.com>
+deb:
+  depends: [libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0]
+appImage:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+win:
+  target: [nsis, portable]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: HOVIS Studio
+  artifactName: ${productName}-Setup-${version}.${ext}
+portable:
+  artifactName: ${productName}-Portable-${version}.${ext}
