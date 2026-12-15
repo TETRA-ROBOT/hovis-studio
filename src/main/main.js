@@ -6,7 +6,10 @@ const { StudioService, METHODS } = require('./studio-service');
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
-if (!app.requestSingleInstanceLock()) app.quit();
+if (process.env.STUDIO_SCREENSHOT_DIR) {
+  // Dev screenshots run beside a normal window (or each other): own profile, no single-instance lock.
+  app.setPath('userData', path.join(app.getPath('temp'), `hovis-studio-shot-${process.pid}`));
+} else if (!app.requestSingleInstanceLock()) app.quit();
 
 const service = new StudioService((event, payload) => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(event, payload);

@@ -1,0 +1,86 @@
+{
+  "id": "1dof-gate", "dof": 1, "order": 11,
+  "name": { "ko": "자동개폐기 (1자유도)", "en": "Automatic gate (1 DOF)" },
+  "summary": {
+    "ko": "거리 센서가 다가오는 자동차를 보면 차단 막대를 위로 올려 길을 열고, 잠시 뒤 다시 내려요.",
+    "en": "When the distance sensor sees a car coming, the barrier arm swings up to open the way, then comes back down."
+  },
+  "source": "1dof_automatic gate_kor.pdf, 1dof_automatic gate_manual_kor.pdf, 1dof_automatic gate_progran source.dts",
+  "links": [
+    { "name": "base", "parent": null, "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [70, 3, 160], "at": [-10, -1.5, -20], "color": "plate" },
+        { "type": "box", "size": [10, 4.5, 8], "at": [-8, 2.25, 34], "color": "rubber" },
+        { "type": "box", "size": [10, 4.5, 8], "at": [-8, 2.25, 46], "color": "rubber" },
+        { "type": "servo", "at": [0, 27, 40], "rot": [90, 0, 0] }
+      ] },
+    { "name": "arm", "parent": "base", "at": [19, 38, 40], "rot": [0, 0, 0],
+      "joint": { "id": 0, "axis": "x", "dir": 0, "limit": [-10, 110], "label": { "ko": "차단 막대", "en": "Barrier arm" } },
+      "shapes": [
+        { "type": "box", "size": [3, 30, 180], "at": [1.5, 0, -60], "color": "frame" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, 0], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, -30], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, -60], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, -90], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, -120], "color": "rubber" }
+      ] },
+    { "name": "psd", "parent": "arm", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [10, 18, 44], "at": [11, 0, -75], "color": "rubber" },
+        { "type": "box", "size": [3, 12, 10], "at": [17.5, 0, -64], "color": "plate" },
+        { "type": "box", "size": [3, 12, 10], "at": [17.5, 0, -86], "color": "plate" }
+      ] },
+    { "name": "ctrl", "parent": "base", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [50, 32, 105], "at": [-15, 16, -45], "color": "accent" },
+        { "type": "box", "size": [30, 2, 30], "at": [-15, 33, -25], "color": "rubber" },
+        { "type": "box", "size": [48, 36, 105], "at": [-75, 18, -30], "color": "plate" }
+      ] }
+  ],
+  "steps": [
+    { "title": { "ko": "차단 막대 만들기", "en": "Build the barrier arm" },
+      "text": {
+        "ko": "유니버설 플레이트 6장을 한 줄로 놓아요. 뒤쪽에 I자 조인트를 대고 볼트로 이어 주면 긴 막대가 돼요.",
+        "en": "Lay six universal plates in a row. Join them from behind with I-type joints and bolts to make one long arm."
+      },
+      "show": ["arm"], "highlight": ["arm"] },
+    { "title": { "ko": "서보 세우기", "en": "Stand the servo up" },
+      "text": {
+        "ko": "바닥판(Front/Back)에 L자 조인트 2개를 달고, 서보를 똑바로 세워 고정해요. 혼은 옆을 보게 해요. 이 서보의 ID는 0번이에요.",
+        "en": "Fix two L-type joints to the Front/Back base plate and stand the servo on them, horn facing sideways. This servo is ID 0."
+      },
+      "show": ["arm", "base"], "highlight": ["base"] },
+    { "title": { "ko": "혼에 막대 달기", "en": "Mount the arm on the horn" },
+      "text": {
+        "ko": "먼저 서보를 0°(가운데)로 맞춰요. 그다음 막대가 바닥과 나란히 뒤쪽을 보게 해서 끝에서 두 번째 플레이트를 혼에 볼트 4개로 고정해요.",
+        "en": "First set the servo to 0° (centre). Then, with the arm lying flat and pointing back, bolt the second-to-last plate to the horn with four bolts."
+      },
+      "show": ["base", "arm"], "highlight": ["arm"] },
+    { "title": { "ko": "제어기 올리기", "en": "Add the controller" },
+      "text": {
+        "ko": "바닥판 뒤쪽에 L자 조인트를 달고 제어기를 올려 고정해요. 막대가 내려와도 부딪히지 않게 막대 반대편에 두어요.",
+        "en": "Put L-type joints on the back of the base and fix the controller there, on the side away from the arm so the arm can come down freely."
+      },
+      "show": ["base", "arm", "ctrl"], "highlight": ["ctrl"] },
+    { "title": { "ko": "거리 센서 달기", "en": "Attach the distance sensor" },
+      "text": {
+        "ko": "PSD 거리 센서를 L자 조인트로 막대 바깥쪽에 달아요. 센서 선은 서보 옆으로 내려 제어기의 센서 포트에 꽂아요.",
+        "en": "Fix the PSD distance sensor to the outside of the arm with L-type joints. Run its cable down past the servo to the controller's sensor port."
+      },
+      "show": ["base", "arm", "psd", "ctrl"], "highlight": ["psd"] },
+    { "title": { "ko": "선 연결하고 완성", "en": "Connect and finish" },
+      "text": {
+        "ko": "서보와 제어기를 하네스(75mm)로 연결하고, 배터리 케이스를 옆에 두고 배터리를 꽂아요. 막대가 움직일 때 선이 걸리지 않는지 확인해요.",
+        "en": "Connect the servo to the controller with the 75 mm harness, place the battery case beside it and plug in the battery. Check that no cable catches when the arm moves."
+      },
+      "show": ["base", "arm", "psd", "ctrl"], "highlight": ["base", "ctrl"] }
+  ],
+  "demo": {
+    "name": { "ko": "차단기 열고 닫기", "en": "Open and close the gate" },
+    "frames": [
+      { "ms": 1000, "deg": { "0": 90 } },
+      { "ms": 1500, "deg": { "0": 90 } },
+      { "ms": 1000, "deg": { "0": 0 } }
+    ]
+  }
+}

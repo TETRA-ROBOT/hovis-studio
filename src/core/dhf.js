@@ -145,18 +145,25 @@ function parseDesign(design) {
 }
 
 /**
- * Motor position (0..mechMove) to the joint angle the design uses: initAngle at the centre position,
- * mirrored when dir is 1. Same rule as the page's viewer.js. @param {Motor} m @param {number} raw
+ * Motor position (0..mechMove) to the joint angle the design uses: 0 at the centre position,
+ * mirrored when dir is 1 (DR-SIM's evdToAngle; angleToEvd is the inverse). Same rule as the page's
+ * viewer.js. initAngle is not part of it: DR-SIM only uses it as the angle of its starting pose.
+ * @param {Motor} m @param {number} raw
  */
 function rawToDegrees(m, raw) {
   const sign = m.dir ? -1 : 1;
-  return (m.initAngle || 0) + (sign * (raw - m.center) * m.mechAngle) / m.mechMove;
+  return (sign * (raw - m.center) * m.mechAngle) / m.mechMove;
 }
 
 /** @param {Motor} m @param {number} deg */
 function degreesToRaw(m, deg) {
   const sign = m.dir ? -1 : 1;
-  return Math.round(m.center + (sign * (deg - (m.initAngle || 0)) * m.mechMove) / m.mechAngle);
+  return Math.round(m.center + (sign * deg * m.mechMove) / m.mechAngle);
 }
 
-module.exports = { parseDhf, parseDesign, parseDesignLine, rawToDegrees, degreesToRaw };
+/** Servo position of DR-SIM's starting pose: every joint at its initAngle. @param {Motor} m */
+function initPoseRaw(m) {
+  return degreesToRaw(m, m.initAngle || 0);
+}
+
+module.exports = { parseDhf, parseDesign, parseDesignLine, rawToDegrees, degreesToRaw, initPoseRaw };

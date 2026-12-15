@@ -18,10 +18,11 @@
     <label class="field">로봇
       <select id="robot-select"></select>
     </label>
-    <button id="drsim-folder" class="btn ghost" title="HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요">📁 DR-SIM 폴더</button>
+    <button id="drsim-folder" class="btn ghost" title="HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요">📁 DR-SIM</button>
     <nav class="tabs">
-      <button class="tab active" data-tab="motion">🎬 모션 만들기</button>
-      <button class="tab" data-tab="blocks">🧩 블록 프로그래밍</button>
+      <button class="tab" data-tab="build">🔧 조립하기</button>
+      <button class="tab active" data-tab="motion">🎬 모션</button>
+      <button class="tab" data-tab="blocks">🧩 블록 코딩</button>
       <button class="tab" data-tab="robot">⬇️ 로봇에 넣기</button>
     </nav>
     <div class="conn">
@@ -66,7 +67,7 @@
         <div class="box joints-box">
           <div class="box-head">관절
             <span class="spacer"></span>
-            <button id="pose-home" class="btn small ghost" title="모든 서보가 가운데(512)에 있는 자세">기본 자세</button>
+            <button id="pose-home" class="btn small ghost" title="로봇 파일의 처음 자세 (DR-SIM과 같은 차렷 자세)">기본 자세</button>
             <button id="pose-mirror" class="btn small ghost" title="오른쪽 관절을 왼쪽에 거울처럼 복사">좌우 대칭 ▶</button>
           </div>
           <div id="joint-list" class="joint-list"></div>
@@ -84,6 +85,39 @@
         <button id="prog-open" class="btn small ghost">열기</button>
         <button id="prog-save" class="btn small ghost">저장</button>
       </div>
+    </section>
+
+    <section id="tab-build" class="panel hidden">
+      <div class="box">
+        <div class="box-head"><span id="build-title">조립하기</span><span id="build-dof" class="pill on"></span></div>
+        <p id="build-summary" class="muted"></p>
+        <div id="build-nav" class="build-nav">
+          <button id="build-prev" class="btn small ghost">◀ 이전</button>
+          <span id="build-count" class="muted"></span>
+          <button id="build-next" class="btn small">다음 ▶</button>
+        </div>
+        <div id="build-step" class="build-step"></div>
+        <ol id="build-steps" class="build-steps"></ol>
+        <div class="row">
+          <button id="build-demo" class="btn small">▶ 시범 동작 보기</button>
+          <button id="build-demo-take" class="btn small ghost">🎬 이 동작으로 모션 만들기</button>
+        </div>
+      </div>
+      <div class="box">
+        <div class="box-head">서보 번호(ID) 표</div>
+        <p class="muted">서보마다 아래 번호를 먼저 정해 두고 조립해요. 번호는 HerkuleX 놀이터 앱이나 HerkuleX Manager 로 바꿀 수 있어요.</p>
+        <table id="build-ids" class="id-table"></table>
+      </div>
+      <details class="box" id="build-basics" open>
+        <summary class="box-head">처음이라면 꼭 읽어 주세요</summary>
+        <ol class="basics">
+          <li><b>서보 번호 정하기</b> — 서보를 하나씩만 연결해서 위 표의 번호로 바꿔요. 같은 번호가 두 개면 둘 다 말을 안 들어요.</li>
+          <li><b>0° 맞추고 혼 달기</b> — 서보를 가운데(0°, 위치 512)로 보낸 뒤에 혼과 프레임을 달아요. 그래야 3D 로봇과 진짜 로봇의 자세가 같아요.</li>
+          <li><b>케이블은 줄줄이</b> — 서보 커넥터는 두 개라서 컨트롤러 → 서보 → 서보 … 로 이어서 연결해요 (데이지 체인).</li>
+          <li><b>전원은 7.4V</b> — HOVIS Lite 서보(DRS-0101)는 7.4V 배터리를 써요. 조립하면서 케이블이 관절에 끼지 않게 묶어 주세요.</li>
+          <li><b>먼저 3D 로 확인</b> — 모션은 이 앱의 3D 로봇으로 먼저 움직여 보고, 부딪히지 않으면 진짜 로봇으로 해요.</li>
+        </ol>
+      </details>
     </section>
 
     <section id="tab-robot" class="panel hidden">

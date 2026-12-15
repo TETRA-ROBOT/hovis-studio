@@ -1,0 +1,90 @@
+{
+  "id": "4dof-walker", "dof": 4, "order": 41,
+  "name": {"ko":"4자유도 보행 로봇","en":"4-DOF walking robot"},
+  "summary": {"ko":"서보 4개로 발을 비틀고 기울이며 미끄러지듯 걷는 짧은 다리 로봇이에요.","en":"A short-legged robot that walks by tilting and twisting its feet with four servos (a sliding gait)."},
+  "source": "HOVIS Lite 응용모델 조립 매뉴얼 4자유도 보행로봇 (4dof_walking_kor.pdf, 4dof_walking_manual_kor.pdf), 모션 01.shortleg_forward.dmt",
+  "links": [
+    { "name": "hips", "parent": null, "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"servo","at":[-24,80,0],"rot":[-90,0,90]},
+        {"type":"servo","at":[24,80,0],"rot":[90,0,-90]},
+        {"type":"box","size":[4,6,20],"at":[0,74,0],"color":"rubber"},
+        {"type":"box","size":[4,6,20],"at":[0,88,0],"color":"rubber"}
+      ] },
+    { "name": "top", "parent": "hips", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[96,3,26],"at":[0,97.5,0],"color":"frame"},
+        {"type":"box","size":[100,44,3],"at":[0,121,8],"color":"frame"},
+        {"type":"box","size":[100,44,3],"at":[0,121,-8],"color":"frame"},
+        {"type":"box","size":[110,46,34],"at":[0,122,27],"color":"plate"},
+        {"type":"box","size":[20,14,2],"at":[-30,125,44.5],"color":"rubber"},
+        {"type":"box","size":[104,46,34],"at":[0,122,-27],"color":"accent"},
+        {"type":"box","size":[60,26,2],"at":[0,124,-44.5],"color":"rubber"}
+      ] },
+    { "name": "legR", "parent": "hips", "at": [-35,61,0], "rot": [0,0,0],
+      "joint": {"id":0,"axis":"y","dir":1,"limit":[-60,60],"label":{"ko":"오른쪽 엉덩이","en":"Right hip"}},
+      "shapes": [
+        {"type":"box","size":[26,3.5,32],"at":[0,-1.75,0],"color":"frame"},
+        {"type":"servo","at":[0,-26,0],"rot":[0,0,180]}
+      ] },
+    { "name": "footR", "parent": "legR", "at": [0,-37,19], "rot": [0,0,0],
+      "joint": {"id":2,"axis":"z","dir":0,"limit":[-40,40],"label":{"ko":"오른쪽 발목","en":"Right ankle"}},
+      "shapes": [
+        {"type":"box","size":[22,27,3],"at":[0,-5,1.5],"color":"frame"},
+        {"type":"box","size":[22,27,3],"at":[0,-5,-39.5],"color":"frame"},
+        {"type":"box","size":[22,3,44],"at":[0,-18.5,-19],"color":"frame"},
+        {"type":"cyl","size":[5,4],"at":[0,0,-39],"rot":[0,90,0],"color":"plate"},
+        {"type":"box","size":[52,4,100],"at":[0,-22,-19],"color":"frame"},
+        {"type":"box","size":[46,1,94],"at":[0,-19.6,-19],"color":"plate"}
+      ] },
+    { "name": "legL", "parent": "hips", "at": [35,61,0], "rot": [0,0,0],
+      "joint": {"id":1,"axis":"y","dir":1,"limit":[-60,60],"label":{"ko":"왼쪽 엉덩이","en":"Left hip"}},
+      "shapes": [
+        {"type":"box","size":[26,3.5,32],"at":[0,-1.75,0],"color":"frame"},
+        {"type":"servo","at":[0,-26,0],"rot":[0,0,180]}
+      ] },
+    { "name": "footL", "parent": "legL", "at": [0,-37,19], "rot": [0,0,0],
+      "joint": {"id":3,"axis":"z","dir":0,"limit":[-40,40],"label":{"ko":"왼쪽 발목","en":"Left ankle"}},
+      "shapes": [
+        {"type":"box","size":[22,27,3],"at":[0,-5,1.5],"color":"frame"},
+        {"type":"box","size":[22,27,3],"at":[0,-5,-39.5],"color":"frame"},
+        {"type":"box","size":[22,3,44],"at":[0,-18.5,-19],"color":"frame"},
+        {"type":"cyl","size":[5,4],"at":[0,0,-39],"rot":[0,90,0],"color":"plate"},
+        {"type":"box","size":[52,4,100],"at":[0,-22,-19],"color":"frame"},
+        {"type":"box","size":[46,1,94],"at":[0,-19.6,-19],"color":"plate"}
+      ] }
+  ],
+  "steps": [
+    { "title": {"ko":"엉덩이 서보 두 개 붙이기","en":"Join the two hip servos"},
+      "text": {"ko":"서보 4개를 준비하고 모두 0°(가운데)로 맞춰요. 엉덩이는 0번(오른쪽)과 1번(왼쪽)이에요. 두 서보를 나란히 놓고 I형 조인트로 위아래를 묶어요. 혼(동그란 판)은 둘 다 아래를 보고 바깥쪽 끝에 오게 해요.","en":"Set all four servos to 0° (centre) first. The hips are ID 0 (right) and ID 1 (left). Place them side by side and tie them together with I-type joints at top and bottom. Both horns face down, at the outer ends."},
+      "show": ["hips"], "highlight": ["hips"] },
+    { "title": {"ko":"발 만들기","en":"Build the feet"},
+      "text": {"ko":"발판 위에 U형 브라켓을 세워 나사로 고정해요. 같은 발을 하나 더 만들어요.","en":"Screw a U-type bracket upright onto each foot plate. Make two feet the same way."},
+      "show": ["hips","footR","footL"], "highlight": ["footR","footL"] },
+    { "title": {"ko":"오른쪽 다리 달기","en":"Attach the right leg"},
+      "text": {"ko":"발목 서보는 2번(오른쪽)과 3번(왼쪽)이에요. 2번 서보를 거꾸로 세워 0번 서보의 혼 아래에 붙여요. 2번의 혼은 앞을 보게 하고, 발 브라켓을 혼과 부싱 사이에 끼워요. 0°일 때 발이 바닥과 평평하고 앞을 보게 해요.","en":"The ankle servos are ID 2 (right) and ID 3 (left). Hang ID 2 upside down under the horn of ID 0, its own horn facing forward, and fit the foot bracket between the horn and the bushing. At 0° the foot must be flat and point forward."},
+      "show": ["hips","legR","footR","footL"], "highlight": ["legR"] },
+    { "title": {"ko":"왼쪽 다리 달기","en":"Attach the left leg"},
+      "text": {"ko":"같은 방법으로 3번 서보를 1번 서보 아래에 달고 발을 끼워요. 두 발이 나란히 앞을 보는지 확인해요.","en":"Do the same with ID 3 under ID 1 and fit the second foot. Check that both feet point straight ahead."},
+      "show": ["hips","legR","footR","legL","footL"], "highlight": ["legL"] },
+    { "title": {"ko":"케이블 연결하기","en":"Connect the cables"},
+      "text": {"ko":"100mm 케이블로 발목 서보와 엉덩이 서보를 이어요. 케이블이 다리 움직임에 걸리지 않게 뒤쪽으로 정리해요.","en":"Link each ankle servo to its hip servo with a 100 mm cable. Route the cables at the back so they do not catch when the legs move."},
+      "show": ["hips","legR","footR","legL","footL"], "highlight": [] },
+    { "title": {"ko":"제어기와 배터리 달기","en":"Mount the controller and battery"},
+      "text": {"ko":"엉덩이 위에 판을 세우고 뒤쪽에 제어기, 앞쪽에 배터리 케이스를 달아요. 엉덩이 서보 케이블을 제어기에 꽂아요. 배터리를 연결하기 전에 제어기 전원이 꺼져 있는지 꼭 확인해요.","en":"Stand the plates on the hips, fix the controller at the back and the battery case at the front, and plug the hip servo cables into the controller. Make sure the controller is switched off before you connect the battery."},
+      "show": ["hips","top","legR","footR","legL","footL"], "highlight": ["top"] }
+  ],
+  "demo": { "name": {"ko":"앞으로 걷기","en":"Walk forward"}, "frames": [
+    {"ms":400,"deg":{"0":-40,"1":-20,"2":-10,"3":-20}},
+    {"ms":300,"deg":{"2":0,"3":0}},
+    {"ms":500,"deg":{"0":20,"1":40,"2":20,"3":10}},
+    {"ms":300,"deg":{"2":0,"3":0}},
+    {"ms":500,"deg":{"0":-40,"1":-20,"2":-10,"3":-20}},
+    {"ms":300,"deg":{"2":0,"3":0}},
+    {"ms":500,"deg":{"0":20,"1":40,"2":20,"3":10}},
+    {"ms":300,"deg":{"2":0,"3":0}},
+    {"ms":500,"deg":{"0":0,"1":0}}
+  ] }
+}

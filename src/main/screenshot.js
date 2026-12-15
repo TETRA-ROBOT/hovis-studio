@@ -3,6 +3,8 @@
 /**
  * Dev-only: walks the screens and saves PNGs (npm run screenshot). Needs HOVIS_DRSIM_DIR for the
  * HOVIS robots; STUDIO_DEMO_MOTION may point at a .dmt to load into the editor.
+ * STUDIO_KIT=<kit id> (or "all") only checks built-in kits: every assembly step, the finished robot
+ * from front and side, and every demo frame, as kit-<id>-*.png.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -31,6 +33,32 @@ async function run(win, dir) {
     await wait(2500);
     const robots = await js('window.__studio.state.robots.map((r) => r.id)');
     console.log('robots', robots.length);
+    const kitShots = async (id) => {
+      const name = id.slice(4);
+      await js(`window.__studio.selectRobot(${JSON.stringify(id)})`);
+      await wait(1200);
+      await js("window.__studio.setTab('build')");
+      await wait(500);
+      const steps = await js('(window.__studio.state.robot.kit.steps || []).length');
+      for (let i = 0; i <= steps; i += 1) {
+        await js(`(() => { const li = document.querySelectorAll('#build-steps li')[${i}]; if (li) li.click(); else { for (let k = 0; k < 99; k += 1) document.getElementById('build-next').click(); } })()`);
+        await wait(350);
+        await shot(`kit-${name}-step-${i + 1 > steps ? 'done' : i + 1}`);
+      }
+      for (const v of ['front', 'side']) {
+        await js(`window.__studio.viewer.view('${v}')`);
+        await wait(300);
+        await shot(`kit-${name}-${v}`);
+      }
+      await js("document.getElementById('build-demo-take').click(); window.__studio.setTab('motion')");
+      await wait(600);
+      const frames = await js('window.__studio.state.motions[window.__studio.state.active].motion.frames.length');
+      for (let k = 0; k < frames; k += 1) {
+        await js(`window.__studio.selectFrame(${k})`);
+        await wait(350);
+        await shot(`kit-${name}-demo-${k + 1}`);
+      }
+    };
     const pick = async (re) => {
       const id = robots.find((r) => re.test(r));
       if (!id) return false;
@@ -38,6 +66,13 @@ async function run(win, dir) {
       await wait(1500);
       return true;
     };
+    if (process.env.STUDIO_KIT) {
+      const want = process.env.STUDIO_KIT;
+      for (const id of robots.filter((r) => r.startsWith('kit:') && (want === 'all' || r === `kit:${want}`))) {
+        await kitShots(id);
+      }
+      return;
+    }
     await pick(/humanoid_20\.dhf$/);
     await shot('1-motion-lite');
     if (process.env.STUDIO_LEGS) {
@@ -65,12 +100,12 @@ async function run(win, dir) {
     await wait(500);
     await shot('3-joint-edit');
     if (await pick(/hovis_Fighter/)) await shot('4-fighter');
-    if (await pick(/humanoid_genie/)) await shot('5-genie');
-    if (await pick(/humanoid_20_eco/)) await shot('6-eco');
-    await pick(/genibo/);
-    await js("document.querySelector('.joint[data-id=\"5\"] input[type=range]').value = -60; document.querySelector('.joint[data-id=\"5\"] input[type=range]').dispatchEvent(new Event('input'))");
-    await wait(500);
-    await shot('7-genibo');
+    if (await pick(/^kit:1dof-servo$/)) {
+      await js("window.__studio.setTab('build')");
+      await wait(600);
+      await shot('5-build');
+      await js("window.__studio.setTab('motion')");
+    }
     await pick(/humanoid_20\.dhf$/);
     await js("window.__studio.setTab('blocks')");
     await wait(800);

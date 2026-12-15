@@ -2,19 +2,25 @@
 import * as THREE from '../../../node_modules/three/build/three.module.js';
 
 const { solve } = globalThis.HovisDesign;
+/** Kit parts with this model only carry a transform (core/kit.js). */
+const GHOST = 99;
 
 /**
- * Joint angle as the robot file sees it: initAngle at the servo's centre position, turning the other
- * way when the motor's dir is 1 (DR-SIM's convention; checked against its walking motions, where
- * both knees then bend the same way).
+ * Joint angle of a servo position: 0 deg at the centre position, turning the other way when the
+ * motor's dir is 1. This is DR-SIM's evdToAngle/angleToEvd; the angle drives the 3D joint as is.
+ * A motor's initAngle is not an offset: it is the angle of DR-SIM's starting pose (see initPoseRaw).
  */
 export function rawToDeg(motor, raw) {
   const sign = motor.dir ? -1 : 1;
-  return (motor.initAngle || 0) + (sign * (raw - motor.center) * motor.mechAngle) / motor.mechMove;
+  return (sign * (raw - motor.center) * motor.mechAngle) / motor.mechMove;
 }
 export function degToRaw(motor, deg) {
   const sign = motor.dir ? -1 : 1;
-  return Math.round(motor.center + (sign * (deg - (motor.initAngle || 0)) * motor.mechMove) / motor.mechAngle);
+  return Math.round(motor.center + (sign * deg * motor.mechMove) / motor.mechAngle);
+}
+/** Servo position of DR-SIM's starting pose (CRenderWnd.InitAxisAngle sets every joint to initAngle). */
+export function initPoseRaw(motor) {
+  return degToRaw(motor, motor.initAngle || 0);
 }
 
 function argbColor(argb) {
@@ -170,7 +176,7 @@ export class Viewer {
             ? new THREE.Color(s.color[0], s.color[1], s.color[2]) : argbColor(p.color);
           meshes.push(new THREE.Mesh(s.geometry, material(c)));
         }
-      } else if (robot.family === 'genibo') {
+      } else if (robot.family === 'kit' && p.model !== GHOST) {
         let g;
         if (p.model === 1) g = new THREE.CylinderGeometry(p.size[0], p.size[0], p.size[1], 24);
         else if (p.model === 2) g = new THREE.SphereGeometry(p.size[0], 24, 16);
@@ -191,6 +197,7 @@ export class Viewer {
   setPose(raw) {
     const robot = this.robot;
     if (!robot) return;
+    this.lastPose = raw.slice();
     const mats = solve(robot.parts, (j) => (robot.motors[j] && raw[j] !== undefined ? rawToDeg(robot.motors[j], raw[j]) : 0));
     mats.forEach((m, i) => {
       this.nodes[i].object.matrix.fromArray(Array.from(m));
@@ -199,10 +206,21 @@ export class Viewer {
   }
 
   /** Puts the floor under the feet and the camera on the robot. Call once after setRobot + setPose. */
-  frame() {
+  frame(poses = []) {
     this.robotGroup.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(this.robotGroup);
     if (box.isEmpty()) return;
+    // Also fit every given pose (e.g. a demo motion), then put the current pose back.
+    if (poses.length) {
+      const current = this.lastPose;
+      for (const p of poses) {
+        this.setPose(p);
+        this.robotGroup.updateMatrixWorld(true);
+        box.union(new THREE.Box3().setFromObject(this.robotGroup));
+      }
+      if (current) this.setPose(current);
+      this.robotGroup.updateMatrixWorld(true);
+    }
     const floor = this.robot.floor ?? box.min.y;
     this.grid.position.y = floor;
     const size = box.getSize(new THREE.Vector3());
@@ -220,5 +238,22 @@ export class Viewer {
     for (const n of this.nodes) {
       for (const m of n.meshes) m.material.emissive?.setHex(joint >= 0 && n.joint === joint ? 0x2f4fbf : 0x000000);
     }
+  }
+
+  /**
+   * Assembly view for kits: show only some links and glow the newly added ones.
+   * @param {Set<string> | null} show null shows everything
+   * @param {Set<string>} [glow]
+   */
+  showLinks(show, glow = new Set()) {
+    const links = this.robot?.partLinks;
+    if (!links) return;
+    this.nodes.forEach((n, i) => {
+      n.object.visible = !show || show.has(links[i]);
+      for (const m of n.meshes) {
+        m.material.emissive?.setHex(glow.has(links[i]) ? 0x1d5fe0 : 0x000000);
+        m.material.emissiveIntensity = glow.has(links[i]) ? 0.45 : 1;
+      }
+    });
   }
 }

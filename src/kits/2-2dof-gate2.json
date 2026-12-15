@@ -1,0 +1,103 @@
+{
+  "id": "2dof-gate2", "dof": 2, "order": 21,
+  "name": { "ko": "자동개폐기2 (2자유도)", "en": "Automatic gate 2 (2 DOF)" },
+  "summary": {
+    "ko": "서보 두 개로 차단 막대를 위로 들어 올리고 옆으로도 돌려요. 거리 센서가 차를 보면 길을 열어 줘요.",
+    "en": "Two servos lift the barrier arm up and also turn it sideways. When the distance sensor sees a car, the gate opens."
+  },
+  "source": "2dof_autogate2_assembly manual_kor_20130121.pdf, simple_main_gate2.dts",
+  "links": [
+    { "name": "base", "parent": null, "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [70, 3, 170], "at": [-10, -1.5, -25], "color": "plate" }
+      ] },
+    { "name": "ctrl", "parent": "base", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [50, 32, 105], "at": [-15, 16, -57], "color": "accent" },
+        { "type": "box", "size": [30, 2, 30], "at": [-15, 33, -37], "color": "rubber" },
+        { "type": "box", "size": [48, 36, 105], "at": [-75, 18, -40], "color": "plate" }
+      ] },
+    { "name": "servo1", "parent": "base", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "servo", "at": [0, 16, 45], "rot": [0, -90, 0] }
+      ] },
+    { "name": "turret", "parent": "servo1", "at": [0, 35, 34], "rot": [0, 0, 0],
+      "joint": { "id": 0, "axis": "y", "dir": 0, "limit": [-120, 120], "label": { "ko": "회전 (ID 1)", "en": "Turn (ID 1)" } },
+      "shapes": [
+        { "type": "box", "size": [32, 3, 32], "at": [0, 1.5, -8], "color": "frame" },
+        { "type": "box", "size": [8, 10, 8], "at": [-10, 8, -20], "color": "rubber" },
+        { "type": "box", "size": [8, 10, 8], "at": [10, 8, -20], "color": "rubber" },
+        { "type": "box", "size": [8, 10, 8], "at": [-10, 8, 4], "color": "rubber" },
+        { "type": "box", "size": [8, 10, 8], "at": [10, 8, 4], "color": "rubber" },
+        { "type": "servo", "at": [0, 25, -11], "rot": [90, 90, 0] }
+      ] },
+    { "name": "arm", "parent": "turret", "at": [19, 25, 0], "rot": [0, 0, 0],
+      "joint": { "id": 1, "axis": "x", "dir": 1, "limit": [-10, 110], "label": { "ko": "차단 막대 (ID 2)", "en": "Barrier arm (ID 2)" } },
+      "shapes": [
+        { "type": "box", "size": [3, 30, 180], "at": [1.5, 0, 65], "color": "frame" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, 5], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, 35], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, 65], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, 95], "color": "rubber" },
+        { "type": "box", "size": [3, 8, 18], "at": [4.5, 0, 125], "color": "rubber" }
+      ] },
+    { "name": "psd", "parent": "arm", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [10, 18, 44], "at": [11, 0, 80], "color": "rubber" },
+        { "type": "box", "size": [3, 12, 10], "at": [17.5, 0, 69], "color": "plate" },
+        { "type": "box", "size": [3, 12, 10], "at": [17.5, 0, 91], "color": "plate" }
+      ] }
+  ],
+  "steps": [
+    { "title": { "ko": "차단 막대 만들기", "en": "Build the barrier arm" },
+      "text": {
+        "ko": "유니버설 플레이트 6장을 한 줄로 놓고, 뒤쪽에서 I자 조인트와 볼트로 이어 긴 막대를 만들어요.",
+        "en": "Lay six universal plates in a row and join them from behind with I-type joints and bolts to make a long arm."
+      },
+      "show": ["arm"], "highlight": ["arm"] },
+    { "title": { "ko": "바닥판에 제어기 올리기", "en": "Put the controller on the base" },
+      "text": {
+        "ko": "바닥판(Front/Back) 뒤쪽에 L자 조인트를 달고 제어기를 고정해요. 앞쪽은 서보 자리로 비워 둬요.",
+        "en": "Fix L-type joints at the back of the Front/Back base and mount the controller there. Leave the front free for the servo."
+      },
+      "show": ["arm", "base", "ctrl"], "highlight": ["base", "ctrl"] },
+    { "title": { "ko": "1번 서보 눕히기", "en": "Lay down servo ID 1" },
+      "text": {
+        "ko": "ID 1번 서보를 혼이 위를 보게 눕혀 바닥판 앞쪽에 볼트 4개로 고정해요. 하네스(100mm)를 먼저 꽂고 바닥판 구멍으로 빼 두면 편해요. 이 서보가 막대를 옆으로 돌려요.",
+        "en": "Lay servo ID 1 down with its horn facing up and bolt it to the front of the base with four bolts. Plug in the 100 mm harness first and pass it through the hole in the base. This servo turns the arm sideways."
+      },
+      "show": ["arm", "base", "ctrl", "servo1"], "highlight": ["servo1"] },
+    { "title": { "ko": "2번 서보 올리기", "en": "Stack servo ID 2 on top" },
+      "text": {
+        "ko": "두 서보 모두 0°(가운데)로 맞춰요. 혼의 홈과 서보의 홈이 맞는지 꼭 확인해요. 유니버설 플레이트에 L자 조인트 4개를 달아 1번 서보 혼에 고정하고, 그 위에 ID 2번 서보를 혼이 옆을 보게 눕혀 달아요.",
+        "en": "Set both servos to 0° (centre) and check that the notch on each horn lines up with the notch on the servo. Fix a universal plate with four L-type joints on the horn of servo 1, then mount servo ID 2 on it lying down with its horn facing sideways."
+      },
+      "show": ["arm", "base", "ctrl", "servo1", "turret"], "highlight": ["turret"] },
+    { "title": { "ko": "혼에 막대 달기", "en": "Mount the arm on the horn" },
+      "text": {
+        "ko": "막대가 바닥과 나란히 앞쪽을 보게 해서, 막대 끝 플레이트를 2번 서보 혼에 볼트 4개로 고정해요.",
+        "en": "With the arm lying flat and pointing forward, bolt its end plate to the horn of servo 2 with four bolts."
+      },
+      "show": ["base", "ctrl", "servo1", "turret", "arm"], "highlight": ["arm"] },
+    { "title": { "ko": "거리 센서 달기", "en": "Attach the distance sensor" },
+      "text": {
+        "ko": "PSD 거리 센서를 L자 조인트로 막대 바깥쪽에 달아요. 센서 선은 막대를 따라 내려 제어기 센서 포트에 꽂아요.",
+        "en": "Fix the PSD distance sensor to the outside of the arm with L-type joints. Run its cable down along the arm to the controller's sensor port."
+      },
+      "show": ["base", "ctrl", "servo1", "turret", "arm", "psd"], "highlight": ["psd"] },
+    { "title": { "ko": "선 연결하고 완성", "en": "Connect and finish" },
+      "text": {
+        "ko": "1번 서보와 2번 서보를 하네스(75mm)로 잇고, 1번 서보는 제어기에 연결해요. 막대를 올리고 돌려도 선이 당겨지지 않게 여유를 두어요. 배터리를 꽂으면 완성이에요.",
+        "en": "Link servo 1 and servo 2 with the 75 mm harness and connect servo 1 to the controller. Leave some slack so nothing pulls when the arm lifts and turns. Plug in the battery and you are done."
+      },
+      "show": ["base", "ctrl", "servo1", "turret", "arm", "psd"], "highlight": ["servo1", "turret"] }
+  ],
+  "demo": {
+    "name": { "ko": "차단기 열고 닫기", "en": "Open and close the gate" },
+    "frames": [
+      { "ms": 1300, "deg": { "0": 90, "1": 90 } },
+      { "ms": 2000, "deg": { "0": 90, "1": 90 } },
+      { "ms": 1300, "deg": { "0": 0, "1": 0 } }
+    ]
+  }
+}

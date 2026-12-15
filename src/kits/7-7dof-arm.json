@@ -1,0 +1,144 @@
+{
+  "id": "7dof-arm", "dof": 7, "order": 73,
+  "name": { "ko": "로봇 팔 (7자유도, 그리퍼 포함)", "en": "Robot arm (7 DOF with gripper)" },
+  "summary": {
+    "ko": "허리·어깨·팔꿈치·손목 3개·그리퍼, 서보 7개로 된 작은 로봇 팔이에요. 물건을 집어 옮길 수 있어요. 원본 HerkuleX ROS 2 예제(herkulex_arm)는 서보 7개(소스 기준 ID 1~3 DRS-0201, ID 4~7 DRS-0101)를 써요. 같은 팔을 하나 더 만들면 마스터-슬레이브로 따라하기를 할 수 있어요 — herkulex_buddy 예제 참고.",
+    "en": "A small robot arm with seven servos: waist, shoulder, elbow, three wrist joints and a gripper. It can pick things up and move them. The original HerkuleX ROS 2 example (herkulex_arm) uses seven servos (per its source, IDs 1-3 DRS-0201 and IDs 4-7 DRS-0101). Build a second identical arm and one can copy the other (master-slave), see the herkulex_buddy example."
+  },
+  "source": "HerkuleX_ROS2: herkulex_description/urdf/herkulex_arm.xacro (joint origins, axes, limits), herkulex/launch/herkulex_arm_master_launch.py (total_axis 7), herkulex/src/herkulex_arm_master.cpp / herkulex_arm_slave.cpp (master-slave teleop, IDs 1-7); shapes are our own primitives",
+  "links": [
+    { "name": "base", "parent": null, "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [240, 4, 200], "at": [0, 2, 40], "color": "plate" },
+        { "type": "box", "size": [40, 1, 40], "at": [-77.8, 4.5, 77.8], "rot": [45, 0, 0], "color": "accent" },
+        { "type": "box", "size": [40, 1, 40], "at": [77.8, 4.5, 77.8], "rot": [45, 0, 0], "color": "#e0533d" },
+        { "type": "box", "size": [3, 30, 46], "at": [-13.5, 19, 11], "color": "frame" },
+        { "type": "box", "size": [3, 30, 46], "at": [13.5, 19, 11], "color": "frame" },
+        { "type": "servo", "at": [0, 20, 11], "rot": [0, -90, 0] }
+      ] },
+    { "name": "waist", "parent": "base", "at": [0, 39, 0], "rot": [0, 0, 0],
+      "joint": { "id": 0, "axis": "y", "dir": 0, "limit": [-150, 150], "label": { "ko": "허리 (ID 0)", "en": "Waist (ID 0)" } },
+      "shapes": [
+        { "type": "box", "size": [40, 7.3, 36], "at": [0, 3.65, 0], "color": "frame" },
+        { "type": "servo", "at": [0, 29.83, 0], "rot": [-90, 0, 0] }
+      ] },
+    { "name": "shoulder", "parent": "waist", "at": [0, 40.83, 0], "rot": [0, 0, 0],
+      "joint": { "id": 1, "axis": "x", "dir": 1, "limit": [-140, 140], "label": { "ko": "어깨 (ID 1)", "en": "Shoulder (ID 1)" } },
+      "shapes": [
+        { "type": "box", "size": [3, 38, 28], "at": [-20.5, 7, 0], "color": "frame" },
+        { "type": "box", "size": [3, 38, 28], "at": [18.5, 7, 0], "color": "frame" },
+        { "type": "wheel", "size": [6, 4], "at": [18.5, 0, 0], "color": "plate" },
+        { "type": "box", "size": [42, 3, 30], "at": [-1, 24.6, 0], "color": "frame" },
+        { "type": "servo", "at": [0, 48.58, 0], "rot": [-90, 0, 0] }
+      ] },
+    { "name": "elbow", "parent": "shoulder", "at": [0, 59.58, 0], "rot": [0, 0, 0],
+      "joint": { "id": 2, "axis": "x", "dir": 1, "limit": [-140, 140], "label": { "ko": "팔꿈치 (ID 2)", "en": "Elbow (ID 2)" } },
+      "shapes": [
+        { "type": "box", "size": [3, 34, 28], "at": [-20.5, 5, 0], "color": "frame" },
+        { "type": "box", "size": [3, 34, 28], "at": [18.5, 5, 0], "color": "frame" },
+        { "type": "wheel", "size": [6, 4], "at": [18.5, 0, 0], "color": "plate" },
+        { "type": "box", "size": [42, 3, 46], "at": [-1, 20.3, 9], "color": "frame" },
+        { "type": "servo", "at": [0, 37.83, 11], "rot": [0, -90, 0] }
+      ] },
+    { "name": "wrist_roll", "parent": "elbow", "at": [0, 56.83, 0], "rot": [0, 0, 0],
+      "joint": { "id": 3, "axis": "y", "dir": 0, "limit": [-150, 150], "label": { "ko": "손목 회전 1 (ID 3)", "en": "Wrist roll 1 (ID 3)" } },
+      "shapes": [
+        { "type": "box", "size": [40, 7.3, 36], "at": [0, 3.65, 0], "color": "frame" },
+        { "type": "servo", "at": [0, 29.83, 0], "rot": [-90, 0, 0] }
+      ] },
+    { "name": "wrist_pitch", "parent": "wrist_roll", "at": [0, 40.83, 0], "rot": [0, 0, 0],
+      "joint": { "id": 4, "axis": "x", "dir": 1, "limit": [-140, 140], "label": { "ko": "손목 굽힘 (ID 4)", "en": "Wrist pitch (ID 4)" } },
+      "shapes": [
+        { "type": "box", "size": [3, 34, 28], "at": [-20.5, 5, 0], "color": "frame" },
+        { "type": "box", "size": [3, 34, 28], "at": [18.5, 5, 0], "color": "frame" },
+        { "type": "wheel", "size": [6, 4], "at": [18.5, 0, 0], "color": "plate" },
+        { "type": "box", "size": [42, 3, 46], "at": [-1, 20.3, 9], "color": "frame" },
+        { "type": "servo", "at": [0, 37.83, 11], "rot": [0, -90, 0] }
+      ] },
+    { "name": "hand", "parent": "wrist_pitch", "at": [0, 56.83, 0], "rot": [0, 0, 0],
+      "joint": { "id": 5, "axis": "y", "dir": 0, "limit": [-150, 150], "label": { "ko": "손목 회전 2 (ID 5)", "en": "Wrist roll 2 (ID 5)" } },
+      "shapes": [
+        { "type": "box", "size": [50, 10.4, 44], "at": [4, 5.2, -13], "color": "frame" },
+        { "type": "servo", "at": [4.28, 22.42, -19], "rot": [0, 0, -90] },
+        { "type": "box", "size": [6, 56, 16], "at": [-6, 38.4, 9], "color": "frame" },
+        { "type": "box", "size": [2, 24, 14], "at": [-2, 52, 9], "color": "rubber" }
+      ] },
+    { "name": "jaw", "parent": "hand", "at": [15.28, 22.42, 0], "rot": [0, 0, 0],
+      "joint": { "id": 6, "axis": "z", "dir": 1, "limit": [0, 90], "label": { "ko": "그리퍼 (ID 6)", "en": "Gripper (ID 6)" } },
+      "shapes": [
+        { "type": "box", "size": [22, 10, 3], "at": [-7, 0, 1.5], "color": "frame" },
+        { "type": "box", "size": [6, 49, 16], "at": [-9.28, 19.5, 9], "color": "frame" },
+        { "type": "box", "size": [2, 24, 14], "at": [-13.28, 29.58, 9], "color": "rubber" }
+      ] }
+  ],
+  "steps": [
+    { "title": { "ko": "서보 번호 정하고 받침대에 허리 서보 세우기", "en": "Set the IDs and stand the waist servo on the base" },
+      "text": {
+        "ko": "서보 7개에 아래에서부터 0번~6번 ID를 정해요: 0 허리, 1 어깨, 2 팔꿈치, 3 손목 회전, 4 손목 굽힘, 5 손목 회전, 6 그리퍼. (원본 ROS 2 예제에서는 1번~7번이에요.)\n0번 서보를 받침대 가운데에 혼이 하늘을 보게 세우고 양옆 판으로 붙잡아요. 파란 판은 물건을 집는 곳, 빨간 판은 내려놓는 곳이에요.",
+        "en": "Give the seven servos IDs 0 to 6 from the bottom up: 0 waist, 1 shoulder, 2 elbow, 3 wrist roll, 4 wrist pitch, 5 wrist roll, 6 gripper. (In the original ROS 2 example they are 1 to 7.)\nStand servo 0 in the middle of the base with its horn facing the sky and hold it with the side plates. The blue pad is where the arm picks things up, the red pad is where it puts them down."
+      },
+      "show": ["base"], "highlight": ["base"] },
+    { "title": { "ko": "0°에 맞추고 어깨 서보(1번) 올리기", "en": "Set 0° and add the shoulder servo (ID 1)" },
+      "text": {
+        "ko": "모든 서보는 혼을 달기 전에 0°(가운데)로 맞춰요. 0번 혼 위에 받침판을 앞을 보게 고정하고, 그 위에 1번 서보를 세워요. 1번 서보의 혼은 로봇의 오른쪽(화면 왼쪽)을 보게 해요.",
+        "en": "Set every servo to 0° (centre) before fitting anything to its horn. Fix the mounting plate on horn 0 facing forward and stand servo 1 on it, with its horn facing the robot's right."
+      },
+      "show": ["base", "waist"], "highlight": ["waist"] },
+    { "title": { "ko": "어깨 브래킷과 팔꿈치 서보(2번)", "en": "Shoulder bracket and elbow servo (ID 2)" },
+      "text": {
+        "ko": "1번을 0°로 맞추고 ㄷ자 브래킷을 똑바로 위를 보게 해서 한쪽은 혼에, 반대쪽은 부싱에 끼워요. 브래킷 위에 2번 서보를 같은 방향(혼이 오른쪽)으로 세워요. 두 혼 중심 사이는 약 60 mm예요.",
+        "en": "With servo 1 at 0°, fit the U-bracket pointing straight up: one arm on the horn, the other over the bushing. Stand servo 2 on the bracket, horn to the right like servo 1. The two horn centres are about 60 mm apart."
+      },
+      "show": ["base", "waist", "shoulder"], "highlight": ["shoulder"] },
+    { "title": { "ko": "팔꿈치 브래킷과 손목 회전 서보(3번)", "en": "Elbow bracket and wrist-roll servo (ID 3)" },
+      "text": {
+        "ko": "2번을 0°로 맞추고 같은 방법으로 ㄷ자 브래킷을 달아요. 브래킷 위에 3번 서보를 눕혀서 혼이 하늘을 보게 고정해요. 3번은 팔을 비트는 관절이에요.",
+        "en": "Set servo 2 to 0° and fit the next U-bracket the same way. Lay servo 3 on top with its horn facing up; it twists the forearm."
+      },
+      "show": ["base", "waist", "shoulder", "elbow"], "highlight": ["elbow"] },
+    { "title": { "ko": "손목 굽힘 서보(4번)", "en": "Wrist-pitch servo (ID 4)" },
+      "text": {
+        "ko": "3번을 0°로 맞추고 혼 위에 받침판을 앞을 보게 달아요. 그 위에 4번 서보를 1번처럼 혼이 오른쪽을 보게 세워요.",
+        "en": "Set servo 3 to 0°, fix a mounting plate on its horn facing forward and stand servo 4 on it, horn to the right like servo 1."
+      },
+      "show": ["base", "waist", "shoulder", "elbow", "wrist_roll"], "highlight": ["wrist_roll"] },
+    { "title": { "ko": "손목 브래킷과 손목 회전 서보(5번)", "en": "Wrist bracket and wrist-roll servo (ID 5)" },
+      "text": {
+        "ko": "4번을 0°로 맞추고 ㄷ자 브래킷을 위를 보게 달아요. 브래킷 위에 5번 서보를 혼이 하늘을 보게 눕혀 고정해요.",
+        "en": "Set servo 4 to 0° and fit a U-bracket pointing up. Lay servo 5 on top with its horn facing up."
+      },
+      "show": ["base", "waist", "shoulder", "elbow", "wrist_roll", "wrist_pitch"], "highlight": ["wrist_pitch"] },
+    { "title": { "ko": "그리퍼 받침과 그리퍼 서보(6번)", "en": "Gripper base and gripper servo (ID 6)" },
+      "text": {
+        "ko": "5번을 0°로 맞추고 혼 위에 그리퍼 받침을 달아요. 6번 서보를 받침 위에 눕혀 혼이 앞을 보게 고정하고, 그 옆(로봇의 오른쪽)에 고정 집게를 세워요.",
+        "en": "Set servo 5 to 0° and fix the gripper base on its horn. Lay servo 6 on the base with its horn facing forward and stand the fixed jaw beside it."
+      },
+      "show": ["base", "waist", "shoulder", "elbow", "wrist_roll", "wrist_pitch", "hand"], "highlight": ["hand"] },
+    { "title": { "ko": "0°에서 움직이는 집게 달기", "en": "Fit the moving jaw at 0°" },
+      "text": {
+        "ko": "6번 서보를 0°로 맞추고, 움직이는 집게를 고정 집게와 거의 맞닿게(닫힌 상태) 혼에 고정해요. 6번 각도를 키우면(최대 90°) 집게가 벌어져요.",
+        "en": "Set servo 6 to 0° and fix the moving jaw on its horn so it almost touches the fixed jaw (closed). Raising servo 6's angle (up to 90°) opens the gripper."
+      },
+      "show": ["base", "waist", "shoulder", "elbow", "wrist_roll", "wrist_pitch", "hand", "jaw"], "highlight": ["jaw"] },
+    { "title": { "ko": "선 연결하고 팔 하나 더?", "en": "Connect the cables, and maybe a second arm" },
+      "text": {
+        "ko": "서보 0번부터 6번까지 하네스로 차례대로 잇고, 0번 쪽 선을 제어기(또는 USB 통신 보드)에 꽂아요. 관절이 굽혀져도 선이 당겨지지 않게 넉넉히 남겨요.\n같은 팔을 하나 더 만들면 마스터-슬레이브로 따라하기를 할 수 있어요 — herkulex_buddy 예제 참고. 한 팔을 손으로 움직이면 다른 팔이 똑같이 따라 해요.",
+        "en": "Chain servos 0 to 6 with harnesses and plug the cable at servo 0 into the controller (or the USB adapter). Leave slack so the cables are not pulled when the joints bend.\nBuild a second identical arm and they can do master-slave copying (see the herkulex_buddy example): move one arm by hand and the other follows."
+      },
+      "show": ["base", "waist", "shoulder", "elbow", "wrist_roll", "wrist_pitch", "hand", "jaw"], "highlight": ["base"] }
+  ],
+  "demo": {
+    "name": { "ko": "집어서 옮기기", "en": "Pick and place" },
+    "frames": [
+      { "ms": 1000, "deg": { "0": -45, "1": -22, "2": -41, "3": 0, "4": -117, "5": 0, "6": 60 } },
+      { "ms": 800, "deg": { "1": -12, "2": -78, "4": -90 } },
+      { "ms": 600, "deg": { "6": 12 } },
+      { "ms": 800, "deg": { "1": -22, "2": -41, "4": -117 } },
+      { "ms": 1300, "deg": { "0": 45 } },
+      { "ms": 800, "deg": { "1": -12, "2": -78, "4": -90 } },
+      { "ms": 600, "deg": { "6": 60 } },
+      { "ms": 800, "deg": { "1": -22, "2": -41, "4": -117 } },
+      { "ms": 1100, "deg": { "0": 0, "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0 } }
+    ]
+  }
+}

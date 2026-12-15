@@ -1,0 +1,1844 @@
+{
+ "id": "12dof-hexapod",
+ "dof": 12,
+ "order": 121,
+ "name": {
+  "ko": "6족 보행로봇 (12자유도)",
+  "en": "Hexapod walker (12 DOF)"
+ },
+ "summary": {
+  "ko": "다리 6개를 세 개씩 번갈아 움직여 거미처럼 걷는 로봇이에요.",
+  "en": "A six-legged robot that walks like a spider, moving three legs at a time."
+ },
+ "source": "12DOF_Hexapod_Robot_assembly_manual_kor.pdf, 12DOF_Hexapod_Robot_Motion_Files (00.spider_stand, 01/02.spider_walk)",
+ "links": [
+  {
+   "name": "body",
+   "parent": null,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      100,
+      4,
+      250
+     ],
+     "at": [
+      0,
+      113,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      80,
+      4,
+      230
+     ],
+     "at": [
+      0,
+      86,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      36,
+      24,
+      36
+     ],
+     "at": [
+      0,
+      99,
+      42
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      36,
+      24,
+      36
+     ],
+     "at": [
+      0,
+      99,
+      -42
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "hipservo_lf",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      62.5,
+      97,
+      85
+     ],
+     "rot": [
+      -90,
+      0,
+      -90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_lf",
+   "parent": "hipservo_lf",
+   "at": [
+    73.5,
+    116,
+    85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 0,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -60,
+     60
+    ],
+    "label": {
+     "ko": "왼쪽 앞 엉덩이",
+     "en": "Left front hip"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      50,
+      3,
+      44
+     ],
+     "at": [
+      18,
+      1.5,
+      -16
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      32,
+      -21,
+      3.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      32,
+      -21,
+      -36
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "knee_lf",
+   "parent": "hip_lf",
+   "at": [
+    30,
+    -40,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 1,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -110,
+     110
+    ],
+    "label": {
+     "ko": "왼쪽 앞 무릎",
+     "en": "Left front knee"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      11,
+      0,
+      -17.5
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      26,
+      10
+     ],
+     "at": [
+      53,
+      0,
+      -17.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      16,
+      22,
+      8
+     ],
+     "at": [
+      66,
+      0,
+      -10
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      6,
+      22,
+      26
+     ],
+     "at": [
+      75,
+      0,
+      -14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "hipservo_rf",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -62.5,
+      97,
+      85
+     ],
+     "rot": [
+      90,
+      0,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_rf",
+   "parent": "hipservo_rf",
+   "at": [
+    -73.5,
+    116,
+    85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 2,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -60,
+     60
+    ],
+    "label": {
+     "ko": "오른쪽 앞 엉덩이",
+     "en": "Right front hip"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      50,
+      3,
+      44
+     ],
+     "at": [
+      -18,
+      1.5,
+      -16
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      -32,
+      -21,
+      3.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      -32,
+      -21,
+      -36
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "knee_rf",
+   "parent": "hip_rf",
+   "at": [
+    -30,
+    -40,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 3,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -110,
+     110
+    ],
+    "label": {
+     "ko": "오른쪽 앞 무릎",
+     "en": "Right front knee"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -11,
+      0,
+      -17.5
+     ],
+     "rot": [
+      0,
+      0,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      26,
+      10
+     ],
+     "at": [
+      -53,
+      0,
+      -17.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      16,
+      22,
+      8
+     ],
+     "at": [
+      -66,
+      0,
+      -10
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      6,
+      22,
+      26
+     ],
+     "at": [
+      -75,
+      0,
+      -14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "hipservo_lm",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      62.5,
+      97,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      -90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_lm",
+   "parent": "hipservo_lm",
+   "at": [
+    73.5,
+    116,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 4,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -60,
+     60
+    ],
+    "label": {
+     "ko": "왼쪽 가운데 엉덩이",
+     "en": "Left middle hip"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      50,
+      3,
+      44
+     ],
+     "at": [
+      18,
+      1.5,
+      -16
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      32,
+      -21,
+      3.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      32,
+      -21,
+      -36
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "knee_lm",
+   "parent": "hip_lm",
+   "at": [
+    30,
+    -40,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 5,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -110,
+     110
+    ],
+    "label": {
+     "ko": "왼쪽 가운데 무릎",
+     "en": "Left middle knee"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      11,
+      0,
+      -17.5
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      30,
+      30
+     ],
+     "at": [
+      54,
+      0,
+      -17.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      6,
+      26,
+      26
+     ],
+     "at": [
+      75,
+      0,
+      -17.5
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "hipservo_rm",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -62.5,
+      97,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_rm",
+   "parent": "hipservo_rm",
+   "at": [
+    -73.5,
+    116,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 6,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -60,
+     60
+    ],
+    "label": {
+     "ko": "오른쪽 가운데 엉덩이",
+     "en": "Right middle hip"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      50,
+      3,
+      44
+     ],
+     "at": [
+      -18,
+      1.5,
+      -16
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      -32,
+      -21,
+      3.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      -32,
+      -21,
+      -36
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "knee_rm",
+   "parent": "hip_rm",
+   "at": [
+    -30,
+    -40,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 7,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -110,
+     110
+    ],
+    "label": {
+     "ko": "오른쪽 가운데 무릎",
+     "en": "Right middle knee"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -11,
+      0,
+      -17.5
+     ],
+     "rot": [
+      0,
+      0,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      30,
+      30
+     ],
+     "at": [
+      -54,
+      0,
+      -17.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      6,
+      26,
+      26
+     ],
+     "at": [
+      -75,
+      0,
+      -17.5
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "hipservo_lr",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      62.5,
+      97,
+      -85
+     ],
+     "rot": [
+      -90,
+      0,
+      -90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_lr",
+   "parent": "hipservo_lr",
+   "at": [
+    73.5,
+    116,
+    -85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 8,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -60,
+     60
+    ],
+    "label": {
+     "ko": "왼쪽 뒤 엉덩이",
+     "en": "Left rear hip"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      50,
+      3,
+      44
+     ],
+     "at": [
+      18,
+      1.5,
+      -16
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      32,
+      -21,
+      3.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      32,
+      -21,
+      -36
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "knee_lr",
+   "parent": "hip_lr",
+   "at": [
+    30,
+    -40,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 9,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -110,
+     110
+    ],
+    "label": {
+     "ko": "왼쪽 뒤 무릎",
+     "en": "Left rear knee"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      11,
+      0,
+      -17.5
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      26,
+      10
+     ],
+     "at": [
+      53,
+      0,
+      -17.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      16,
+      22,
+      8
+     ],
+     "at": [
+      66,
+      0,
+      -10
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      6,
+      22,
+      26
+     ],
+     "at": [
+      75,
+      0,
+      -14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "hipservo_rr",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -62.5,
+      97,
+      -85
+     ],
+     "rot": [
+      90,
+      0,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_rr",
+   "parent": "hipservo_rr",
+   "at": [
+    -73.5,
+    116,
+    -85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 10,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -60,
+     60
+    ],
+    "label": {
+     "ko": "오른쪽 뒤 엉덩이",
+     "en": "Right rear hip"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      50,
+      3,
+      44
+     ],
+     "at": [
+      -18,
+      1.5,
+      -16
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      -32,
+      -21,
+      3.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      22,
+      46,
+      3
+     ],
+     "at": [
+      -32,
+      -21,
+      -36
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "knee_rr",
+   "parent": "hip_rr",
+   "at": [
+    -30,
+    -40,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 11,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -110,
+     110
+    ],
+    "label": {
+     "ko": "오른쪽 뒤 무릎",
+     "en": "Right rear knee"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -11,
+      0,
+      -17.5
+     ],
+     "rot": [
+      0,
+      0,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      26,
+      10
+     ],
+     "at": [
+      -53,
+      0,
+      -17.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      16,
+      22,
+      8
+     ],
+     "at": [
+      -66,
+      0,
+      -10
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      6,
+      22,
+      26
+     ],
+     "at": [
+      -75,
+      0,
+      -14
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "psd",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      44,
+      14,
+      12
+     ],
+     "at": [
+      0,
+      100,
+      130
+     ],
+     "color": "#3b2f6b"
+    },
+    {
+     "type": "box",
+     "size": [
+      20,
+      10,
+      10
+     ],
+     "at": [
+      0,
+      108,
+      122
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "electronics",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      52,
+      40,
+      100
+     ],
+     "at": [
+      0,
+      135,
+      55
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      36,
+      1,
+      50
+     ],
+     "at": [
+      0,
+      155.5,
+      60
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      14,
+      1,
+      14
+     ],
+     "at": [
+      0,
+      156,
+      60
+     ],
+     "color": "accent"
+    },
+    {
+     "type": "box",
+     "size": [
+      46,
+      36,
+      110
+     ],
+     "at": [
+      0,
+      133,
+      -58
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "ir",
+   "parent": "body",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      18,
+      10,
+      18
+     ],
+     "at": [
+      30,
+      120,
+      100
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "cyl",
+     "size": [
+      5,
+      2
+     ],
+     "at": [
+      30,
+      126,
+      100
+     ],
+     "color": "rubber"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": {
+    "ko": "발과 무릎 서보 만들기",
+    "en": "Build the feet and knee servos"
+   },
+   "text": {
+    "ko": "무릎 서보는 홀수 번호예요: 왼쪽 앞 1번, 오른쪽 앞 3번, 왼쪽 가운데 5번, 오른쪽 가운데 7번, 왼쪽 뒤 9번, 오른쪽 뒤 11번. 앞뒤 다리 4개에는 손(발) 부품을, 가운데 다리 2개에는 판으로 만든 네모 발을 달아요. 왼쪽과 오른쪽은 거울처럼 반대로 만들어요.",
+    "en": "The knee servos have odd IDs: left front 1, right front 3, left middle 5, right middle 7, left rear 9, right rear 11. The four corner legs get hand parts as feet; the two middle legs get square feet made of plates. Build left and right as mirror images."
+   },
+   "show": [
+    "knee_lf",
+    "knee_rf",
+    "knee_lr",
+    "knee_rr",
+    "knee_lm",
+    "knee_rm"
+   ],
+   "highlight": [
+    "knee_lf",
+    "knee_rf",
+    "knee_lr",
+    "knee_rr",
+    "knee_lm",
+    "knee_rm"
+   ]
+  },
+  {
+   "title": {
+    "ko": "엉덩이 서보와 다리 잇기",
+    "en": "Hip servos and joining the legs"
+   },
+   "text": {
+    "ko": "엉덩이 서보는 짝수 번호예요 (왼쪽 앞 0번, 오른쪽 앞 2번, 왼쪽 가운데 4번, 오른쪽 가운데 6번, 왼쪽 뒤 8번, 오른쪽 뒤 10번). 서보를 모두 0°에 두고, 혼에 U자 브래킷을 달아 무릎 서보와 이어요. 0°일 때 다리가 옆으로 쭉 뻗어야 해요.",
+    "en": "The hip servos have even IDs (left front 0, right front 2, left middle 4, right middle 6, left rear 8, right rear 10). Put every servo at 0°, fix a U bracket on each hip horn and join it to its knee servo. At 0° each leg points straight out sideways."
+   },
+   "show": [
+    "knee_lf",
+    "knee_rf",
+    "knee_lr",
+    "knee_rr",
+    "knee_lm",
+    "knee_rm",
+    "hipservo_lf",
+    "hip_lf",
+    "hipservo_rf",
+    "hip_rf",
+    "hipservo_lm",
+    "hip_lm",
+    "hipservo_rm",
+    "hip_rm",
+    "hipservo_lr",
+    "hip_lr",
+    "hipservo_rr",
+    "hip_rr"
+   ],
+   "highlight": [
+    "hipservo_lf",
+    "hip_lf",
+    "hipservo_rf",
+    "hip_rf",
+    "hipservo_lm",
+    "hip_lm",
+    "hipservo_rm",
+    "hip_rm",
+    "hipservo_lr",
+    "hip_lr",
+    "hipservo_rr",
+    "hip_rr"
+   ]
+  },
+  {
+   "title": {
+    "ko": "몸통 판에 다리 6개 붙이기",
+    "en": "Fix the six legs to the body plates"
+   },
+   "text": {
+    "ko": "긴 몸통 판 위아래로 다리 6개를 나사로 고정해요. 위판의 배터리 홀더는 방향이 맞아야 배터리가 빠지지 않아요.",
+    "en": "Screw the six legs between the long top and bottom body plates. Mind the direction of the battery holder on the top plate so the battery stays in."
+   },
+   "show": [
+    "knee_lf",
+    "knee_rf",
+    "knee_lr",
+    "knee_rr",
+    "knee_lm",
+    "knee_rm",
+    "hipservo_lf",
+    "hip_lf",
+    "hipservo_rf",
+    "hip_rf",
+    "hipservo_lm",
+    "hip_lm",
+    "hipservo_rm",
+    "hip_rm",
+    "hipservo_lr",
+    "hip_lr",
+    "hipservo_rr",
+    "hip_rr",
+    "body"
+   ],
+   "highlight": [
+    "body"
+   ]
+  },
+  {
+   "title": {
+    "ko": "거리 센서 달기",
+    "en": "Add the distance sensor"
+   },
+   "text": {
+    "ko": "몸통 앞쪽 아래에 PSD 거리 센서를 달아요. 0번과 2번 다리 사이가 로봇의 앞이에요.",
+    "en": "Mount the PSD distance sensor under the front of the body. The side with legs 0 and 2 is the front."
+   },
+   "show": [
+    "knee_lf",
+    "knee_rf",
+    "knee_lr",
+    "knee_rr",
+    "knee_lm",
+    "knee_rm",
+    "hipservo_lf",
+    "hip_lf",
+    "hipservo_rf",
+    "hip_rf",
+    "hipservo_lm",
+    "hip_lm",
+    "hipservo_rm",
+    "hip_rm",
+    "hipservo_lr",
+    "hip_lr",
+    "hipservo_rr",
+    "hip_rr",
+    "body",
+    "psd"
+   ],
+   "highlight": [
+    "psd"
+   ]
+  },
+  {
+   "title": {
+    "ko": "제어기와 배터리 올리기",
+    "en": "Controller and battery"
+   },
+   "text": {
+    "ko": "앞쪽에 제어기를, 뒤쪽에 배터리 케이스를 올려요. 배터리 케이블을 제어기에 꽂아요.",
+    "en": "Put the controller at the front and the battery case at the back, and plug the battery cable into the controller."
+   },
+   "show": [
+    "knee_lf",
+    "knee_rf",
+    "knee_lr",
+    "knee_rr",
+    "knee_lm",
+    "knee_rm",
+    "hipservo_lf",
+    "hip_lf",
+    "hipservo_rf",
+    "hip_rf",
+    "hipservo_lm",
+    "hip_lm",
+    "hipservo_rm",
+    "hip_rm",
+    "hipservo_lr",
+    "hip_lr",
+    "hipservo_rr",
+    "hip_rr",
+    "body",
+    "psd",
+    "electronics"
+   ],
+   "highlight": [
+    "electronics"
+   ]
+  },
+  {
+   "title": {
+    "ko": "케이블 정리와 리모컨 수신기",
+    "en": "Cables and IR receiver"
+   },
+   "text": {
+    "ko": "엉덩이와 무릎 서보는 100mm 케이블로 잇고, 다리마다 긴 케이블(앞다리 300mm, 나머지 200mm)로 제어기에 이어요. I자 조인트로 케이블을 몸통에 잡아 주고, 리모컨 수신기를 달면 완성!",
+    "en": "Link each hip and knee servo with a 100 mm cable and run a long cable from each leg to the controller (300 mm for the front legs, 200 mm for the others). Clip the cables to the body with I-joints and add the IR receiver. Done!"
+   },
+   "show": [
+    "knee_lf",
+    "knee_rf",
+    "knee_lr",
+    "knee_rr",
+    "knee_lm",
+    "knee_rm",
+    "hipservo_lf",
+    "hip_lf",
+    "hipservo_rf",
+    "hip_rf",
+    "hipservo_lm",
+    "hip_lm",
+    "hipservo_rm",
+    "hip_rm",
+    "hipservo_lr",
+    "hip_lr",
+    "hipservo_rr",
+    "hip_rr",
+    "body",
+    "psd",
+    "electronics",
+    "ir"
+   ],
+   "highlight": [
+    "ir"
+   ]
+  }
+ ],
+ "demo": {
+  "name": {
+   "ko": "일어서서 걷기",
+   "en": "Stand up and walk"
+  },
+  "frames": [
+   {
+    "ms": 600,
+    "deg": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 0,
+     "6": 0,
+     "7": 0,
+     "8": 0,
+     "9": 0,
+     "10": 0,
+     "11": 0
+    }
+   },
+   {
+    "ms": 1000,
+    "deg": {
+     "0": 0,
+     "1": -70,
+     "2": 0,
+     "3": 70,
+     "4": 0,
+     "5": -70,
+     "6": 0,
+     "7": 70,
+     "8": 0,
+     "9": -70,
+     "10": 0,
+     "11": 70
+    }
+   },
+   {
+    "ms": 600,
+    "deg": {
+     "0": 20,
+     "1": -70,
+     "2": -20,
+     "3": 70,
+     "4": 0,
+     "5": -70,
+     "6": 0,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": 20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 500,
+    "deg": {
+     "0": 0,
+     "1": -70,
+     "2": 0,
+     "3": 70,
+     "4": 0,
+     "5": -70,
+     "6": 0,
+     "7": 70,
+     "8": 0,
+     "9": -70,
+     "10": 0,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": 0,
+     "1": -40,
+     "2": 20,
+     "3": 70,
+     "4": -20,
+     "5": -70,
+     "6": 0,
+     "7": 40,
+     "8": 0,
+     "9": -40,
+     "10": 20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": 20,
+     "1": -70,
+     "2": 20,
+     "3": 70,
+     "4": -20,
+     "5": -70,
+     "6": -20,
+     "7": 70,
+     "8": 20,
+     "9": -70,
+     "10": 20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": -20,
+     "1": -70,
+     "2": 0,
+     "3": 40,
+     "4": 0,
+     "5": -40,
+     "6": 20,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": 0,
+     "11": 40
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": -20,
+     "1": -70,
+     "2": -20,
+     "3": 70,
+     "4": 20,
+     "5": -70,
+     "6": 20,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": -20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": 0,
+     "1": -40,
+     "2": 20,
+     "3": 70,
+     "4": -20,
+     "5": -70,
+     "6": 0,
+     "7": 40,
+     "8": 0,
+     "9": -40,
+     "10": 20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": 20,
+     "1": -70,
+     "2": 20,
+     "3": 70,
+     "4": -20,
+     "5": -70,
+     "6": -20,
+     "7": 70,
+     "8": 20,
+     "9": -70,
+     "10": 20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": -20,
+     "1": -70,
+     "2": 0,
+     "3": 40,
+     "4": 0,
+     "5": -40,
+     "6": 20,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": 0,
+     "11": 40
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": -20,
+     "1": -70,
+     "2": -20,
+     "3": 70,
+     "4": 20,
+     "5": -70,
+     "6": 20,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": -20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": 0,
+     "1": -40,
+     "2": 20,
+     "3": 70,
+     "4": -20,
+     "5": -70,
+     "6": 0,
+     "7": 40,
+     "8": 0,
+     "9": -40,
+     "10": 20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": 20,
+     "1": -70,
+     "2": 20,
+     "3": 70,
+     "4": -20,
+     "5": -70,
+     "6": -20,
+     "7": 70,
+     "8": 20,
+     "9": -70,
+     "10": 20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": -20,
+     "1": -70,
+     "2": 0,
+     "3": 40,
+     "4": 0,
+     "5": -40,
+     "6": 20,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": 0,
+     "11": 40
+    }
+   },
+   {
+    "ms": 300,
+    "deg": {
+     "0": -20,
+     "1": -70,
+     "2": -20,
+     "3": 70,
+     "4": 20,
+     "5": -70,
+     "6": 20,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": -20,
+     "11": 70
+    }
+   },
+   {
+    "ms": 600,
+    "deg": {
+     "0": 20,
+     "1": -70,
+     "2": -20,
+     "3": 70,
+     "4": 0,
+     "5": -70,
+     "6": 0,
+     "7": 70,
+     "8": -20,
+     "9": -70,
+     "10": 20,
+     "11": 70
+    }
+   }
+  ]
+ }
+}

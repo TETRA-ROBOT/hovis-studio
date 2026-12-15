@@ -159,7 +159,7 @@ async function step(b) {
   switch (b.type) {
     case 'hovis_motion': {
       const item = state.motions[Number(b.getFieldValue('M'))];
-      if (!item) throw new Error('실행할 모션이 없어요. 모션 만들기 탭에서 모션을 먼저 만들거나 열어 주세요.');
+      if (!item) throw new Error('실행할 모션이 없어요. 🎬 모션 탭에서 모션을 먼저 만들거나 열어 주세요.');
       const done = playMotion(item.motion);
       while (state.playing) {
         if (run?.stop) { stopPlayback(); throw new Stop(); }

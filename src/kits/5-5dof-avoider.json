@@ -1,0 +1,136 @@
+{
+  "id": "5dof-avoider", "dof": 5, "order": 51,
+  "name": {"ko":"5자유도 장애물 회피 로봇 (어보이더)","en":"5-DOF obstacle avoider"},
+  "summary": {"ko":"초음파 센서로 앞을 살피고, 장애물이 있으면 피해서 다니는 네 바퀴 로봇이에요. 도트매트릭스 LED로 표정도 보여 줘요.","en":"A four-wheeled robot that looks ahead with an ultrasonic sensor, steers around obstacles and shows faces on a dot-matrix LED."},
+  "source": "HOVIS Lite 응용모델 조립 매뉴얼 어보이더 (5dof_avoider_assembly manual_kor.pdf), 프로그램 ver1.1_Avoider_3-2.dts",
+  "links": [
+    { "name": "chassisF", "parent": null, "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"servo","at":[-30,32,38],"rot":[0,90,-90]},
+        {"type":"servo","at":[30,32,38],"rot":[0,90,90]},
+        {"type":"box","size":[92,3,58],"at":[0,18.5,38],"color":"frame"},
+        {"type":"box","size":[92,3,58],"at":[0,45.5,38],"color":"frame"},
+        {"type":"box","size":[26,24,30],"at":[0,32,38],"color":"frame"},
+        {"type":"box","size":[8,30,8],"at":[-42,32,13],"color":"rubber"},
+        {"type":"box","size":[8,30,8],"at":[-42,32,63],"color":"rubber"},
+        {"type":"box","size":[8,30,8],"at":[42,32,13],"color":"rubber"},
+        {"type":"box","size":[8,30,8],"at":[42,32,63],"color":"rubber"}
+      ] },
+    { "name": "chassisR", "parent": "chassisF", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"servo","at":[-30,32,-38],"rot":[0,-90,90]},
+        {"type":"servo","at":[30,32,-38],"rot":[0,-90,-90]},
+        {"type":"box","size":[92,3,58],"at":[0,18.5,-38],"color":"frame"},
+        {"type":"box","size":[92,3,58],"at":[0,45.5,-38],"color":"frame"},
+        {"type":"box","size":[26,24,30],"at":[0,32,-38],"color":"frame"},
+        {"type":"box","size":[8,30,8],"at":[-42,32,-63],"color":"rubber"},
+        {"type":"box","size":[8,30,8],"at":[-42,32,-13],"color":"rubber"},
+        {"type":"box","size":[8,30,8],"at":[42,32,-63],"color":"rubber"},
+        {"type":"box","size":[8,30,8],"at":[42,32,-13],"color":"rubber"},
+        {"type":"box","size":[40,24,18],"at":[0,32,0],"color":"frame"}
+      ] },
+    { "name": "headBase", "parent": "chassisF", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[32,3,25],"at":[0,45.5,77.5],"color":"frame"},
+        {"type":"servo","at":[0,63,88],"rot":[0,90,180]}
+      ] },
+    { "name": "head", "parent": "headBase", "at": [0,82,99], "rot": [0,0,0],
+      "joint": {"id":2,"axis":"y","dir":0,"limit":[-90,90],"label":{"ko":"센서 머리 (서보 ID 2)","en":"Sensor head (servo ID 2)"}},
+      "shapes": [
+        {"type":"box","size":[26,3,36],"at":[0,1.5,12],"color":"frame"},
+        {"type":"box","size":[26,3,36],"at":[0,-36.5,12],"color":"frame"},
+        {"type":"box","size":[30,3,6],"at":[0,-36.5,28],"color":"frame"},
+        {"type":"box","size":[30,105,10],"at":[0,15,32],"color":"frame"}
+      ] },
+    { "name": "sensors", "parent": "head", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[46,46,3],"at":[0,40,38.5],"color":"rubber"},
+        {"type":"box","size":[30,30,2],"at":[0,40,41],"color":"#f4f4f4"},
+        {"type":"box","size":[46,34,3],"at":[0,-12,38.5],"color":"rubber"},
+        {"type":"cyl","size":[7.5,10],"at":[-11,-12,44],"rot":[0,90,0],"color":"plate"},
+        {"type":"cyl","size":[7.5,10],"at":[11,-12,44],"rot":[0,90,0],"color":"plate"},
+        {"type":"box","size":[46,3,30],"at":[0,69,28],"color":"rubber"},
+        {"type":"ball","size":[4],"at":[-12,74,30],"color":"#e53935"},
+        {"type":"ball","size":[4],"at":[0,74,30],"color":"#43a047"},
+        {"type":"ball","size":[4],"at":[12,74,30],"color":"#e53935"}
+      ] },
+    { "name": "battery", "parent": "chassisF", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[104,34,52],"at":[0,64,38],"color":"plate"},
+        {"type":"box","size":[18,2,14],"at":[-30,82,46],"color":"rubber"}
+      ] },
+    { "name": "controller", "parent": "chassisR", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[96,40,60],"at":[0,67,-38],"color":"accent"},
+        {"type":"box","size":[50,2,30],"at":[0,88,-38],"color":"rubber"}
+      ] },
+    { "name": "wheelRF", "parent": "chassisF", "at": [-49,32,49], "rot": [0,0,0],
+      "joint": {"id":0,"axis":"x","dir":1,"limit":[-150,150],"label":{"ko":"오른쪽 앞바퀴 (서보 ID 0)","en":"Right front wheel (servo ID 0)"}},
+      "shapes": [
+        {"type":"wheel","size":[32,14],"at":[-7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[19,15],"at":[-7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,26,6],"at":[-15,0,0],"color":"frame"}
+      ] },
+    { "name": "wheelLF", "parent": "chassisF", "at": [49,32,49], "rot": [0,0,0],
+      "joint": {"id":1,"axis":"x","dir":0,"limit":[-150,150],"label":{"ko":"왼쪽 앞바퀴 (서보 ID 1)","en":"Left front wheel (servo ID 1)"}},
+      "shapes": [
+        {"type":"wheel","size":[32,14],"at":[7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[19,15],"at":[7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,26,6],"at":[15,0,0],"color":"frame"}
+      ] },
+    { "name": "wheelLR", "parent": "chassisR", "at": [49,32,-49], "rot": [0,0,0],
+      "joint": {"id":3,"axis":"x","dir":0,"limit":[-150,150],"label":{"ko":"왼쪽 뒷바퀴 (서보 ID 4)","en":"Left rear wheel (servo ID 4)"}},
+      "shapes": [
+        {"type":"wheel","size":[32,14],"at":[7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[19,15],"at":[7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,26,6],"at":[15,0,0],"color":"frame"}
+      ] },
+    { "name": "wheelRR", "parent": "chassisR", "at": [-49,32,-49], "rot": [0,0,0],
+      "joint": {"id":4,"axis":"x","dir":1,"limit":[-150,150],"label":{"ko":"오른쪽 뒷바퀴 (서보 ID 5)","en":"Right rear wheel (servo ID 5)"}},
+      "shapes": [
+        {"type":"wheel","size":[32,14],"at":[-7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[19,15],"at":[-7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,26,6],"at":[-15,0,0],"color":"frame"}
+      ] }
+  ],
+  "steps": [
+    { "title": {"ko":"서보 번호 정하기","en":"Set the servo IDs"},
+      "text": {"ko":"서보 5개를 준비해요. 바퀴용은 0, 1, 4, 5번, 센서 머리용은 2번이에요. 이 앱에서는 4번을 관절 3, 5번을 관절 4로 보여 줘요. 각 서보에 L형 조인트를 미리 달아 두세요.","en":"Get five servos ready: IDs 0, 1, 4 and 5 drive the wheels, ID 2 turns the sensor head. In this app ID 4 is joint 3 and ID 5 is joint 4. Fit the L-type joints to each servo first."},
+      "show": ["chassisR"], "highlight": [] },
+    { "title": {"ko":"뒤쪽 몸통 만들기 (ID 4, 5)","en":"Build the rear block (IDs 4, 5)"},
+      "text": {"ko":"4번(왼쪽)과 5번(오른쪽) 서보를 가운데 블록 양옆에 눕혀 놓고 위아래 판으로 덮어요. 혼은 바깥쪽을 보고 뒤쪽 끝에 오게 해요.","en":"Lay ID 4 (left) and ID 5 (right) on either side of the centre block and close it with plates on top and bottom. The horns face outward, at the rear end."},
+      "show": ["chassisR"], "highlight": ["chassisR"] },
+    { "title": {"ko":"앞쪽 몸통 만들기 (ID 0, 1)","en":"Build the front block (IDs 0, 1)"},
+      "text": {"ko":"같은 방법으로 0번(오른쪽)과 1번(왼쪽) 서보로 앞쪽 몸통을 만들고, 뒤쪽 몸통과 이어 붙여요. 위판에는 배터리 홀더를 방향에 맞게 달아요.","en":"Build the front block the same way with ID 0 (right) and ID 1 (left) and join it to the rear block. Fit the battery holder on top the right way round."},
+      "show": ["chassisR","chassisF"], "highlight": ["chassisF"] },
+    { "title": {"ko":"센서 머리 달기 (ID 2)","en":"Add the sensor head (ID 2)"},
+      "text": {"ko":"2번 서보를 혼이 위를 보게 앞쪽에 고정해요. 2번을 0°로 맞춘 다음, 센서 기둥이 정면을 보게 U형 브라켓을 혼과 부싱에 끼워요.","en":"Fix ID 2 at the front with its horn facing up. Set it to 0°, then fit the U-bracket of the sensor mast on the horn and bushing so the mast faces straight ahead."},
+      "show": ["chassisR","chassisF","headBase","head"], "highlight": ["headBase","head"] },
+    { "title": {"ko":"센서 모듈 달기","en":"Mount the sensor modules"},
+      "text": {"ko":"기둥 앞에 도트매트릭스 LED(ID 199)와 초음파 센서(ID 202)를, 위에 LED 모듈(ID 197)을 달아요. 75mm와 100mm 케이블로 차례로 이어요.","en":"Mount the dot-matrix LED (ID 199) and the ultrasonic sensor (ID 202) on the front of the mast and the LED module (ID 197) on top. Chain them with the 75 mm and 100 mm cables."},
+      "show": ["chassisR","chassisF","headBase","head","sensors"], "highlight": ["sensors"] },
+    { "title": {"ko":"배터리와 제어기 올리기","en":"Add the battery and controller"},
+      "text": {"ko":"배터리 케이스를 앞쪽 몸통에, 제어기를 뒤쪽 몸통에 올려 고정해요. 서보 케이블을 제어기에 꽂고, 배터리는 전원을 끈 상태에서 연결해요.","en":"Fix the battery case on the front block and the controller on the rear block. Plug the servo cables into the controller and connect the battery with the power switched off."},
+      "show": ["chassisR","chassisF","headBase","head","sensors","battery","controller"], "highlight": ["battery","controller"] },
+    { "title": {"ko":"바퀴 끼우기","en":"Fit the wheels"},
+      "text": {"ko":"바퀴 4개를 서보 축에 끼우고 나사로 고정해요. 바퀴 서보는 무한 회전(바퀴) 모드로 움직여요.","en":"Push the four wheels onto the servo shafts and screw them on. The wheel servos run in endless-turn (wheel) mode."},
+      "show": ["chassisR","chassisF","headBase","head","sensors","battery","controller","wheelRF","wheelLF","wheelLR","wheelRR"], "highlight": ["wheelRF","wheelLF","wheelLR","wheelRR"] }
+  ],
+  "demo": { "name": {"ko":"살피고 피해 가기","en":"Look around and avoid"}, "frames": [
+    {"ms":600,"deg":{"2":45}},
+    {"ms":900,"deg":{"2":-45}},
+    {"ms":500,"deg":{"2":0}},
+    {"ms":1500,"deg":{"0":-140,"1":140,"3":140,"4":-140}},
+    {"ms":500,"deg":{"2":30}},
+    {"ms":1500,"deg":{"0":0,"1":0,"2":0,"3":0,"4":0}},
+    {"ms":1200,"deg":{"0":-140,"1":-140,"3":-140,"4":-140}},
+    {"ms":600,"deg":{"2":0}},
+    {"ms":1200,"deg":{"0":0,"1":0,"3":0,"4":0}}
+  ] }
+}

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { parseDhf, parseDesignLine, rawToDegrees, degreesToRaw } = require('../src/core/dhf');
+const { parseDhf, parseDesignLine, rawToDegrees, degreesToRaw, initPoseRaw } = require('../src/core/dhf');
 const { solve } = require('../src/core/design');
 const { parseDat } = require('../src/core/dat');
 const dmt = require('../src/core/dmt');
@@ -40,13 +40,18 @@ test('kinematics: a joint turns the parts after it, a reset part starts again', 
   assert.ok(Math.abs(m[2][12] - 10) < 1e-3 && Math.abs(m[2][14]) < 1e-3);
 });
 
-test('raw positions and joint angles: initAngle at the centre, dir mirrors', () => {
+test('raw positions and joint angles: 0 at the centre, dir mirrors, initAngle only sets the start pose', () => {
+  // DR-SIM's evdToAngle / angleToEvd: initAngle plays no part in the conversion.
   const m = /** @type {any} */ ({ center: 512, mechMove: 1024, mechAngle: 333.3, initAngle: 90, dir: 0 });
-  assert.equal(rawToDegrees(m, 512), 90);
-  assert.equal(degreesToRaw(m, rawToDegrees(m, 300)), 300);
+  assert.equal(rawToDegrees(m, 512), 0);
+  assert.ok(Math.abs(rawToDegrees(m, 612) - 100 * 333.3 / 1024) < 1e-9);
   const mirrored = { ...m, dir: 1 };
-  assert.ok(Math.abs(rawToDegrees(mirrored, 612) - (90 - 100 * 333.3 / 1024)) < 1e-9);
-  assert.equal(degreesToRaw(mirrored, rawToDegrees(mirrored, 700)), 700);
+  assert.ok(Math.abs(rawToDegrees(mirrored, 612) + 100 * 333.3 / 1024) < 1e-9);
+  for (const motor of [m, mirrored]) {
+    for (let raw = 0; raw <= 1023; raw += 1) assert.equal(degreesToRaw(motor, rawToDegrees(motor, raw)), raw);
+  }
+  assert.equal(initPoseRaw(m), 789);
+  assert.equal(initPoseRaw(mirrored), 235);
 });
 
 test('motion files: write then read gives the same frames', () => {
@@ -114,11 +119,49 @@ test('DR-SIM files: every robot parses and HOVIS Lite stands symmetric', { skip:
   assert.ok(Math.abs(hands[0][1][12] + hands[1][1][12]) < 1e-3);
 });
 
+test('DR-SIM files: HOVIS Lite starts with its arms down, like DR-SIM and its motions', { skip: !haveDrsim && 'set HOVIS_DRSIM_DIR' }, () => {
+  const lite = parseDhf(fs.readFileSync(path.join(DRSIM, 'Robot', 'humanoid_20.dhf')));
+  const start = lite.motors.map((m) => initPoseRaw(m));
+  // hello.dmt and the walk motions start from 235/235/512 (right arm) and 788/788/512 (left arm)
+  assert.deepEqual(start.slice(0, 6), [235, 235, 512, 789, 789, 512]);
+  const hands = (pose) => {
+    const mats = solve(lite.parts, (j) => (lite.motors[j] ? rawToDegrees(lite.motors[j], pose[j]) : 0));
+    return lite.parts.map((p, i) => [p, mats[i]]).filter(([p]) => p.caption === '손바닥').map(([, mat]) => mat);
+  };
+  const tpose = hands(lite.motors.map((m) => m.center)); // 0 deg everywhere: arms straight out
+  const down = hands(start);
+  for (let k = 0; k < 2; k += 1) {
+    assert.ok(down[k][13] < tpose[k][13] - 80, 'hand hangs well below the shoulder');
+    assert.ok(Math.abs(down[k][12]) < Math.abs(tpose[k][12]) - 80, 'hand is by the body, not out to the side');
+  }
+});
+
 test('DR-SIM files: every part mesh parses', { skip: !haveDrsim && 'set HOVIS_DRSIM_DIR' }, () => {
   const files = fs.readdirSync(DRSIM).filter((n) => /^\d\d\.dat$/.test(n));
   assert.ok(files.length >= 50);
   for (const f of files) {
     const subs = parseDat(fs.readFileSync(path.join(DRSIM, f)));
     assert.ok(subs.length > 0 && subs.every((s) => s.positions.length % 9 === 0), f);
+  }
+});
+
+test('every built-in kit is valid and turns into a robot', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { kitRobot } = require('../src/core/kit');
+  const { solve } = require('../src/core/design');
+  const dir = path.join(__dirname, '..', 'src', 'kits');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
+  assert.ok(files.length >= 1);
+  const ids = new Set();
+  for (const f of files) {
+    const spec = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    assert.ok(!ids.has(spec.id), `duplicate kit id ${spec.id}`);
+    ids.add(spec.id);
+    const robot = kitRobot(spec);
+    assert.equal(robot.motorCount, spec.dof, f);
+    assert.equal(robot.parts.length, robot.partLinks.length, f);
+    const mats = solve(robot.parts, () => 30);
+    assert.ok(mats.every((m) => m.every(Number.isFinite)), `${f}: kinematics`);
   }
 });

@@ -1,0 +1,1260 @@
+{
+ "id": "8dof-excavator",
+ "dof": 8,
+ "order": 81,
+ "name": {
+  "ko": "포크레인 (8자유도)",
+  "en": "Excavator (8 DOF)"
+ },
+ "summary": {
+  "ko": "네 바퀴로 달리고, 상체를 돌리고, 3관절 팔로 땅을 파는 포크레인이에요.",
+  "en": "A four-wheel excavator that drives, swings its upper body and digs with a three-joint arm."
+ },
+ "source": "8 DOF_Excavator_assembly manual_kor.pdf, 8 DOF_Excavator_manual_kor.pdf, 8 DOF_Excavator_Program_Source (DR-Visual Logic)",
+ "links": [
+  {
+   "name": "chassis",
+   "parent": null,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      92,
+      4,
+      150
+     ],
+     "at": [
+      0,
+      20,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      130,
+      4,
+      160
+     ],
+     "at": [
+      0,
+      44,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      20,
+      140
+     ],
+     "at": [
+      44,
+      32,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      20,
+      140
+     ],
+     "at": [
+      -44,
+      32,
+      0
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "wheel_servos",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      62,
+      30,
+      54
+     ],
+     "rot": [
+      0,
+      90,
+      90
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      62,
+      30,
+      -54
+     ],
+     "rot": [
+      0,
+      -90,
+      -90
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      -62,
+      30,
+      54
+     ],
+     "rot": [
+      0,
+      90,
+      -90
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      -62,
+      30,
+      -54
+     ],
+     "rot": [
+      0,
+      -90,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "turret_servo",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      34,
+      11
+     ],
+     "rot": [
+      0,
+      -90,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "psd",
+   "parent": "chassis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      44,
+      14,
+      12
+     ],
+     "at": [
+      0,
+      34,
+      82
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      20,
+      6,
+      10
+     ],
+     "at": [
+      0,
+      24,
+      78
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "wheel_fl",
+   "parent": "chassis",
+   "at": [
+    80,
+    30,
+    65
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 0,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "왼쪽 앞바퀴",
+     "en": "Left front wheel"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      14
+     ],
+     "at": [
+      8,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      15
+     ],
+     "at": [
+      8,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      2,
+      40,
+      6
+     ],
+     "at": [
+      16,
+      0,
+      0
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "wheel_rl",
+   "parent": "chassis",
+   "at": [
+    80,
+    30,
+    -65
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 1,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "왼쪽 뒷바퀴",
+     "en": "Left rear wheel"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      14
+     ],
+     "at": [
+      8,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      15
+     ],
+     "at": [
+      8,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      2,
+      40,
+      6
+     ],
+     "at": [
+      16,
+      0,
+      0
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "wheel_fr",
+   "parent": "chassis",
+   "at": [
+    -80,
+    30,
+    65
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 2,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "오른쪽 앞바퀴",
+     "en": "Right front wheel"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      14
+     ],
+     "at": [
+      -8,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      15
+     ],
+     "at": [
+      -8,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      2,
+      40,
+      6
+     ],
+     "at": [
+      -16,
+      0,
+      0
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "wheel_rr",
+   "parent": "chassis",
+   "at": [
+    -80,
+    30,
+    -65
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 3,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "오른쪽 뒷바퀴",
+     "en": "Right rear wheel"
+    }
+   },
+   "shapes": [
+    {
+     "type": "wheel",
+     "size": [
+      30,
+      14
+     ],
+     "at": [
+      -8,
+      0,
+      0
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "wheel",
+     "size": [
+      21,
+      15
+     ],
+     "at": [
+      -8,
+      0,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      2,
+      40,
+      6
+     ],
+     "at": [
+      -16,
+      0,
+      0
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "turret",
+   "parent": "chassis",
+   "at": [
+    0,
+    53,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 4,
+    "axis": "y",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "터렛(상체 회전)",
+     "en": "Turret"
+    }
+   },
+   "shapes": [
+    {
+     "type": "cyl",
+     "size": [
+      12,
+      3
+     ],
+     "at": [
+      0,
+      1.5,
+      0
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      104,
+      4,
+      124
+     ],
+     "at": [
+      0,
+      5,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      48,
+      120
+     ],
+     "at": [
+      50,
+      31,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      48,
+      120
+     ],
+     "at": [
+      6,
+      31,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      34,
+      30
+     ],
+     "at": [
+      46,
+      50,
+      62
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      34,
+      30
+     ],
+     "at": [
+      10,
+      50,
+      62
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      6,
+      30
+     ],
+     "at": [
+      28,
+      36,
+      62
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "controller",
+   "parent": "turret",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      46,
+      40,
+      104
+     ],
+     "at": [
+      -24,
+      27,
+      -6
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      42,
+      26,
+      2
+     ],
+     "at": [
+      -24,
+      27,
+      47
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      14,
+      14,
+      2
+     ],
+     "at": [
+      -24,
+      27,
+      48.5
+     ],
+     "color": "accent"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      30,
+      60
+     ],
+     "at": [
+      28,
+      24,
+      -28
+     ],
+     "color": "accent"
+    },
+    {
+     "type": "box",
+     "size": [
+      16,
+      10,
+      16
+     ],
+     "at": [
+      -24,
+      52,
+      -30
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "boom",
+   "parent": "turret",
+   "at": [
+    28,
+    62,
+    62
+   ],
+   "rot": [
+    0,
+    15,
+    0
+   ],
+   "joint": {
+    "id": 5,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -60,
+     150
+    ],
+    "label": {
+     "ko": "붐(첫째 팔)",
+     "en": "Boom"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      0,
+      11
+     ],
+     "rot": [
+      0,
+      -90,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      30,
+      4,
+      96
+     ],
+     "at": [
+      0,
+      13,
+      80
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      30,
+      4,
+      96
+     ],
+     "at": [
+      0,
+      -13,
+      80
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      26,
+      30
+     ],
+     "at": [
+      0,
+      0,
+      60
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "stick",
+   "parent": "boom",
+   "at": [
+    0,
+    0,
+    130
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 6,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -30,
+     150
+    ],
+    "label": {
+     "ko": "스틱(둘째 팔)",
+     "en": "Stick"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      0,
+      11
+     ],
+     "rot": [
+      0,
+      -90,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      4,
+      86
+     ],
+     "at": [
+      0,
+      13,
+      72
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      4,
+      86
+     ],
+     "at": [
+      0,
+      -13,
+      72
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "bucket",
+   "parent": "stick",
+   "at": [
+    0,
+    0,
+    118
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 7,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -150,
+     60
+    ],
+    "label": {
+     "ko": "버킷(손)",
+     "en": "Bucket (hand)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      0,
+      11
+     ],
+     "rot": [
+      0,
+      -90,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      4,
+      46
+     ],
+     "at": [
+      0,
+      14,
+      52
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      4,
+      30
+     ],
+     "at": [
+      0,
+      6,
+      85
+     ],
+     "rot": [
+      0,
+      30,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      4,
+      22
+     ],
+     "at": [
+      0,
+      -6,
+      104
+     ],
+     "rot": [
+      0,
+      70,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      26,
+      40
+     ],
+     "at": [
+      18,
+      4,
+      70
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      4,
+      26,
+      40
+     ],
+     "at": [
+      -18,
+      4,
+      70
+     ],
+     "color": "frame"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": {
+    "ko": "바퀴 서보로 차체 만들기",
+    "en": "Build the chassis with the wheel servos"
+   },
+   "text": {
+    "ko": "서보 4개에 L자 조인트를 달고 유니버설 플레이트로 이어 차체를 만들어요. 왼쪽 앞이 0번, 왼쪽 뒤가 1번, 오른쪽 앞이 2번, 오른쪽 뒤가 3번 서보예요. 혼은 모두 바깥쪽을 보게 해요.",
+    "en": "Fit L-joints to four servos and join them with universal plates into the chassis. Left front is ID 0, left rear ID 1, right front ID 2, right rear ID 3. All horns face outwards."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos"
+   ],
+   "highlight": [
+    "chassis",
+    "wheel_servos"
+   ]
+  },
+  {
+   "title": {
+    "ko": "가운데에 터렛 서보 세우기",
+    "en": "Stand the turret servo in the middle"
+   },
+   "text": {
+    "ko": "차체 가운데에 서보를 혼이 위를 보게 세워요. 예제 프로그램은 이 서보를 4번으로 써요 (설명서 그림에는 7번으로 적혀 있어요). 바퀴 서보 케이블은 이 서보 아래로 지나가게 정리해요.",
+    "en": "Stand a servo in the middle of the chassis with its horn facing up. The example program uses ID 4 for it (the manual pictures say ID 7). Route the wheel-servo cables underneath it."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos",
+    "turret_servo"
+   ],
+   "highlight": [
+    "turret_servo"
+   ]
+  },
+  {
+   "title": {
+    "ko": "상체 틀 올리기",
+    "en": "Mount the upper frame"
+   },
+   "text": {
+    "ko": "터렛 서보를 0°에 맞춘 다음, 긴 판 두 장과 U자 브래킷으로 만든 상체 틀을 혼 위에 나사로 고정해요. 브래킷이 앞을 보게 해요.",
+    "en": "Set the turret servo to 0°, then screw the upper frame (two long plates and a U bracket) onto its horn with the bracket at the front."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos",
+    "turret_servo",
+    "turret"
+   ],
+   "highlight": [
+    "turret"
+   ]
+  },
+  {
+   "title": {
+    "ko": "붐과 스틱 달기",
+    "en": "Attach the boom and stick"
+   },
+   "text": {
+    "ko": "5번 서보(붐)를 앞쪽 브래킷에, 6번 서보(스틱)를 붐 끝에 달아요. 혼을 달기 전에 서보를 0°에 두고, 와셔와 부싱으로 반대쪽 축을 잡아 줘요. 혼 방향을 그림과 꼭 맞춰요.",
+    "en": "Mount servo ID 5 (boom) in the front bracket and servo ID 6 (stick) at the end of the boom. Put each servo at 0° before fitting the horn, and hold the idle side with a washer and bushing. Match the horn direction to the picture."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos",
+    "turret_servo",
+    "turret",
+    "boom",
+    "stick"
+   ],
+   "highlight": [
+    "boom",
+    "stick"
+   ]
+  },
+  {
+   "title": {
+    "ko": "버킷(손) 달기",
+    "en": "Attach the bucket (hand)"
+   },
+   "text": {
+    "ko": "스틱 끝에 7번 서보를 달고 손 부품을 고정해요. 200mm 케이블을 함께 끼워 넣고, 팔을 따라 I자 조인트로 케이블을 잡아 줘요.",
+    "en": "Fit servo ID 7 at the end of the stick and screw on the hand. Lay the 200 mm cable in as you go and clip it along the arm with I-joints."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos",
+    "turret_servo",
+    "turret",
+    "boom",
+    "stick",
+    "bucket"
+   ],
+   "highlight": [
+    "bucket"
+   ]
+  },
+  {
+   "title": {
+    "ko": "제어기와 리모컨 수신기",
+    "en": "Controller and IR receiver"
+   },
+   "text": {
+    "ko": "상체 옆에 제어기(DRC)를 붙이고, 위에 리모컨 수신기를 달아요. 서보 케이블과 수신기 케이블을 제어기에 꽂아요.",
+    "en": "Fix the DRC controller to the side of the upper frame and put the IR receiver on top. Plug the servo and receiver cables into the controller."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos",
+    "turret_servo",
+    "turret",
+    "boom",
+    "stick",
+    "bucket",
+    "controller"
+   ],
+   "highlight": [
+    "controller"
+   ]
+  },
+  {
+   "title": {
+    "ko": "거리 센서 달기",
+    "en": "Add the distance sensor"
+   },
+   "text": {
+    "ko": "PSD 거리 센서를 차체 앞에 달고 3핀 케이블을 제어기까지 이어요.",
+    "en": "Mount the PSD distance sensor at the front of the chassis and run its 3-pin cable to the controller."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos",
+    "turret_servo",
+    "turret",
+    "boom",
+    "stick",
+    "bucket",
+    "controller",
+    "psd"
+   ],
+   "highlight": [
+    "psd"
+   ]
+  },
+  {
+   "title": {
+    "ko": "바퀴 끼우기",
+    "en": "Fit the wheels"
+   },
+   "text": {
+    "ko": "바퀴 4개를 서보 혼에 나사로 고정하면 완성이에요! 바퀴 서보는 계속 도는 바퀴 모드로 써요.",
+    "en": "Screw the four wheels onto the servo horns and you are done! The wheel servos run in endless-turn (wheel) mode."
+   },
+   "show": [
+    "chassis",
+    "wheel_servos",
+    "turret_servo",
+    "turret",
+    "boom",
+    "stick",
+    "bucket",
+    "controller",
+    "psd",
+    "wheel_fl",
+    "wheel_rl",
+    "wheel_fr",
+    "wheel_rr"
+   ],
+   "highlight": [
+    "wheel_fl",
+    "wheel_rl",
+    "wheel_fr",
+    "wheel_rr"
+   ]
+  }
+ ],
+ "demo": {
+  "name": {
+   "ko": "달리고 땅 파기",
+   "en": "Drive and dig"
+  },
+  "frames": [
+   {
+    "ms": 800,
+    "deg": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 126,
+     "6": 142,
+     "7": -53
+    }
+   },
+   {
+    "ms": 1200,
+    "deg": {
+     "0": 120,
+     "1": 120,
+     "2": -120,
+     "3": -120
+    }
+   },
+   {
+    "ms": 900,
+    "deg": {
+     "4": 50
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "5": 22,
+     "6": 58,
+     "7": -71
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "5": 12,
+     "6": 61,
+     "7": -126
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "5": 60,
+     "6": 102,
+     "7": -128
+    }
+   },
+   {
+    "ms": 1000,
+    "deg": {
+     "4": -50
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "5": 83,
+     "6": 93,
+     "7": -85
+    }
+   },
+   {
+    "ms": 1000,
+    "deg": {
+     "4": 0,
+     "5": 126,
+     "6": 142,
+     "7": -53
+    }
+   }
+  ]
+ }
+}

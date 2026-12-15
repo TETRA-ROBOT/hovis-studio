@@ -1,0 +1,2286 @@
+{
+ "id": "humanoid-18",
+ "dof": 18,
+ "order": 180,
+ "name": {
+  "ko": "휴머노이드 18축 (HOVIS Lite)",
+  "en": "Humanoid 18 DOF (HOVIS Lite)"
+ },
+ "summary": {
+  "ko": "16축에 허벅지 돌리기 서보(ID 16·17)를 더해 제자리에서 방향을 바꿀 수 있는 휴머노이드예요.",
+  "en": "16 DOF plus hip-twist servos (ID 16, 17), so it can turn on the spot."
+ },
+ "source": "HOVIS Lite 조립 매뉴얼(140207)·사용자 가이드(140805)의 조립 순서와 ID 배치, DR-SIM humanoid_18.dhf의 관절 위치, 시범 동작은 hello.dmt",
+ "links": [
+  {
+   "name": "pelvis",
+   "parent": null,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -36.7,
+      -32.6,
+      -0.7
+     ],
+     "rot": [
+      180,
+      -90,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      36.7,
+      -32.6,
+      -0.7
+     ],
+     "rot": [
+      180,
+      -90,
+      0
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      100,
+      3,
+      46
+     ],
+     "at": [
+      0,
+      -15,
+      -1
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      26,
+      28
+     ],
+     "at": [
+      -21,
+      -3,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      26,
+      28
+     ],
+     "at": [
+      21,
+      -3,
+      0
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "battery",
+   "parent": "pelvis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      70,
+      30,
+      20
+     ],
+     "at": [
+      0,
+      -36,
+      -36
+     ],
+     "color": "accent"
+    },
+    {
+     "type": "box",
+     "size": [
+      60,
+      22,
+      2
+     ],
+     "at": [
+      0,
+      -36,
+      -47
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "waist",
+   "parent": "pelvis",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      11,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      -180
+     ],
+     "color": "#6b6f78"
+    }
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "waist",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      100,
+      60,
+      3
+     ],
+     "at": [
+      0,
+      22,
+      15.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      100,
+      60,
+      3
+     ],
+     "at": [
+      0,
+      22,
+      -15.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      50,
+      3,
+      34
+     ],
+     "at": [
+      0,
+      53.5,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "servo",
+     "at": [
+      -37.3,
+      24,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      37.3,
+      24,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sensors",
+   "parent": "chest",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      44,
+      13,
+      10
+     ],
+     "at": [
+      0,
+      2,
+      22
+     ],
+     "color": "rubber"
+    },
+    {
+     "type": "box",
+     "size": [
+      9,
+      9,
+      0.6
+     ],
+     "at": [
+      -12,
+      2,
+      27.2
+     ],
+     "color": "#9aa3b5"
+    },
+    {
+     "type": "box",
+     "size": [
+      9,
+      9,
+      0.6
+     ],
+     "at": [
+      12,
+      2,
+      27.2
+     ],
+     "color": "#9aa3b5"
+    },
+    {
+     "type": "box",
+     "size": [
+      16,
+      10,
+      8
+     ],
+     "at": [
+      0,
+      42,
+      21
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "controller",
+   "parent": "chest",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      84,
+      56,
+      26
+     ],
+     "at": [
+      0,
+      22,
+      -30.5
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "box",
+     "size": [
+      30,
+      30,
+      0.6
+     ],
+     "at": [
+      0,
+      26,
+      -43.8
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "chest",
+   "at": [
+    0,
+    57,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": null,
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      17.5,
+      -11
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#6b6f78"
+    },
+    {
+     "type": "box",
+     "size": [
+      7,
+      7,
+      2
+     ],
+     "at": [
+      -7,
+      23,
+      12
+     ],
+     "color": "accent"
+    },
+    {
+     "type": "box",
+     "size": [
+      7,
+      7,
+      2
+     ],
+     "at": [
+      7,
+      23,
+      12
+     ],
+     "color": "accent"
+    }
+   ]
+  },
+  {
+   "name": "r_shoulder",
+   "parent": "chest",
+   "at": [
+    -54.8,
+    35,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 0,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "오른팔 어깨 앞뒤",
+     "en": "Right shoulder, front-back (RA.Up)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      3,
+      46,
+      26
+     ],
+     "at": [
+      -3,
+      0,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      26
+     ],
+     "at": [
+      -16.7,
+      20,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      26
+     ],
+     "at": [
+      -16.7,
+      -20,
+      0
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "r_upper",
+   "parent": "r_shoulder",
+   "at": [
+    -21.5,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 1,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -115,
+     95
+    ],
+    "label": {
+     "ko": "오른팔 어깨 옆 (벌리기)",
+     "en": "Right shoulder, out to the side (RA.Wing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -11,
+      0,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      8,
+      43,
+      26
+     ],
+     "at": [
+      -38,
+      0,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      36,
+      3,
+      26
+     ],
+     "at": [
+      -60,
+      20,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      36,
+      3,
+      26
+     ],
+     "at": [
+      -60,
+      -20,
+      0
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "r_fore",
+   "parent": "r_upper",
+   "at": [
+    -70.1,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 2,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -115,
+     50
+    ],
+    "label": {
+     "ko": "오른팔 팔꿈치",
+     "en": "Right elbow (RA.Down)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      -11,
+      0,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      -90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      8,
+      30,
+      26
+     ],
+     "at": [
+      -37.6,
+      0,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      30,
+      30,
+      10
+     ],
+     "at": [
+      -56.6,
+      0,
+      -4
+     ],
+     "color": "plate"
+    }
+   ]
+  },
+  {
+   "name": "l_shoulder",
+   "parent": "chest",
+   "at": [
+    54.8,
+    35,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 3,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -150,
+     150
+    ],
+    "label": {
+     "ko": "왼팔 어깨 앞뒤",
+     "en": "Left shoulder, front-back (LA.Up)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      3,
+      46,
+      26
+     ],
+     "at": [
+      3,
+      0,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      26
+     ],
+     "at": [
+      16.7,
+      20,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      26
+     ],
+     "at": [
+      16.7,
+      -20,
+      0
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "l_upper",
+   "parent": "l_shoulder",
+   "at": [
+    21.5,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 4,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -95,
+     115
+    ],
+    "label": {
+     "ko": "왼팔 어깨 옆 (벌리기)",
+     "en": "Left shoulder, out to the side (LA.Wing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      11,
+      0,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      8,
+      43,
+      26
+     ],
+     "at": [
+      38,
+      0,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      36,
+      3,
+      26
+     ],
+     "at": [
+      60,
+      20,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      36,
+      3,
+      26
+     ],
+     "at": [
+      60,
+      -20,
+      0
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "l_fore",
+   "parent": "l_upper",
+   "at": [
+    70.1,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 5,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -50,
+     115
+    ],
+    "label": {
+     "ko": "왼팔 팔꿈치",
+     "en": "Left elbow (LA.Down)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      11,
+      0,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      90
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      8,
+      30,
+      26
+     ],
+     "at": [
+      37.6,
+      0,
+      0
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      30,
+      30,
+      10
+     ],
+     "at": [
+      56.6,
+      0,
+      -4
+     ],
+     "color": "plate"
+    }
+   ]
+  },
+  {
+   "name": "r_hip",
+   "parent": "pelvis",
+   "at": [
+    -36.7,
+    -50.1,
+    -11.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 16,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -80,
+     90
+    ],
+    "label": {
+     "ko": "오른다리 허벅지 돌리기",
+     "en": "Right hip twist (RL.Pan)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      66.7
+     ],
+     "at": [
+      0,
+      -3.9,
+      -4.7
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      34,
+      3
+     ],
+     "at": [
+      0,
+      -20.9,
+      -36.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      34,
+      3
+     ],
+     "at": [
+      0,
+      -20.9,
+      27.2
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "r_hip_roll",
+   "parent": "r_hip",
+   "at": [
+    0,
+    -27.5,
+    12
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 6,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -100,
+     50
+    ],
+    "label": {
+     "ko": "오른다리 엉덩이 옆 (벌리기)",
+     "en": "Right hip, sideways (RL.Wing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      -11,
+      -28
+     ],
+     "rot": [
+      -180,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      0,
+      -11,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "r_thigh",
+   "parent": "r_hip_roll",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 7,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -150,
+     105
+    ],
+    "label": {
+     "ko": "오른다리 엉덩이 앞뒤",
+     "en": "Right hip, front-back (RL.Tilt)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.5,
+      28
+     ],
+     "at": [
+      -20.5,
+      -38.7,
+      -5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.5,
+      28
+     ],
+     "at": [
+      20.5,
+      -38.7,
+      -5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      38,
+      6,
+      26
+     ],
+     "at": [
+      0,
+      -49.4,
+      -5.9
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "r_shin",
+   "parent": "r_thigh",
+   "at": [
+    0,
+    -77.5,
+    -11.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 8,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -150,
+     10
+    ],
+    "label": {
+     "ko": "오른다리 무릎",
+     "en": "Right knee (RL.Knee)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      -11,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.6,
+      28
+     ],
+     "at": [
+      -24,
+      -38.7,
+      5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.6,
+      28
+     ],
+     "at": [
+      24,
+      -38.7,
+      5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      45,
+      6,
+      26
+     ],
+     "at": [
+      0,
+      -38.9,
+      5.9
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "r_ankle",
+   "parent": "r_shin",
+   "at": [
+    0,
+    -77.5,
+    11.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 9,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -100,
+     100
+    ],
+    "label": {
+     "ko": "오른발목 앞뒤",
+     "en": "Right ankle, front-back (RF.Tilt)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      11,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      -180
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      0,
+      11,
+      -28
+     ],
+     "rot": [
+      -180,
+      0,
+      -180
+     ]
+    }
+   ]
+  },
+  {
+   "name": "r_foot",
+   "parent": "r_ankle",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 10,
+    "axis": "z",
+    "dir": 1,
+    "limit": [
+     -90,
+     90
+    ],
+    "label": {
+     "ko": "오른발목 옆",
+     "en": "Right ankle, sideways (RF.Wing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      66.7
+     ],
+     "at": [
+      0,
+      -14.4,
+      -16.7
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      30,
+      3
+     ],
+     "at": [
+      0,
+      0.6,
+      -48.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      30,
+      3
+     ],
+     "at": [
+      0,
+      0.6,
+      15.2
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      10,
+      40
+     ],
+     "at": [
+      0,
+      -21.4,
+      -16.3
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      62,
+      5,
+      100
+     ],
+     "at": [
+      0,
+      -29.4,
+      -4.3
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      58,
+      0.8,
+      96
+     ],
+     "at": [
+      0,
+      -32.3,
+      -4.3
+     ],
+     "color": "rubber"
+    }
+   ]
+  },
+  {
+   "name": "l_hip",
+   "parent": "pelvis",
+   "at": [
+    36.7,
+    -50.1,
+    -11.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 17,
+    "axis": "y",
+    "dir": 1,
+    "limit": [
+     -90,
+     90
+    ],
+    "label": {
+     "ko": "왼다리 허벅지 돌리기",
+     "en": "Left hip twist (LL.Pan)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      66.7
+     ],
+     "at": [
+      0,
+      -3.9,
+      -4.7
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      34,
+      3
+     ],
+     "at": [
+      0,
+      -20.9,
+      -36.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      34,
+      3
+     ],
+     "at": [
+      0,
+      -20.9,
+      27.2
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "l_hip_roll",
+   "parent": "l_hip",
+   "at": [
+    0,
+    -27.5,
+    12
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 11,
+    "axis": "z",
+    "dir": 0,
+    "limit": [
+     -50,
+     100
+    ],
+    "label": {
+     "ko": "왼다리 엉덩이 옆 (벌리기)",
+     "en": "Left hip, sideways (LL.Wing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      -11,
+      -28
+     ],
+     "rot": [
+      -180,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      0,
+      -11,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "l_thigh",
+   "parent": "l_hip_roll",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 12,
+    "axis": "x",
+    "dir": 1,
+    "limit": [
+     -105,
+     150
+    ],
+    "label": {
+     "ko": "왼다리 엉덩이 앞뒤",
+     "en": "Left hip, front-back (LL.Tilt)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.5,
+      28
+     ],
+     "at": [
+      20.5,
+      -38.7,
+      -5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.5,
+      28
+     ],
+     "at": [
+      -20.5,
+      -38.7,
+      -5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      38,
+      6,
+      26
+     ],
+     "at": [
+      0,
+      -49.4,
+      -5.9
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "l_shin",
+   "parent": "l_thigh",
+   "at": [
+    0,
+    -77.5,
+    -11.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 13,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -10,
+     150
+    ],
+    "label": {
+     "ko": "왼다리 무릎",
+     "en": "Left knee (LL.Knee)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      -11,
+      0
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.6,
+      28
+     ],
+     "at": [
+      24,
+      -38.7,
+      5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      3,
+      97.6,
+      28
+     ],
+     "at": [
+      -24,
+      -38.7,
+      5.9
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      45,
+      6,
+      26
+     ],
+     "at": [
+      0,
+      -38.9,
+      5.9
+     ],
+     "color": "frame"
+    }
+   ]
+  },
+  {
+   "name": "l_ankle",
+   "parent": "l_shin",
+   "at": [
+    0,
+    -77.5,
+    11.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 14,
+    "axis": "x",
+    "dir": 0,
+    "limit": [
+     -100,
+     100
+    ],
+    "label": {
+     "ko": "왼발목 앞뒤",
+     "en": "Left ankle, front-back (LF.Tilt)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "servo",
+     "at": [
+      0,
+      11,
+      0
+     ],
+     "rot": [
+      -90,
+      0,
+      -180
+     ]
+    },
+    {
+     "type": "servo",
+     "at": [
+      0,
+      11,
+      -28
+     ],
+     "rot": [
+      -180,
+      0,
+      -180
+     ]
+    }
+   ]
+  },
+  {
+   "name": "l_foot",
+   "parent": "l_ankle",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "joint": {
+    "id": 15,
+    "axis": "z",
+    "dir": 1,
+    "limit": [
+     -90,
+     90
+    ],
+    "label": {
+     "ko": "왼발목 옆",
+     "en": "Left ankle, sideways (LF.Wing)"
+    }
+   },
+   "shapes": [
+    {
+     "type": "box",
+     "size": [
+      28,
+      3,
+      66.7
+     ],
+     "at": [
+      0,
+      -14.4,
+      -16.7
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      30,
+      3
+     ],
+     "at": [
+      0,
+      0.6,
+      -48.5
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      28,
+      30,
+      3
+     ],
+     "at": [
+      0,
+      0.6,
+      15.2
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      40,
+      10,
+      40
+     ],
+     "at": [
+      0,
+      -21.4,
+      -16.3
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      62,
+      5,
+      100
+     ],
+     "at": [
+      0,
+      -29.4,
+      -4.3
+     ],
+     "color": "frame"
+    },
+    {
+     "type": "box",
+     "size": [
+      58,
+      0.8,
+      96
+     ],
+     "at": [
+      0,
+      -32.3,
+      -4.3
+     ],
+     "color": "rubber"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": {
+    "ko": "준비: 서보 ID 확인하고 0°로 맞추기",
+    "en": "Get ready: check IDs and set servos to 0°"
+   },
+   "text": {
+    "ko": "서보 뒤에 적힌 ID 번호를 확인해요. 오른팔 0·1·2, 왼팔 3·4·5, 오른다리 6~10, 왼다리 11~15, 허벅지 돌리기 16·17, 머리 18, 허리 19예요. 혼(흰 원판)을 끼우기 전에 서보를 꼭 0°(가운데)에 두고, 혼의 표시와 서보의 표시를 맞춰 끼워요. 그래야 다 만들었을 때 팔을 옆으로 쭉 편 자세가 0°가 돼요.",
+    "en": "Read the ID written on each servo: right arm 0-2, left arm 3-5, right leg 6-10, left leg 11-15, hip twist 16/17, head 18, waist 19. Before fitting a horn, put the servo at 0° (centre) and line up the marks on horn and servo, so the finished robot stands with arms straight out at 0°."
+   },
+   "show": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore"
+   ],
+   "highlight": [
+    "l_upper"
+   ]
+  },
+  {
+   "title": {
+    "ko": "왼팔 만들기 (ID 3·4·5)",
+    "en": "Build the left arm (ID 3, 4, 5)"
+   },
+   "text": {
+    "ko": "어깨 서보 ID 3의 혼에 ㄷ자 브래킷을 달고, 그 안에 팔 서보 ID 4를 끼워요. 플레이트로 팔꿈치 서보 ID 5를 이어 붙이고 끝에 손을 달아요. 서보끼리는 짧은 케이블(하네스)로 줄줄이 이어요.",
+    "en": "Fix a U-bracket to the horn of shoulder servo ID 3 and hold arm servo ID 4 inside it. Join elbow servo ID 5 with plates and add the hand. Chain the servos together with short cables (harnesses)."
+   },
+   "show": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore"
+   ],
+   "highlight": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore"
+   ]
+  },
+  {
+   "title": {
+    "ko": "오른팔 만들기 (ID 0·1·2)",
+    "en": "Build the right arm (ID 0, 1, 2)"
+   },
+   "text": {
+    "ko": "왼팔과 똑같이 만들되 거울에 비친 모양으로 만들어요. 어깨 ID 0, 팔 ID 1, 팔꿈치 ID 2예요. 케이블은 브래킷 안쪽으로 지나가게 해서 팔을 움직일 때 끼지 않게 해요.",
+    "en": "Same as the left arm, but mirrored: shoulder ID 0, arm ID 1, elbow ID 2. Run the cables along the inside of the brackets so they do not get pinched when the arm moves."
+   },
+   "show": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "r_shoulder",
+    "r_upper",
+    "r_fore"
+   ],
+   "highlight": [
+    "r_shoulder",
+    "r_upper",
+    "r_fore"
+   ]
+  },
+  {
+   "title": {
+    "ko": "허리 만들기 (ID 16·17·19)",
+    "en": "Build the waist (ID 16, 17, 19)"
+   },
+   "text": {
+    "ko": "허벅지 서보 ID 16·17을 나란히 붙이고 위에 판을 얹어요. 판에 달린 브래킷으로 허리 서보 ID 19의 양쪽 혼을 잡아요. 뒤쪽에는 배터리 홀더를 달아 둬요. 18축에서는 ID 16·17이 진짜 서보이고, ID 19는 모형(더미) 서보예요.",
+    "en": "Join hip servos ID 16 and 17 side by side and put a plate on top. Brackets on the plate hold both horns of waist servo ID 19. Add the battery holder at the back. In the 18 DOF build ID 16 and 17 are real servos; ID 19 is a dummy."
+   },
+   "show": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "pelvis",
+    "waist",
+    "battery"
+   ],
+   "highlight": [
+    "pelvis",
+    "waist",
+    "battery"
+   ]
+  },
+  {
+   "title": {
+    "ko": "오른다리 만들기 (ID 10·9·8·7·6)",
+    "en": "Build the right leg (ID 10, 9, 8, 7, 6)"
+   },
+   "text": {
+    "ko": "발판부터 위로 쌓아 올려요. 발목 옆 서보 ID 10과 발목 앞뒤 서보 ID 9를 등을 맞대어 붙이고, 정강이 브래킷, 무릎 ID 8, 허벅지 브래킷, 엉덩이 앞뒤 ID 7과 엉덩이 옆 ID 6 순서로 이어요. 혼을 끼울 때마다 0°인지 다시 확인해요.",
+    "en": "Stack it from the foot up: ankle side servo ID 10 back to back with ankle front-back servo ID 9, then the shin bracket, knee ID 8, thigh bracket, and the hip pair ID 7 and ID 6. Check 0° every time you fit a horn."
+   },
+   "show": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "pelvis",
+    "waist",
+    "battery",
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll"
+   ],
+   "highlight": [
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll"
+   ]
+  },
+  {
+   "title": {
+    "ko": "왼다리 만들기 (ID 15·14·13·12·11)",
+    "en": "Build the left leg (ID 15, 14, 13, 12, 11)"
+   },
+   "text": {
+    "ko": "오른다리를 거울에 비친 모양으로 똑같이 만들어요. 발목 ID 15·14, 무릎 ID 13, 엉덩이 ID 12·11이에요. 다리 케이블은 클램프로 브래킷 옆에 묶어서 위로 올려요.",
+    "en": "Make a mirror copy of the right leg: ankle ID 15 and 14, knee ID 13, hip ID 12 and 11. Clip the leg cables along the brackets and lead them upward."
+   },
+   "show": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "pelvis",
+    "waist",
+    "battery",
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll",
+    "l_foot",
+    "l_ankle",
+    "l_shin",
+    "l_thigh",
+    "l_hip_roll"
+   ],
+   "highlight": [
+    "l_foot",
+    "l_ankle",
+    "l_shin",
+    "l_thigh",
+    "l_hip_roll"
+   ]
+  },
+  {
+   "title": {
+    "ko": "다리를 허리에 달기",
+    "en": "Attach the legs to the waist"
+   },
+   "text": {
+    "ko": "엉덩이 위쪽 ㄷ자 브래킷을 ID 16·17 서보의 아래쪽 혼에 나사로 고정해요. ID 16·17 서보가 다리를 좌우로 돌려 줘서 방향을 바꿀 수 있어요.",
+    "en": "Screw the U-brackets on top of the legs to the lower horns of servos 16 and 17. Servos 16 and 17 twist the legs so the robot can turn."
+   },
+   "show": [
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "pelvis",
+    "waist",
+    "battery",
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll",
+    "l_foot",
+    "l_ankle",
+    "l_shin",
+    "l_thigh",
+    "l_hip_roll",
+    "r_hip",
+    "l_hip"
+   ],
+   "highlight": [
+    "r_hip",
+    "l_hip"
+   ]
+  },
+  {
+   "title": {
+    "ko": "몸통 조립하고 팔 달기",
+    "en": "Close the chest and attach the arms"
+   },
+   "text": {
+    "ko": "앞판과 뒤판으로 허리 서보를 감싸고, 양쪽 어깨에 팔(ID 0, ID 3)을 붙여요. 팔과 다리에서 올라온 케이블은 몸통 안쪽으로 모아서 뒤쪽으로 빼 둬요. 케이블이 서보 사이에 끼지 않았는지 꼭 확인해요.",
+    "en": "Close the front and back chest plates around the waist servo and mount the arms (ID 0, ID 3) on the shoulders. Gather the arm and leg cables inside the chest and lead them out at the back; make sure none is trapped between servos."
+   },
+   "show": [
+    "pelvis",
+    "waist",
+    "battery",
+    "r_hip",
+    "l_hip",
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll",
+    "l_foot",
+    "l_ankle",
+    "l_shin",
+    "l_thigh",
+    "l_hip_roll",
+    "chest",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "l_shoulder",
+    "l_upper",
+    "l_fore"
+   ],
+   "highlight": [
+    "chest"
+   ]
+  },
+  {
+   "title": {
+    "ko": "센서와 머리 달기",
+    "en": "Add the sensors and the head"
+   },
+   "text": {
+    "ko": "가슴 앞에 거리 센서(PSD)와 리모컨 수신기(IR)를 달아요. 목 판 위에 머리를 올려요. 머리는 모형(더미) 서보 ID 18이에요. 센서 케이블도 몸통 뒤로 빼 둬요.",
+    "en": "Fit the distance sensor (PSD) and the remote receiver (IR) on the front of the chest, and put the head on the neck plate. The head is dummy servo ID 18. Lead the sensor cables to the back as well."
+   },
+   "show": [
+    "pelvis",
+    "waist",
+    "battery",
+    "r_hip",
+    "l_hip",
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll",
+    "l_foot",
+    "l_ankle",
+    "l_shin",
+    "l_thigh",
+    "l_hip_roll",
+    "chest",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "sensors",
+    "head"
+   ],
+   "highlight": [
+    "sensors",
+    "head"
+   ]
+  },
+  {
+   "title": {
+    "ko": "제어기 DRC-005T와 배터리 연결",
+    "en": "Connect the DRC-005T controller and battery"
+   },
+   "text": {
+    "ko": "등에 제어기 DRC-005T를 달고, 팔·다리·센서 케이블을 제어기의 알맞은 자리에 꽂아요. 충전한 배터리를 엉덩이 뒤 배터리 홀더에 넣고 제어기에 연결해요. 전원 스위치는 다 끼운 다음에 켜요.",
+    "en": "Mount the DRC-005T controller on the back and plug the arm, leg and sensor cables into their sockets. Put a charged battery in the holder behind the hips and connect it to the controller. Switch on only when everything is plugged in."
+   },
+   "show": [
+    "pelvis",
+    "waist",
+    "battery",
+    "r_hip",
+    "l_hip",
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll",
+    "l_foot",
+    "l_ankle",
+    "l_shin",
+    "l_thigh",
+    "l_hip_roll",
+    "chest",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "sensors",
+    "head",
+    "controller"
+   ],
+   "highlight": [
+    "controller",
+    "battery"
+   ]
+  },
+  {
+   "title": {
+    "ko": "완성! 첫 동작 해 보기",
+    "en": "Done! Try the first move"
+   },
+   "text": {
+    "ko": "모든 서보가 0°면 팔을 옆으로 쭉 펴고 똑바로 서요. 넘어지지 않게 평평한 곳에 세우고, 시범 동작으로 인사를 시켜 봐요. 이상하게 움직이는 관절이 있으면 그 서보의 ID와 혼 방향을 다시 확인해요.",
+    "en": "With every servo at 0° it stands straight with arms out to the sides. Stand it on a flat surface and play the demo to say hello. If a joint moves oddly, check that servo's ID and horn position again."
+   },
+   "show": [
+    "pelvis",
+    "waist",
+    "battery",
+    "r_hip",
+    "l_hip",
+    "r_foot",
+    "r_ankle",
+    "r_shin",
+    "r_thigh",
+    "r_hip_roll",
+    "l_foot",
+    "l_ankle",
+    "l_shin",
+    "l_thigh",
+    "l_hip_roll",
+    "chest",
+    "r_shoulder",
+    "r_upper",
+    "r_fore",
+    "l_shoulder",
+    "l_upper",
+    "l_fore",
+    "sensors",
+    "head",
+    "controller"
+   ],
+   "highlight": []
+  }
+ ],
+ "demo": {
+  "name": {
+   "ko": "손 흔들며 인사하기",
+   "en": "Hello, waving both arms"
+  },
+  "frames": [
+   {
+    "ms": 900,
+    "deg": {
+     "0": -90.1,
+     "1": -90.1,
+     "2": 0,
+     "3": 89.8,
+     "4": 89.8,
+     "5": 0,
+     "6": 0,
+     "7": 0,
+     "8": 0,
+     "9": 0,
+     "10": 0,
+     "11": 0,
+     "12": 0,
+     "13": 0,
+     "14": 0,
+     "15": 0,
+     "16": 0,
+     "17": 0
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "0": -94,
+     "1": 2.3,
+     "2": -1.3,
+     "3": 94.6,
+     "4": -0.7,
+     "5": 7.2,
+     "6": -1.3,
+     "7": 6.5,
+     "8": 10.1,
+     "9": -6.2,
+     "10": -3.6,
+     "11": 7.5,
+     "12": -7.8,
+     "13": -6.2,
+     "14": 2,
+     "15": 8.1,
+     "16": 0,
+     "17": 0
+    }
+   },
+   {
+    "ms": 200,
+    "deg": {
+     "0": -94,
+     "1": 94.3,
+     "2": -1.3,
+     "3": 94.6,
+     "4": -85.9,
+     "5": 7.2,
+     "6": -1.6,
+     "7": 6.5,
+     "8": 10.1,
+     "9": -10.1,
+     "10": -3.6,
+     "11": 7.5,
+     "12": -8.1,
+     "13": -6.2,
+     "14": 3.9,
+     "15": 8.1,
+     "16": 0,
+     "17": 0
+    }
+   },
+   {
+    "ms": 920,
+    "deg": {
+     "0": -94,
+     "1": 94.3,
+     "2": -1.3,
+     "3": 94.6,
+     "4": 50.4,
+     "5": 7.2,
+     "6": -1.6,
+     "7": 6.5,
+     "8": 10.1,
+     "9": -10.1,
+     "10": -3.6,
+     "11": 7.5,
+     "12": -8.1,
+     "13": -6.2,
+     "14": 3.9,
+     "15": 8.1,
+     "16": 0,
+     "17": 0
+    }
+   },
+   {
+    "ms": 580,
+    "deg": {
+     "0": -94,
+     "1": -34.1,
+     "2": -1.3,
+     "3": 94.6,
+     "4": -85.9,
+     "5": 7.2,
+     "6": -1.6,
+     "7": 6.5,
+     "8": 10.1,
+     "9": -10.1,
+     "10": -3.6,
+     "11": 7.5,
+     "12": -8.1,
+     "13": -6.2,
+     "14": 3.9,
+     "15": 8.1,
+     "16": 0,
+     "17": 0
+    }
+   },
+   {
+    "ms": 800,
+    "deg": {
+     "0": -90.1,
+     "1": -90.1,
+     "2": 0,
+     "3": 89.8,
+     "4": 89.8,
+     "5": 0,
+     "6": 0,
+     "7": 0,
+     "8": 0,
+     "9": 0,
+     "10": 0,
+     "11": 0,
+     "12": 0,
+     "13": 0,
+     "14": 0,
+     "15": 0,
+     "16": 0,
+     "17": 0
+    }
+   }
+  ]
+ }
+}

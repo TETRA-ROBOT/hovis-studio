@@ -1,0 +1,406 @@
+{
+  "id": "3dof-gripper",
+  "dof": 3,
+  "order": 31,
+  "name": {
+    "ko": "3자유도 그리퍼 (로봇손)",
+    "en": "3-DOF gripper (robot hand)"
+  },
+  "summary": {
+    "ko": "손가락 세 개로 물건을 잡는 로봇손이에요. 가운데 거리 센서가 물건을 보면 손을 오므려 잡아요.",
+    "en": "A robot hand with three fingers. When the distance sensor in the middle sees an object, the fingers close to grab it."
+  },
+  "source": "3dof_gripper_kor.pdf, 3dof_gripper_manual_kor.pdf, 3dof_gripper_program source.dts",
+  "links": [
+    {
+      "name": "feet",
+      "parent": null,
+      "at": [0, 0, 0],
+      "rot": [0, 0, 0],
+      "joint": null,
+      "shapes": [
+        { "type": "box", "size": [32, 3, 36], "at": [0, 1.5, 34], "rot": [180, 0, 0], "color": "plate" },
+        { "type": "box", "size": [32, 3, 36], "at": [29.4, 1.5, -17], "rot": [-60, 0, 0], "color": "plate" },
+        { "type": "box", "size": [32, 3, 36], "at": [-29.4, 1.5, -17], "rot": [60, 0, 0], "color": "plate" }
+      ]
+    },
+    {
+      "name": "mount0",
+      "parent": "feet",
+      "at": [0, 0, 0],
+      "rot": [180, 0, 0],
+      "joint": null,
+      "shapes": [
+        { "type": "box", "size": [10, 6, 8], "at": [-10, 6, -26], "color": "rubber" },
+        { "type": "box", "size": [10, 6, 8], "at": [10, 6, -26], "color": "rubber" },
+        { "type": "box", "size": [32, 32, 3], "at": [0, 21, -22], "color": "frame" },
+        { "type": "box", "size": [28, 14, 4], "at": [-20.4, 21, -11.8], "rot": [60, 0, 0], "color": "rubber" },
+        { "type": "box", "size": [46, 32, 3], "at": [0, 21, -25.5], "color": "frame" },
+        { "type": "box", "size": [3, 32, 24], "at": [20.5, 21, -39], "color": "frame" },
+        { "type": "box", "size": [3, 32, 24], "at": [-20.5, 21, -39], "color": "frame" },
+        { "type": "wheel", "size": [16, 3], "at": [20.5, 21, -45], "color": "frame" },
+        { "type": "wheel", "size": [16, 3], "at": [-20.5, 21, -45], "color": "frame" },
+        { "type": "wheel", "size": [6, 4], "at": [-17.5, 21, -45], "color": "plate" }
+      ]
+    },
+    {
+      "name": "mount1",
+      "parent": "feet",
+      "at": [0, 0, 0],
+      "rot": [-60, 0, 0],
+      "joint": null,
+      "shapes": [
+        { "type": "box", "size": [10, 6, 8], "at": [-10, 6, -26], "color": "rubber" },
+        { "type": "box", "size": [10, 6, 8], "at": [10, 6, -26], "color": "rubber" },
+        { "type": "box", "size": [32, 32, 3], "at": [0, 21, -22], "color": "frame" },
+        { "type": "box", "size": [28, 14, 4], "at": [-20.4, 21, -11.8], "rot": [60, 0, 0], "color": "rubber" },
+        { "type": "box", "size": [46, 32, 3], "at": [0, 21, -25.5], "color": "frame" },
+        { "type": "box", "size": [3, 32, 24], "at": [20.5, 21, -39], "color": "frame" },
+        { "type": "box", "size": [3, 32, 24], "at": [-20.5, 21, -39], "color": "frame" },
+        { "type": "wheel", "size": [16, 3], "at": [20.5, 21, -45], "color": "frame" },
+        { "type": "wheel", "size": [16, 3], "at": [-20.5, 21, -45], "color": "frame" },
+        { "type": "wheel", "size": [6, 4], "at": [-17.5, 21, -45], "color": "plate" }
+      ]
+    },
+    {
+      "name": "mount2",
+      "parent": "feet",
+      "at": [0, 0, 0],
+      "rot": [60, 0, 0],
+      "joint": null,
+      "shapes": [
+        { "type": "box", "size": [10, 6, 8], "at": [-10, 6, -26], "color": "rubber" },
+        { "type": "box", "size": [10, 6, 8], "at": [10, 6, -26], "color": "rubber" },
+        { "type": "box", "size": [32, 32, 3], "at": [0, 21, -22], "color": "frame" },
+        { "type": "box", "size": [28, 14, 4], "at": [-20.4, 21, -11.8], "rot": [60, 0, 0], "color": "rubber" },
+        { "type": "box", "size": [46, 32, 3], "at": [0, 21, -25.5], "color": "frame" },
+        { "type": "box", "size": [3, 32, 24], "at": [20.5, 21, -39], "color": "frame" },
+        { "type": "box", "size": [3, 32, 24], "at": [-20.5, 21, -39], "color": "frame" },
+        { "type": "wheel", "size": [16, 3], "at": [20.5, 21, -45], "color": "frame" },
+        { "type": "wheel", "size": [16, 3], "at": [-20.5, 21, -45], "color": "frame" },
+        { "type": "wheel", "size": [6, 4], "at": [-17.5, 21, -45], "color": "plate" }
+      ]
+    },
+    {
+      "name": "finger0",
+      "parent": "mount0",
+      "at": [0, 21, -45],
+      "rot": [0, 0, 0],
+      "joint": {
+        "id": 0,
+        "axis": "x",
+        "dir": 0,
+        "limit": [-60, 40],
+        "label": {
+          "ko": "손가락 1 (ID 0)",
+          "en": "Finger 1 (ID 0)"
+        }
+      },
+      "shapes": [
+        { "type": "servo", "at": [0, 11, 0], "rot": [90, 180, 0] },
+        { "type": "box", "size": [30, 3, 26], "at": [0, 35, 0], "color": "frame" },
+        { "type": "box", "size": [30, 62, 4], "at": [0, 67, -11], "color": "frame" },
+        { "type": "box", "size": [3, 62, 12], "at": [13.5, 67, -5], "color": "frame" },
+        { "type": "box", "size": [3, 62, 12], "at": [-13.5, 67, -5], "color": "frame" },
+        { "type": "box", "size": [30, 24, 4], "at": [0, 108, -5], "rot": [0, 30, 0], "color": "frame" },
+        { "type": "box", "size": [20, 56, 8], "at": [0, 70, -5], "color": "#a9adb3" },
+        { "type": "box", "size": [16, 14, 6], "at": [0, 82, 1], "color": "#a9adb3" }
+      ]
+    },
+    {
+      "name": "finger1",
+      "parent": "mount1",
+      "at": [0, 21, -45],
+      "rot": [0, 0, 0],
+      "joint": {
+        "id": 1,
+        "axis": "x",
+        "dir": 0,
+        "limit": [-60, 40],
+        "label": {
+          "ko": "손가락 2 (ID 1)",
+          "en": "Finger 2 (ID 1)"
+        }
+      },
+      "shapes": [
+        { "type": "servo", "at": [0, 11, 0], "rot": [90, 180, 0] },
+        { "type": "box", "size": [30, 3, 26], "at": [0, 35, 0], "color": "frame" },
+        { "type": "box", "size": [30, 62, 4], "at": [0, 67, -11], "color": "frame" },
+        { "type": "box", "size": [3, 62, 12], "at": [13.5, 67, -5], "color": "frame" },
+        { "type": "box", "size": [3, 62, 12], "at": [-13.5, 67, -5], "color": "frame" },
+        { "type": "box", "size": [30, 24, 4], "at": [0, 108, -5], "rot": [0, 30, 0], "color": "frame" },
+        { "type": "box", "size": [20, 56, 8], "at": [0, 70, -5], "color": "#a9adb3" },
+        { "type": "box", "size": [16, 14, 6], "at": [0, 82, 1], "color": "#a9adb3" }
+      ]
+    },
+    {
+      "name": "finger2",
+      "parent": "mount2",
+      "at": [0, 21, -45],
+      "rot": [0, 0, 0],
+      "joint": {
+        "id": 2,
+        "axis": "x",
+        "dir": 0,
+        "limit": [-60, 40],
+        "label": {
+          "ko": "손가락 3 (ID 2)",
+          "en": "Finger 3 (ID 2)"
+        }
+      },
+      "shapes": [
+        { "type": "servo", "at": [0, 11, 0], "rot": [90, 180, 0] },
+        { "type": "box", "size": [30, 3, 26], "at": [0, 35, 0], "color": "frame" },
+        { "type": "box", "size": [30, 62, 4], "at": [0, 67, -11], "color": "frame" },
+        { "type": "box", "size": [3, 62, 12], "at": [13.5, 67, -5], "color": "frame" },
+        { "type": "box", "size": [3, 62, 12], "at": [-13.5, 67, -5], "color": "frame" },
+        { "type": "box", "size": [30, 24, 4], "at": [0, 108, -5], "rot": [0, 30, 0], "color": "frame" },
+        { "type": "box", "size": [20, 56, 8], "at": [0, 70, -5], "color": "#a9adb3" },
+        { "type": "box", "size": [16, 14, 6], "at": [0, 82, 1], "color": "#a9adb3" }
+      ]
+    },
+    {
+      "name": "psd",
+      "parent": "feet",
+      "at": [0, 0, 0],
+      "rot": [0, 0, 0],
+      "joint": null,
+      "shapes": [
+        { "type": "box", "size": [32, 3, 32], "at": [0, 38.5, 0], "color": "frame" },
+        { "type": "box", "size": [44, 14, 18], "at": [0, 47, 0], "color": "rubber" },
+        { "type": "cyl", "size": [4.5, 3], "at": [-10, 55.5, 0], "color": "plate" },
+        { "type": "cyl", "size": [4.5, 3], "at": [10, 55.5, 0], "color": "plate" }
+      ]
+    },
+    {
+      "name": "ctrl",
+      "parent": "feet",
+      "at": [0, 0, 0],
+      "rot": [0, 0, 0],
+      "joint": null,
+      "shapes": [
+        { "type": "box", "size": [55, 32, 105], "at": [-115, 16, 95], "color": "accent" },
+        { "type": "box", "size": [30, 2, 30], "at": [-115, 33, 115], "color": "rubber" },
+        { "type": "box", "size": [48, 36, 105], "at": [-180, 18, 95], "color": "plate" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": {
+        "ko": "브래킷 세트 3개 만들기",
+        "en": "Build three bracket sets"
+      },
+      "text": {
+        "ko": "유니버설 플레이트 아래에 V자 조인트 4개를 달아요. 그 플레이트를 U자 브래킷 바닥에 볼트와 너트로 고정해요. 똑같이 3세트를 만들어요.",
+        "en": "Fix four V-type joints under a universal plate, then bolt that plate to the floor of a U-type bracket with nuts. Make three identical sets."
+      },
+      "show": [
+        "mount0",
+        "mount1",
+        "mount2"
+      ],
+      "highlight": [
+        "mount0",
+        "mount1",
+        "mount2"
+      ]
+    },
+    {
+      "title": {
+        "ko": "서보에 손(Hand) 달기",
+        "en": "Put a hand on each servo"
+      },
+      "text": {
+        "ko": "서보 3개의 ID를 먼저 0, 1, 2번으로 정해요. 서보 끝(혼 반대쪽)에 L자 조인트를 달고 손 부품을 고정해요. 회색 손바닥 판은 서보 앞면과 같은 쪽을 보게 해요. 순서를 잘 지켜 조립해요.",
+        "en": "First give the three servos IDs 0, 1 and 2. Fix L-type joints on the end of each servo opposite the horn and mount a hand on it, grey palm on the same side as the servo front. Follow the order carefully."
+      },
+      "show": [
+        "mount0",
+        "mount1",
+        "mount2",
+        "finger0",
+        "finger1",
+        "finger2"
+      ],
+      "highlight": [
+        "finger0",
+        "finger1",
+        "finger2"
+      ]
+    },
+    {
+      "title": {
+        "ko": "서보를 브래킷에 끼우기",
+        "en": "Fit each servo into its bracket"
+      },
+      "text": {
+        "ko": "서보를 0°(가운데)로 맞추고, 혼의 홈과 서보의 홈이 맞는지 확인해요. 손이 똑바로 위를 보게 해서 혼 쪽은 브래킷 팔에 볼트 3개로, 반대쪽은 부싱과 긴 볼트로 고정해요.",
+        "en": "Set the servo to 0° (centre) and check that the horn notch matches the servo notch. With the hand pointing straight up, bolt the horn to one bracket arm with three bolts and fix the other side with the bushing and the long bolt."
+      },
+      "show": [
+        "mount0",
+        "mount1",
+        "mount2",
+        "finger0",
+        "finger1",
+        "finger2"
+      ],
+      "highlight": [
+        "finger0",
+        "finger1",
+        "finger2"
+      ]
+    },
+    {
+      "title": {
+        "ko": "다리 달고 세 손가락 모으기",
+        "en": "Add the feet and join the three fingers"
+      },
+      "text": {
+        "ko": "플레이트 2장을 L자 조인트로 직각으로 이어 다리 3개를 만들어요. 세 손가락 세트를 V자 조인트끼리 볼트로 이어 삼각형으로 모으고, 아래에 다리를 달아 세워요.",
+        "en": "Join two plates at a right angle with L-type joints to make three feet. Bolt the three finger sets together through their V-type joints into a triangle and fix the feet underneath so it stands."
+      },
+      "show": [
+        "feet",
+        "mount0",
+        "mount1",
+        "mount2",
+        "finger0",
+        "finger1",
+        "finger2"
+      ],
+      "highlight": [
+        "feet"
+      ]
+    },
+    {
+      "title": {
+        "ko": "가운데에 거리 센서 달기",
+        "en": "Put the distance sensor in the middle"
+      },
+      "text": {
+        "ko": "PSD 거리 센서에 L자 조인트 2개를 달고, 플레이트 위에 고정해요. 이 판을 세 손가락 가운데 위에 얹어 센서가 하늘을 보게 해요. 손 안에 물건이 들어오면 이 센서가 알아채요.",
+        "en": "Fix two L-type joints to the PSD distance sensor and mount it on a plate. Put the plate on top in the middle of the three fingers with the sensor looking up. It notices when something is placed in the hand."
+      },
+      "show": [
+        "feet",
+        "mount0",
+        "mount1",
+        "mount2",
+        "finger0",
+        "finger1",
+        "finger2",
+        "psd"
+      ],
+      "highlight": [
+        "psd"
+      ]
+    },
+    {
+      "title": {
+        "ko": "선 연결하기",
+        "en": "Connect the cables"
+      },
+      "text": {
+        "ko": "서보끼리는 하네스(100mm)로 이어요. 마지막 서보는 하네스(200mm)로 제어기에 연결하고, 센서 선도 제어기 센서 포트에 꽂아요. 손가락이 움직여도 선이 끼지 않게 바깥으로 돌려 정리해요.",
+        "en": "Link the servos to each other with 100 mm harnesses. Connect the last servo to the controller with a 200 mm harness and plug the sensor cable into the sensor port. Route the cables around the outside so the fingers cannot pinch them."
+      },
+      "show": [
+        "feet",
+        "mount0",
+        "mount1",
+        "mount2",
+        "finger0",
+        "finger1",
+        "finger2",
+        "psd",
+        "ctrl"
+      ],
+      "highlight": [
+        "ctrl",
+        "psd"
+      ]
+    },
+    {
+      "title": {
+        "ko": "배터리 꽂고 완성",
+        "en": "Plug in the battery"
+      },
+      "text": {
+        "ko": "배터리를 배터리 케이스에 넣고 제어기에 꽂으면 완성이에요. OK 버튼을 누르면 손이 벌어지고, 손 안에 물건을 넣으면 오므려 잡아요.",
+        "en": "Put the battery in its case and plug it into the controller. Press OK and the hand opens; put something inside and it closes to grab it."
+      },
+      "show": [
+        "feet",
+        "mount0",
+        "mount1",
+        "mount2",
+        "finger0",
+        "finger1",
+        "finger2",
+        "psd",
+        "ctrl"
+      ],
+      "highlight": [
+        "ctrl"
+      ]
+    }
+  ],
+  "demo": {
+    "name": {
+      "ko": "벌렸다 잡기",
+      "en": "Open and grab"
+    },
+    "frames": [
+      {
+        "ms": 800,
+        "deg": {
+          "0": -35,
+          "1": -35,
+          "2": -35
+        }
+      },
+      {
+        "ms": 800,
+        "deg": {
+          "0": -35,
+          "1": -35,
+          "2": -35
+        }
+      },
+      {
+        "ms": 700,
+        "deg": {
+          "0": 15,
+          "1": 15,
+          "2": 15
+        }
+      },
+      {
+        "ms": 1200,
+        "deg": {
+          "0": 15,
+          "1": 15,
+          "2": 15
+        }
+      },
+      {
+        "ms": 800,
+        "deg": {
+          "0": -35,
+          "1": -35,
+          "2": -35
+        }
+      },
+      {
+        "ms": 800,
+        "deg": {
+          "0": 0,
+          "1": 0,
+          "2": 0
+        }
+      }
+    ]
+  }
+}

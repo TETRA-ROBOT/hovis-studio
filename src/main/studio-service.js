@@ -75,7 +75,7 @@ class StudioService {
 
   /** @param {string} id */
   loadRobot(id) {
-    if (id !== 'builtin:genibo' && !this.listRobots().some((r) => r.id === id)) throw new Error('unknown robot');
+    if (!this.listRobots().some((r) => r.id === id)) throw new Error('unknown robot');
     return library.loadRobot(id);
   }
 

@@ -36,6 +36,8 @@ input[type=number] { width: 72px; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: 1fr auto; min-height: 0; }
 body.tab-blocks main { grid-template-columns: minmax(320px, .8fr) minmax(0, 1.2fr); }
 .topbar select { max-width: 190px; }
+#port-select { max-width: 150px; }
+#baud-select { max-width: 96px; }
 .topbar .tab { padding: 8px 9px; }
 .stage { position: relative; min-height: 0; background: linear-gradient(#f9fbff, #e7ecf6); }
 .viewer { position: absolute; inset: 0; }
@@ -87,3 +89,20 @@ body.tab-robot .timeline { display: none; }
 
 .toast { position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%); background: #1f2a44; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 50; max-width: 70vw; }
 .toast.bad { background: var(--bad); }
+
+/* 조립하기 */
+.build-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.build-step { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; min-height: 84px; }
+.build-step h3 { margin: 0 0 6px; font-size: 15px; }
+.build-step p { margin: 0; line-height: 1.55; }
+.build-steps { margin: 10px 0; padding-left: 22px; font-size: 13px; color: var(--muted); }
+.build-steps li { padding: 3px 4px; border-radius: 6px; cursor: pointer; }
+.build-steps li.on { color: var(--accent); font-weight: 600; background: #f2f6ff; }
+.build-steps li.done { color: var(--ok); }
+.id-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.id-table th, .id-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.id-table td:first-child, .id-table th:first-child { width: 48px; font-variant-numeric: tabular-nums; }
+.basics { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; font-size: 13px; }
+.basics li { margin-bottom: 4px; }
+details.box > summary { cursor: pointer; list-style: revert; }
+#drsim-folder.attention { border-color: var(--warn); color: var(--warn); }

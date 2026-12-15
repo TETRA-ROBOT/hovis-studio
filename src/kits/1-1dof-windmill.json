@@ -1,0 +1,109 @@
+{
+  "id": "1dof-windmill", "dof": 1, "order": 12,
+  "name": { "ko": "풍차 (1자유도)", "en": "Windmill (1 DOF)" },
+  "summary": {
+    "ko": "제어기 버튼으로 풍차 날개를 빠르게, 느리게, 왼쪽이나 오른쪽으로 돌려요. 모터가 어떻게 도는지 배워요.",
+    "en": "Spin the windmill sails fast or slow, left or right, with the controller buttons, and learn how a motor turns."
+  },
+  "source": "1dof_windmil_kor.pdf, 1dof_windmil_manual_kor.pdf, 1dof_windmil_program source.dts",
+  "links": [
+    { "name": "feet", "parent": null, "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [48, 5, 85], "at": [31, 2.5, 0], "color": "plate" },
+        { "type": "box", "size": [48, 5, 85], "at": [-31, 2.5, 0], "color": "plate" },
+        { "type": "box", "size": [30, 3, 30], "at": [24, 6.5, -5], "color": "frame" },
+        { "type": "box", "size": [30, 3, 30], "at": [-24, 6.5, -5], "color": "frame" }
+      ] },
+    { "name": "legs", "parent": "feet", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [3, 95, 40], "at": [16.5, 57, -5], "color": "frame" },
+        { "type": "box", "size": [3, 95, 40], "at": [-16.5, 57, -5], "color": "frame" },
+        { "type": "box", "size": [8, 10, 10], "at": [10, 13, -5], "color": "rubber" },
+        { "type": "box", "size": [8, 10, 10], "at": [-10, 13, -5], "color": "rubber" }
+      ] },
+    { "name": "tower", "parent": "legs", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [3, 70, 44], "at": [16.5, 140, -6], "color": "frame" },
+        { "type": "box", "size": [3, 70, 44], "at": [-16.5, 140, -6], "color": "frame" },
+        { "type": "box", "size": [36, 6, 10], "at": [0, 105, -6], "color": "rubber" },
+        { "type": "servo", "at": [0, 150, 0], "rot": [0, 0, 0] }
+      ] },
+    { "name": "blades", "parent": "tower", "at": [0, 161, 19], "rot": [0, 0, 0],
+      "joint": { "id": 0, "axis": "z", "dir": 0, "limit": [-150, 150], "label": { "ko": "풍차 날개", "en": "Sails" } },
+      "shapes": [
+        { "type": "box", "size": [30, 210, 3], "at": [0, 0, 1.5], "color": "frame" },
+        { "type": "box", "size": [210, 30, 3], "at": [0, 0, 1.5], "color": "frame" },
+        { "type": "box", "size": [26, 26, 6], "at": [0, 0, 6], "color": "frame" },
+        { "type": "box", "size": [8, 18, 3], "at": [0, 30, 4.5], "color": "rubber" },
+        { "type": "box", "size": [8, 18, 3], "at": [0, 60, 4.5], "color": "rubber" },
+        { "type": "box", "size": [8, 18, 3], "at": [0, 90, 4.5], "color": "rubber" },
+        { "type": "box", "size": [8, 18, 3], "at": [0, -30, 4.5], "color": "rubber" },
+        { "type": "box", "size": [8, 18, 3], "at": [0, -60, 4.5], "color": "rubber" },
+        { "type": "box", "size": [8, 18, 3], "at": [0, -90, 4.5], "color": "rubber" },
+        { "type": "box", "size": [18, 8, 3], "at": [30, 0, 4.5], "color": "rubber" },
+        { "type": "box", "size": [18, 8, 3], "at": [60, 0, 4.5], "color": "rubber" },
+        { "type": "box", "size": [18, 8, 3], "at": [90, 0, 4.5], "color": "rubber" },
+        { "type": "box", "size": [18, 8, 3], "at": [-30, 0, 4.5], "color": "rubber" },
+        { "type": "box", "size": [18, 8, 3], "at": [-60, 0, 4.5], "color": "rubber" },
+        { "type": "box", "size": [18, 8, 3], "at": [-90, 0, 4.5], "color": "rubber" }
+      ] },
+    { "name": "ctrl", "parent": "feet", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [55, 32, 105], "at": [-105, 16, 45], "color": "accent" },
+        { "type": "box", "size": [30, 2, 30], "at": [-105, 33, 65], "color": "rubber" },
+        { "type": "box", "size": [105, 36, 48], "at": [-95, 18, -60], "color": "plate" }
+      ] }
+  ],
+  "steps": [
+    { "title": { "ko": "날개 십자 만들기", "en": "Build the sail cross" },
+      "text": {
+        "ko": "유니버설 플레이트를 가로 한 줄, 세로 한 줄로 놓아 큰 십자 모양을 만들어요. 뒤쪽에서 I자 조인트와 볼트로 단단히 이어요.",
+        "en": "Lay universal plates in one row across and one row up and down to make a big cross. Join them firmly from behind with I-type joints and bolts."
+      },
+      "show": ["blades"], "highlight": ["blades"] },
+    { "title": { "ko": "서보 상자 만들기", "en": "Box in the servo" },
+      "text": {
+        "ko": "가운데 플레이트에 L자 조인트를 달고, 서보 양옆에 Front/Back 판을 붙여 상자처럼 감싸요. 혼은 앞을 보게 해요. 서보 ID는 0번이에요.",
+        "en": "Add L-type joints to a centre plate and put Front/Back plates on both sides of the servo like a box. The horn faces forward. The servo is ID 0."
+      },
+      "show": ["tower"], "highlight": ["tower"] },
+    { "title": { "ko": "다리 달기", "en": "Add the legs" },
+      "text": {
+        "ko": "서보 상자 아래에 Front/Back 판 두 장을 다리처럼 붙여요. 다리 끝에는 L자 조인트를 달아 둬요.",
+        "en": "Fix two more Front/Back plates under the servo box as legs, with L-type joints at their lower ends."
+      },
+      "show": ["tower", "legs"], "highlight": ["legs"] },
+    { "title": { "ko": "발판 달기", "en": "Add the feet" },
+      "text": {
+        "ko": "발(Foot) 판 두 개에 작은 플레이트를 하나씩 올리고, 다리 끝의 조인트에 볼트로 고정해요. 이제 풍차가 혼자 서요.",
+        "en": "Put a small plate on each of the two Foot plates and bolt them to the joints at the leg ends. Now the windmill stands on its own."
+      },
+      "show": ["feet", "legs", "tower"], "highlight": ["feet"] },
+    { "title": { "ko": "혼에 날개 달기", "en": "Mount the sails on the horn" },
+      "text": {
+        "ko": "서보를 0°(가운데)로 맞춰요. 날개 십자가 똑바로 서도록 가운데를 혼에 대고 볼트 4개로 조여요.",
+        "en": "Set the servo to 0° (centre). Hold the centre of the cross on the horn so it stands straight, and tighten four bolts."
+      },
+      "show": ["feet", "legs", "tower", "blades"], "highlight": ["blades"] },
+    { "title": { "ko": "제어기 연결하기", "en": "Connect the controller" },
+      "text": {
+        "ko": "하네스(300mm)를 서보에 꽂고 다리 사이로 내려 제어기에 연결해요. 배터리를 배터리 케이스에 넣고 제어기에 꽂으면 완성이에요.",
+        "en": "Plug the 300 mm harness into the servo, run it down between the legs and connect it to the controller. Put the battery in its case and plug it in to finish."
+      },
+      "show": ["feet", "legs", "tower", "blades", "ctrl"], "highlight": ["ctrl"] }
+  ],
+  "demo": {
+    "name": { "ko": "풍차 돌리기", "en": "Spin the sails" },
+    "frames": [
+      { "ms": 500, "deg": { "0": 45 } },
+      { "ms": 500, "deg": { "0": 90 } },
+      { "ms": 500, "deg": { "0": 135 } },
+      { "ms": 100, "deg": { "0": 45 } },
+      { "ms": 500, "deg": { "0": 90 } },
+      { "ms": 500, "deg": { "0": 135 } },
+      { "ms": 100, "deg": { "0": 45 } },
+      { "ms": 500, "deg": { "0": 90 } },
+      { "ms": 100, "deg": { "0": 0 } }
+    ]
+  }
+}

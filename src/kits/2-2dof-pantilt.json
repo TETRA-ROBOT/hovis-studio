@@ -1,0 +1,93 @@
+{
+  "id": "2dof-pantilt", "dof": 2, "order": 22,
+  "name": { "ko": "카메라 팬-틸트 (2자유도)", "en": "Camera pan-tilt (2 DOF)" },
+  "summary": {
+    "ko": "서보 두 개로 카메라를 좌우(팬)로 돌리고 위아래(틸트)로 끄덕이게 해요. 감시 카메라나 로봇 눈처럼 주변을 둘러볼 수 있어요. 원본 HerkuleX ROS 2 예제(herkulex_pantilt)는 DRS-0602 서보 2개(5:1 감속)를 쓰지만, 여기서는 같은 모양을 HOVIS 서보로 꾸며 봐요.",
+    "en": "Two servos turn a camera left and right (pan) and nod it up and down (tilt), like a security camera or a robot's eyes. The original HerkuleX ROS 2 example (herkulex_pantilt) uses two DRS-0602 servos with a 5:1 reduction; here the same layout is built with HOVIS servos."
+  },
+  "source": "HerkuleX_ROS2: herkulex_description/urdf/herkulex_pantilt.xacro (joint1 yaw axis z, joint2 0.086 m above it, axis y), herkulex/src/herkulex_pantilt.cpp (pan = ID 1, tilt = ID 2, DRS-0602); shapes are our own primitives",
+  "links": [
+    { "name": "base", "parent": null, "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [100, 6, 100], "at": [0, 3, 0], "color": "plate" },
+        { "type": "box", "size": [3, 30, 46], "at": [-13.5, 21, 11], "color": "frame" },
+        { "type": "box", "size": [3, 30, 46], "at": [13.5, 21, 11], "color": "frame" },
+        { "type": "servo", "at": [0, 22, 11], "rot": [0, -90, 0] }
+      ] },
+    { "name": "pan", "parent": "base", "at": [0, 41, 0], "rot": [0, 0, 0],
+      "joint": { "id": 0, "axis": "y", "dir": 0, "limit": [-165, 165], "label": { "ko": "팬 (좌우 회전)", "en": "Pan (turn left/right)" } },
+      "shapes": [
+        { "type": "box", "size": [56, 3, 44], "at": [0, 1.5, 0], "color": "frame" }
+      ] },
+    { "name": "tilt_servo", "parent": "pan", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [32, 49.5, 24], "at": [-6, 27.75, 0], "color": "frame" },
+        { "type": "servo", "at": [-6, 75, 0], "rot": [90, 0, 0] }
+      ] },
+    { "name": "tilt", "parent": "pan", "at": [0, 86, 0], "rot": [0, 0, 0],
+      "joint": { "id": 1, "axis": "x", "dir": 0, "limit": [-90, 95], "label": { "ko": "틸트 (위아래 끄덕)", "en": "Tilt (nod up/down)" } },
+      "shapes": [
+        { "type": "box", "size": [3, 40, 28], "at": [14.5, 10, 0], "color": "frame" },
+        { "type": "box", "size": [3, 40, 28], "at": [-24.5, 10, 0], "color": "frame" },
+        { "type": "wheel", "size": [6, 4], "at": [-24.5, 0, 0], "color": "plate" },
+        { "type": "box", "size": [42, 3, 32], "at": [-5, 28.5, 0], "color": "frame" }
+      ] },
+    { "name": "camera", "parent": "tilt", "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [44, 24, 22], "at": [-5, 42, 0], "color": "rubber" },
+        { "type": "cyl", "size": [9, 6], "at": [-5, 42, 14], "rot": [0, 90, 0], "color": "#4a4f57" },
+        { "type": "cyl", "size": [6, 1], "at": [-5, 42, 17.5], "rot": [0, 90, 0], "color": "accent" },
+        { "type": "ball", "size": [1.8], "at": [10, 49, 11], "color": "#e0533d" }
+      ] }
+  ],
+  "steps": [
+    { "title": { "ko": "서보 번호 정하고 바닥에 팬 서보 세우기", "en": "Set the IDs and stand the pan servo on the base" },
+      "text": {
+        "ko": "먼저 서보 2개의 ID를 정해요. 좌우로 도는 팬 서보는 0번, 위아래로 끄덕이는 틸트 서보는 1번이에요. (원본 ROS 2 예제에서는 1번·2번이에요.)\n0번 서보를 바닥판 가운데에 혼(동그란 판)이 하늘을 보게 세우고, 양옆 받침판으로 붙잡아요.",
+        "en": "First give the two servos their IDs: the pan servo that turns left and right is ID 0, the tilt servo that nods is ID 1. (In the original ROS 2 example they are IDs 1 and 2.)\nStand servo 0 in the middle of the base plate with its horn (the round disc) facing the sky, and hold it with the two side plates."
+      },
+      "show": ["base"], "highlight": ["base"] },
+    { "title": { "ko": "0°에 맞추고 돌림판 달기", "en": "Set 0° and fit the turntable" },
+      "text": {
+        "ko": "0번 서보를 0°(가운데)로 맞춘 다음, 돌림판이 앞을 똑바로 보게 혼 위에 나사로 고정해요. 0°에서 맞춰 달아야 왼쪽·오른쪽으로 똑같이 돌 수 있어요.",
+        "en": "Set servo 0 to 0° (centre), then screw the turntable onto the horn so it faces straight forward. Fitting it at 0° lets it turn equally far left and right."
+      },
+      "show": ["base", "pan"], "highlight": ["pan"] },
+    { "title": { "ko": "기둥과 틸트 서보 올리기", "en": "Add the post and the tilt servo" },
+      "text": {
+        "ko": "돌림판 위에 기둥 브래킷을 세우고, 그 위에 1번 서보를 눕혀 고정해요. 1번 서보의 혼은 로봇의 왼쪽(화면 오른쪽)을 보게 해요. 혼 중심이 돌림판에서 86 mm 높이가 되면 원본과 같아요.",
+        "en": "Stand the post bracket on the turntable and fix servo 1 on top of it, lying on its side with the horn facing the robot's left. The horn centre ends up 86 mm above the turntable, as in the original."
+      },
+      "show": ["base", "pan", "tilt_servo"], "highlight": ["tilt_servo"] },
+    { "title": { "ko": "0°에 맞추고 ㄷ자 브래킷 끼우기", "en": "Set 0° and fit the U-bracket" },
+      "text": {
+        "ko": "1번 서보도 0°로 맞춰요. ㄷ자 브래킷의 윗면이 수평이 되게 잡고, 한쪽 팔은 혼에 나사로, 반대쪽 팔은 부싱(회색 동그라미)에 끼워요.",
+        "en": "Set servo 1 to 0° as well. Hold the U-bracket with its top level, screw one arm to the horn and fit the other arm over the bushing (the grey disc)."
+      },
+      "show": ["base", "pan", "tilt_servo", "tilt"], "highlight": ["tilt"] },
+    { "title": { "ko": "카메라 달기", "en": "Mount the camera" },
+      "text": {
+        "ko": "브래킷 윗면에 카메라를 렌즈가 앞을 보게 고정해요. 틸트 0°는 정면, 음수(-)는 위쪽, 양수(+)는 아래쪽을 봐요.",
+        "en": "Fix the camera on top of the bracket with the lens facing forward. Tilt 0° looks straight ahead, negative looks up and positive looks down."
+      },
+      "show": ["base", "pan", "tilt_servo", "tilt", "camera"], "highlight": ["camera"] },
+    { "title": { "ko": "선 연결하기", "en": "Connect the cables" },
+      "text": {
+        "ko": "0번 서보와 1번 서보를 하네스로 이어요. 0번 서보에서 나온 선을 제어기(또는 USB 통신 보드)에 꽂아요. 팬이 돌아도 선이 당겨지지 않게 넉넉히 감아 두세요.",
+        "en": "Link servo 0 and servo 1 with a harness and plug the cable from servo 0 into the controller (or the USB adapter). Leave some slack so the cable is not pulled when the head turns."
+      },
+      "show": ["base", "pan", "tilt_servo", "tilt", "camera"], "highlight": ["base"] }
+  ],
+  "demo": {
+    "name": { "ko": "둘러보기", "en": "Look around" },
+    "frames": [
+      { "ms": 900, "deg": { "0": 90, "1": 20 } },
+      { "ms": 1600, "deg": { "0": -90, "1": 20 } },
+      { "ms": 700, "deg": { "0": -90, "1": -40 } },
+      { "ms": 1600, "deg": { "0": 90, "1": -40 } },
+      { "ms": 900, "deg": { "0": 0, "1": -80 } },
+      { "ms": 900, "deg": { "0": 0, "1": 70 } },
+      { "ms": 700, "deg": { "0": 0, "1": 0 } }
+    ]
+  }
+}

@@ -1,7 +1,8 @@
 // HOVIS Studio page: robot choice, pose editing, motion timeline, playback, connection.
-import { Viewer, rawToDeg, degToRaw } from './viewer.js';
+import { Viewer, rawToDeg, degToRaw, initPoseRaw } from './viewer.js';
 import { setupBlocks } from './blocks.js';
 import { setupRobotTab } from './robot-tab.js';
+import { setupBuildTab } from './build-tab.js';
 
 const api = window.studio;
 const T = globalThis.HovisTimeline;
@@ -20,7 +21,7 @@ export const state = {
   playing: null,     // { start, from, loop }
 };
 
-const viewer = new Viewer($('viewer'));
+export const viewer = new Viewer($('viewer'));
 viewer.onPick = (joint) => selectJoint(joint);
 
 export function toast(text, bad = false) {
@@ -50,28 +51,36 @@ function motorIds() {
 
 export function homePose() {
   if (!state.robot) return [];
-  return state.robot.motors.map((m) => m.center); // every servo at its centre = the robot's standing pose
+  // DR-SIM's starting pose: every joint at the robot file's initAngle (HOVIS Lite: arms down).
+  return state.robot.motors.map((m) => initPoseRaw(m));
 }
 
 async function loadRobots(selectId) {
   state.robots = await api.call('listRobots');
   const sel = $('robot-select');
   sel.innerHTML = '';
-  for (const r of state.robots) {
-    const o = document.createElement('option');
-    o.value = r.id;
-    o.textContent = r.name;
-    sel.append(o);
+  const groups = [
+    ['hovis', 'HOVIS (DR-SIM 3D 모델)'],
+    ['kit', '가상 로봇 (설치 없이 바로)'],
+  ];
+  for (const [family, label] of groups) {
+    const list = state.robots.filter((r) => r.family === family);
+    if (!list.length) continue;
+    const g = document.createElement('optgroup');
+    g.label = label;
+    for (const r of list) {
+      const o = document.createElement('option');
+      o.value = r.id;
+      o.textContent = r.dof ? `${r.name}` : r.name;
+      g.append(o);
+    }
+    sel.append(g);
   }
+  // HOVIS Lite and Fighter need DR-SIM's 3D files; without them the virtual kits still work.
   const hovisCount = state.robots.filter((r) => r.family === 'hovis').length;
-  const empty = $('empty-robot');
-  empty.classList.toggle('hidden', hovisCount > 0);
-  empty.innerHTML = hovisCount ? '' : `<h2>HOVIS 로봇 모델이 아직 없어요</h2>
-    <p>HOVIS 로봇의 3D 모델은 휴림에이텍 로봇사업부의 무료 프로그램 DR-SIM 안에 있어요.<br>
-    DR-SIM 을 설치했거나 설치 파일(.msi)을 푼 폴더를 알려 주세요. GENIBO 는 지금 바로 쓸 수 있어요.</p>
-    <button class="btn" id="empty-folder">📁 DR-SIM 폴더 고르기</button>`;
-  $('empty-folder')?.addEventListener('click', pickFolder);
-  if (hovisCount) empty.classList.add('hidden');
+  $('drsim-folder').classList.toggle('attention', hovisCount === 0);
+  $('drsim-folder').title = hovisCount ? 'HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요'
+    : 'HOVIS Lite·Fighter 3D 모델은 휴림에이텍 로봇사업부의 무료 프로그램 DR-SIM 안에 있어요. 설치한 폴더를 골라 주세요.';
   const want = selectId || localStorage.getItem('robot') || state.robots.find((r) => r.family === 'hovis')?.id || state.robots[0]?.id;
   if (want && state.robots.some((r) => r.id === want)) {
     sel.value = want;
@@ -86,6 +95,17 @@ async function pickFolder() {
   await loadRobots();
 }
 
+/** Poses of a kit's demo, so the camera fits the whole movement. */
+function demoPoses(robot) {
+  const frames = robot?.kit?.demo?.frames || [];
+  let pose = robot ? robot.motors.map((m) => m.center) : [];
+  return frames.map((f) => {
+    pose = pose.slice();
+    for (const [id, deg] of Object.entries(f.deg || {})) pose[Number(id)] = degToRaw(robot.motors[Number(id)], Number(deg));
+    return pose;
+  });
+}
+
 async function selectRobot(id) {
   state.robot = await api.call('loadRobot', id);
   localStorage.setItem('robot', id);
@@ -93,7 +113,7 @@ async function selectRobot(id) {
   viewer.setRobot(state.robot);
   state.pose = homePose();
   viewer.setPose(state.pose);
-  viewer.frame();
+  viewer.frame(demoPoses(state.robot));
   state.motions = state.motions.filter((m) => m.motion.axes === state.robot.motorCount);
   state.active = state.motions.length ? 0 : -1;
   state.frame = -1;
@@ -121,7 +141,7 @@ export function setPose(raw, opts = {}) {
   state.pose = raw.slice();
   viewer.setPose(state.pose);
   updateJointInputs();
-  if (state.live && state.connection && state.robot?.family === 'hovis') {
+  if (state.live && state.connection && state.robot?.canDownload) {
     const send = () => {
       const targets = motorIds().map((id) => ({ id, position: Math.max(0, Math.min(1023, state.pose[id])) }));
       api.call('livePose', targets, opts.ms ?? 200).catch((e) => toast(errorText(e), true));
@@ -212,11 +232,21 @@ export function activeMotion() {
   return state.motions[state.active]?.motion || null;
 }
 
+/** Adds a ready-made motion (e.g. a kit's demo) to the list and selects it. */
+export function addMotion(name, motion) {
+  state.motions.push({ name, file: '', motion, dirty: true });
+  state.active = state.motions.length - 1;
+  state.frame = 0;
+  renderMotions();
+  renderFrames();
+  emit('motions');
+}
+
 function newMotion() {
   if (!state.robot) return;
   const n = state.robot.motorCount;
   const motion = {
-    name: '', axes: n, kind: state.robot.family === 'genibo' ? 0 : 2, header: new Array(41).fill(0), trailer: [70, 69],
+    name: '', axes: n, kind: 2, header: new Array(41).fill(0), trailer: [70, 69],
     sourceFrames: 1, frames: [{ flag: 1, positions: state.pose.slice(0, n), time: 1000, delay: 0, extra: new Array(30).fill(0) }],
   };
   state.motions.push({ name: `새 모션 ${state.motions.length + 1}`, file: '', motion, dirty: true });
@@ -414,7 +444,7 @@ export function playMotion(motion, opts = {}) {
       viewer.setPose(pose);
       state.pose = pose;
       const idx = T.frameAt(motion.frames, t);
-      if (idx !== sent && idx >= 0 && state.live && state.connection && state.robot?.family === 'hovis') {
+      if (idx !== sent && idx >= 0 && state.live && state.connection && state.robot?.canDownload) {
         sent = idx;
         const f = motion.frames[idx];
         api.call('livePose', f.positions.map((position, id) => ({ id, position: Math.min(1023, position) })), f.time).catch(() => undefined);
@@ -485,7 +515,7 @@ async function toggleConnection() {
 
 function setTab(name) {
   for (const b of document.querySelectorAll('.tab')) b.classList.toggle('active', b.dataset.tab === name);
-  for (const t of ['motion', 'blocks', 'robot']) $(`tab-${t}`).classList.toggle('hidden', t !== name);
+  for (const t of ['build', 'motion', 'blocks', 'robot']) $(`tab-${t}`).classList.toggle('hidden', t !== name);
   document.body.className = `tab-${name}`;
   emit('tab', name);
   setTimeout(() => viewer.resize(), 0);
@@ -501,7 +531,6 @@ $('view-top').addEventListener('click', () => viewer.view('top'));
 $('live-toggle').addEventListener('change', (e) => {
   state.live = e.target.checked;
   if (state.live && !state.connection) toast('로봇을 연결하면 3D 로봇과 같이 움직여요.');
-  if (state.live && state.robot?.family === 'genibo') toast('GENIBO 는 PC 로 움직이는 방법이 공개되지 않아서 3D 로만 움직여요.', true);
 });
 $('pose-home').addEventListener('click', () => setPose(homePose(), { ms: 800 }));
 $('pose-mirror').addEventListener('click', mirrorPose);
@@ -536,6 +565,7 @@ api.on('connection', showConnection);
 
 setupBlocks();
 setupRobotTab();
+setupBuildTab();
 refreshPorts();
 loadRobots().catch((e) => toast(errorText(e), true));
 function refresh() {
@@ -543,4 +573,4 @@ function refresh() {
   renderFrames();
   emit('motions');
 }
-window.__studio = { state, setTab, selectRobot, selectFrame, playMotion, viewer, newMotion, addFrame, setPose, refresh };
+window.__studio = { state, addMotion, setTab, selectRobot, selectFrame, playMotion, viewer, newMotion, addFrame, setPose, refresh };

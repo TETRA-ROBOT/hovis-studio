@@ -1,0 +1,137 @@
+{
+  "id": "7dof-earwig", "dof": 7, "order": 72,
+  "name": {"ko":"7자유도 집게벌레 로봇 (바퀴형)","en":"7-DOF wheeled earwig robot"},
+  "summary": {"ko":"앞의 집게 두 개로 공을 집어 들어 옮기는 네 바퀴 로봇이에요. 리모컨으로 달리고, 집고, 들어 올려요.","en":"A four-wheeled robot that grabs a ball with its two front pincers, lifts it and carries it away, driven by remote control."},
+  "source": "HOVIS Lite 응용모델 7DOF wheel base Earwig robot (7DOF wheel base Earwig robot_kor.pdf, 7DOF wheel base Earwig robot_manual_kor.pdf)",
+  "links": [
+    { "name": "chassis", "parent": null, "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"servo","at":[33,33,10],"rot":[0,90,90]},
+        {"type":"servo","at":[-33,33,10],"rot":[0,90,-90]},
+        {"type":"servo","at":[33,33,-40],"rot":[0,-90,-90]},
+        {"type":"servo","at":[-33,33,-40],"rot":[0,-90,90]},
+        {"type":"box","size":[96,3,104],"at":[0,19.5,-15],"color":"frame"},
+        {"type":"box","size":[96,3,104],"at":[0,46.5,-15],"color":"frame"},
+        {"type":"box","size":[30,24,90],"at":[0,33,-15],"color":"frame"}
+      ] },
+    { "name": "neck", "parent": "chassis", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[36,3,46],"at":[0,26.5,44],"color":"frame"},
+        {"type":"servo","at":[0,40,48],"rot":[0,90,90]},
+        {"type":"box","size":[8,16,8],"at":[-20,40,59],"color":"rubber"}
+      ] },
+    { "name": "head", "parent": "neck", "at": [0,40,59], "rot": [0,0,0],
+      "joint": {"id":4,"axis":"x","dir":0,"limit":[-60,30],"label":{"ko":"머리 들기 (서보 ID 5)","en":"Head lift (servo ID 5)"}},
+      "shapes": [
+        {"type":"box","size":[3,26,34],"at":[20.5,0,12],"color":"frame"},
+        {"type":"box","size":[3,26,34],"at":[-20.5,0,12],"color":"frame"},
+        {"type":"box","size":[44,26,3],"at":[0,0,30.5],"color":"frame"},
+        {"type":"box","size":[36,30,36],"at":[0,0,50],"color":"frame"},
+        {"type":"box","size":[22,8,22],"at":[0,19,50],"color":"rubber"},
+        {"type":"ball","size":[7],"at":[0,23,50],"color":"#5b4ba0"},
+        {"type":"servo","at":[30,0,52],"rot":[0,90,180]},
+        {"type":"servo","at":[-30,0,52],"rot":[0,90,180]}
+      ] },
+    { "name": "psd", "parent": "head", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[34,12,12],"at":[0,-6,74],"color":"rubber"},
+        {"type":"ball","size":[4],"at":[-9,-6,80],"color":"#5b4ba0"},
+        {"type":"ball","size":[4],"at":[9,-6,80],"color":"#5b4ba0"}
+      ] },
+    { "name": "pincerR", "parent": "head", "at": [-30,19,63], "rot": [0,0,0],
+      "joint": {"id":5,"axis":"y","dir":0,"limit":[-60,60],"label":{"ko":"오른쪽 집게 (서보 ID 6)","en":"Right pincer (servo ID 6)"}},
+      "shapes": [
+        {"type":"box","size":[24,3,34],"at":[0,1.5,10],"color":"frame"},
+        {"type":"box","size":[24,3,34],"at":[0,-36.5,10],"color":"frame"},
+        {"type":"box","size":[24,40,3],"at":[0,-17,28.5],"color":"frame"},
+        {"type":"box","size":[14,22,52],"at":[0,-28,56],"color":"plate"},
+        {"type":"box","size":[12,20,36],"at":[8,-28,93],"rot":[25,0,0],"color":"plate"}
+      ] },
+    { "name": "pincerL", "parent": "head", "at": [30,19,63], "rot": [0,0,0],
+      "joint": {"id":6,"axis":"y","dir":0,"limit":[-60,60],"label":{"ko":"왼쪽 집게 (서보 ID 7)","en":"Left pincer (servo ID 7)"}},
+      "shapes": [
+        {"type":"box","size":[24,3,34],"at":[0,1.5,10],"color":"frame"},
+        {"type":"box","size":[24,3,34],"at":[0,-36.5,10],"color":"frame"},
+        {"type":"box","size":[24,40,3],"at":[0,-17,28.5],"color":"frame"},
+        {"type":"box","size":[14,22,52],"at":[0,-28,56],"color":"plate"},
+        {"type":"box","size":[12,20,36],"at":[-8,-28,93],"rot":[-25,0,0],"color":"plate"}
+      ] },
+    { "name": "controller", "parent": "chassis", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[62,40,96],"at":[0,68,-15],"color":"accent"},
+        {"type":"box","size":[40,2,50],"at":[0,89,-5],"color":"rubber"}
+      ] },
+    { "name": "batteryPack", "parent": "chassis", "at": [0,0,0], "rot": [0,0,0],
+      "joint": null,
+      "shapes": [
+        {"type":"box","size":[90,110,3],"at":[0,75,-68.5],"color":"frame"},
+        {"type":"box","size":[46,108,34],"at":[0,80,-87],"color":"plate"},
+        {"type":"box","size":[2,20,16],"at":[23.5,110,-87],"color":"rubber"}
+      ] },
+    { "name": "wheelLF", "parent": "chassis", "at": [52,33,21], "rot": [0,0,0],
+      "joint": {"id":0,"axis":"x","dir":0,"limit":[-150,150],"label":{"ko":"왼쪽 앞바퀴 (서보 ID 1)","en":"Left front wheel (servo ID 1)"}},
+      "shapes": [
+        {"type":"wheel","size":[33,14],"at":[7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[20,15],"at":[7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,28,6],"at":[15,0,0],"color":"frame"}
+      ] },
+    { "name": "wheelRF", "parent": "chassis", "at": [-52,33,21], "rot": [0,0,0],
+      "joint": {"id":1,"axis":"x","dir":1,"limit":[-150,150],"label":{"ko":"오른쪽 앞바퀴 (서보 ID 2)","en":"Right front wheel (servo ID 2)"}},
+      "shapes": [
+        {"type":"wheel","size":[33,14],"at":[-7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[20,15],"at":[-7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,28,6],"at":[-15,0,0],"color":"frame"}
+      ] },
+    { "name": "wheelLR", "parent": "chassis", "at": [52,33,-51], "rot": [0,0,0],
+      "joint": {"id":2,"axis":"x","dir":0,"limit":[-150,150],"label":{"ko":"왼쪽 뒷바퀴 (서보 ID 3)","en":"Left rear wheel (servo ID 3)"}},
+      "shapes": [
+        {"type":"wheel","size":[33,14],"at":[7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[20,15],"at":[7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,28,6],"at":[15,0,0],"color":"frame"}
+      ] },
+    { "name": "wheelRR", "parent": "chassis", "at": [-52,33,-51], "rot": [0,0,0],
+      "joint": {"id":3,"axis":"x","dir":1,"limit":[-150,150],"label":{"ko":"오른쪽 뒷바퀴 (서보 ID 4)","en":"Right rear wheel (servo ID 4)"}},
+      "shapes": [
+        {"type":"wheel","size":[33,14],"at":[-7,0,0],"color":"rubber"},
+        {"type":"cyl","size":[20,15],"at":[-7,0,0],"rot":[0,0,90],"color":"plate"},
+        {"type":"box","size":[2,28,6],"at":[-15,0,0],"color":"frame"}
+      ] }
+  ],
+  "steps": [
+    { "title": {"ko":"집게 손 만들기","en":"Build the pincer hands"},
+      "text": {"ko":"손 케이스 위아래를 L형 조인트로 묶고, U형 판과 브라켓을 달아 집게 손을 만들어요. 똑같이 두 개 만들어요.","en":"Join the top and bottom hand cases with L-type joints, then add the U-plate and bracket. Make two hands the same way."},
+      "show": ["pincerR","pincerL"], "highlight": ["pincerR","pincerL"] },
+    { "title": {"ko":"머리 만들기 (ID 6, 7)","en":"Build the head (IDs 6, 7)"},
+      "text": {"ko":"가운데 블록 위에 IR 수신기를 달고, 양옆에 6번(오른쪽)과 7번(왼쪽) 서보를 혼이 위를 보게 붙여요. 두 서보를 0°로 맞추고, 집게가 앞을 보게 혼과 부싱에 끼워요.","en":"Fix the IR receiver on top of the centre block and attach ID 6 (right) and ID 7 (left) on either side, horns up. Set both to 0°, then fit the pincers on the horns and bushings pointing forward."},
+      "show": ["head","pincerR","pincerL"], "highlight": ["head"] },
+    { "title": {"ko":"고개 서보 달기 (ID 5)","en":"Add the neck servo (ID 5)"},
+      "text": {"ko":"5번 서보는 혼이 옆을 보게 눕혀요. 0°로 맞춘 다음, 머리의 U형 브라켓을 혼과 부싱에 끼워 집게가 바닥과 나란하게 해요.","en":"Lay ID 5 down with its horn facing sideways. Set it to 0°, then fit the head’s U-bracket on the horn and bushing so the pincers are level with the floor."},
+      "show": ["neck","head","pincerR","pincerL"], "highlight": ["neck"] },
+    { "title": {"ko":"바퀴 서보 4개 (ID 1~4)","en":"Four wheel servos (IDs 1-4)"},
+      "text": {"ko":"1번(왼쪽 앞), 2번(오른쪽 앞), 3번(왼쪽 뒤), 4번(오른쪽 뒤) 서보를 U형 판 양옆에 붙이고, 혼이 바깥을 보게 해요. 서보 사이를 5mm쯤 띄워 두고 100mm 케이블을 연결한 뒤 나사를 끝까지 조여요. 위아래를 C형 판으로 덮고 고개 서보를 앞에 연결해요.","en":"Attach ID 1 (left front), ID 2 (right front), ID 3 (left rear) and ID 4 (right rear) to the U-plates with their horns facing out. Leave about 5 mm between the servos, connect the 100 mm cables, then tighten the screws. Cover top and bottom with C-plates and join the neck servo at the front."},
+      "show": ["chassis","neck","head","pincerR","pincerL"], "highlight": ["chassis"] },
+    { "title": {"ko":"PSD 센서 달기","en":"Mount the PSD sensor"},
+      "text": {"ko":"머리 앞쪽 아래에 PSD 거리 센서를 달고 케이블을 연결해요.","en":"Mount the PSD distance sensor at the front of the head and connect its cable."},
+      "show": ["chassis","neck","head","psd","pincerR","pincerL"], "highlight": ["psd"] },
+    { "title": {"ko":"제어기와 배터리","en":"Controller and battery"},
+      "text": {"ko":"위판에 제어기를 고정하고, 뒤쪽에 배터리 판을 세운 다음 배터리를 위에서 밀어 넣어요. 서보와 센서 케이블을 제어기에 꽂고, 전원은 끈 상태에서 배터리를 연결해요.","en":"Fix the controller on the top plate, stand the battery plate at the back and slide the battery in from the top. Plug the servo and sensor cables into the controller and connect the battery with the power switched off."},
+      "show": ["chassis","neck","head","psd","pincerR","pincerL","controller","batteryPack"], "highlight": ["controller","batteryPack"] },
+    { "title": {"ko":"바퀴 끼우기","en":"Fit the wheels"},
+      "text": {"ko":"바퀴 4개를 서보 축에 끼우고 나사로 고정해요. 바퀴 서보는 무한 회전(바퀴) 모드로 움직여요.","en":"Fit the four wheels on the servo shafts and screw them on. The wheel servos run in endless-turn (wheel) mode."},
+      "show": ["chassis","neck","head","psd","pincerR","pincerL","controller","batteryPack","wheelLF","wheelRF","wheelLR","wheelRR"], "highlight": ["wheelLF","wheelRF","wheelLR","wheelRR"] }
+  ],
+  "demo": { "name": {"ko":"공 집어 옮기기","en":"Pick up and carry a ball"}, "frames": [
+    {"ms":700,"deg":{"5":-35,"6":35}},
+    {"ms":1500,"deg":{"0":120,"1":-120,"2":120,"3":-120}},
+    {"ms":700,"deg":{"5":10,"6":-10}},
+    {"ms":900,"deg":{"4":-35}},
+    {"ms":1500,"deg":{"0":0,"1":0,"2":0,"3":0}},
+    {"ms":900,"deg":{"4":0}},
+    {"ms":600,"deg":{"5":-35,"6":35}},
+    {"ms":600,"deg":{"5":0,"6":0}}
+  ] }
+}

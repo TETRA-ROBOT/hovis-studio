@@ -1,0 +1,21 @@
+{
+  "id": "1dof-servo", "dof": 1, "order": 1,
+  "name": { "ko": "서보 하나 (1자유도)", "en": "One servo (1 DOF)" },
+  "summary": { "ko": "가장 처음 해 보는 로봇. 서보 하나에 혼과 막대를 달아 돌려 봐요.", "en": "The very first robot: one servo with a horn and an arm." },
+  "source": "HOVIS Lite 사용자 가이드 · 서보 기본",
+  "links": [
+    { "name": "base", "parent": null, "at": [0, 0, 0], "rot": [0, 0, 0], "joint": null,
+      "shapes": [
+        { "type": "box", "size": [90, 6, 70], "at": [0, -3, 0], "color": "plate" },
+        { "type": "servo", "at": [0, 22.5, 0], "rot": [0, 0, 0] }
+      ] },
+    { "name": "arm", "parent": "base", "at": [0, 33.5, 19], "rot": [0, 0, 0],
+      "joint": { "id": 0, "axis": "z", "dir": 0, "limit": [-150, 150], "label": { "ko": "막대", "en": "Arm" } },
+      "shapes": [ { "type": "box", "size": [12, 70, 3], "at": [0, 28, 2], "color": "frame" } ] }
+  ],
+  "steps": [
+    { "title": { "ko": "바닥판에 서보 세우기", "en": "Stand the servo on a plate" }, "text": { "ko": "서보를 바닥판 가운데에 세워요. 혼(동그란 판)이 앞을 보게 해요.", "en": "Stand the servo in the middle of the plate with the horn facing forward." }, "show": ["base"], "highlight": ["base"] },
+    { "title": { "ko": "혼에 막대 달기", "en": "Attach the arm to the horn" }, "text": { "ko": "서보를 0°(가운데)에 둔 상태에서 막대가 위를 보게 혼에 나사로 고정해요.", "en": "With the servo at 0° (centre), screw the arm onto the horn pointing up." }, "show": ["base", "arm"], "highlight": ["arm"] }
+  ],
+  "demo": { "name": { "ko": "좌우로 흔들기", "en": "Wave" }, "frames": [ { "ms": 600, "deg": { "0": 60 } }, { "ms": 800, "deg": { "0": -60 } }, { "ms": 600, "deg": { "0": 0 } } ] }
+}

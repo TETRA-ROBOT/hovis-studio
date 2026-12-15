@@ -15,13 +15,11 @@ function renderList() {
     li.querySelector('input').dataset.index = String(i);
     list.append(li);
   });
-  if (!state.motions.length) list.innerHTML = '<li class="muted">모션 만들기 탭에서 모션을 만들거나 열어 주세요.</li>';
+  if (!state.motions.length) list.innerHTML = '<li class="muted">🎬 모션 탭에서 모션을 만들거나 열어 주세요.</li>';
   const can = state.robot?.canDownload;
   $('download-btn').disabled = !can;
   $('robot-list-btn').disabled = !can;
-  $('download-state').textContent = can ? '' : (state.robot?.family === 'genibo'
-    ? 'GENIBO 는 모션을 넣는 방법이 공개되지 않아서, 이 앱에서는 3D 로 만들고 시뮬레이션만 할 수 있어요.'
-    : '이 로봇 모델은 DRC-005T 다운로드를 지원하지 않아요.');
+  $('download-state').textContent = can ? '' : '이 로봇 모델은 DRC-005T 다운로드를 지원하지 않아요.';
 }
 
 function showMotions(list) {
