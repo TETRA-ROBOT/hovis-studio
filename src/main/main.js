@@ -9,6 +9,10 @@ let mainWindow = null;
 if (process.env.STUDIO_SCREENSHOT_DIR) {
   // Dev screenshots run beside a normal window (or each other): own profile, no single-instance lock.
   app.setPath('userData', path.join(app.getPath('temp'), `hovis-studio-shot-${process.pid}`));
+  // keep painting while other windows cover this one, or captures hand back an old frame
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
+  app.commandLine.appendSwitch('disable-background-timer-throttling');
 } else if (!app.requestSingleInstanceLock()) app.quit();
 
 const service = new StudioService((event, payload) => {
@@ -38,6 +42,7 @@ function createWindow() {
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', async () => {
+  service.fleet.disconnectAll();
   await service.disconnect().catch(() => undefined);
   app.quit();
 });

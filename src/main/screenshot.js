@@ -18,6 +18,9 @@ async function run(win, dir) {
   fs.mkdirSync(dir, { recursive: true });
   const js = (code) => win.webContents.executeJavaScript(code);
   const shot = async (name) => {
+    win.webContents.invalidate(); // a hidden or idle window may otherwise hand back its last frame
+    const painted = await js('new Promise((r) => { const t = setTimeout(() => r(false), 1000); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(true); })); })');
+    if (!painted) console.log(`(no frame painted before ${name})`);
     const image = await win.webContents.capturePage();
     fs.writeFileSync(path.join(dir, `${name}.png`), image.toPNG());
     console.log(`saved ${name}.png`);
@@ -66,6 +69,109 @@ async function run(win, dir) {
       await wait(1500);
       return true;
     };
+    if (process.env.STUDIO_FLEET) {
+      // 관제 tab against a robot (or `node scripts/fake-hovis.js 9090 lite 8`) at STUDIO_FLEET.
+      await js("window.confirm = () => true; window.__studio.setTab('fleet')"); // no dialogs block the walk-through
+      await wait(600);
+      await shot('fleet-1-empty');
+      await js(`(async () => { for (const r of await window.studio.call('fleetList')) await window.studio.call('fleetRemove', r.id); })()`);
+      await js(`(() => { document.getElementById('fleet-add').classList.remove('hidden');
+        document.getElementById('fleet-add-name').value = '거실 Lite';
+        document.getElementById('fleet-add-address').value = ${JSON.stringify(process.env.STUDIO_FLEET)};
+        document.getElementById('fleet-add').requestSubmit(); })()`);
+      await wait(2000);
+      await shot('fleet-2-connected');
+      await js("window.studio.call('fleetMapping', window.__fleet.selected, false)"); // a fresh map, also when the robot was still mapping
+      await wait(300);
+      await js("document.getElementById('fleet-mapping').click()");
+      await wait(500);
+      const id = await js('window.__fleet.selected');
+      const drive = async (vx, vy, wz, ms) => {
+        const end = Date.now() + ms;
+        while (Date.now() < end) {
+          await js(`window.studio.call('fleetDrive', ${JSON.stringify(id)}, ${vx}, ${vy}, ${wz})`);
+          await wait(200);
+        }
+      };
+      await drive(0.1, 0, 0, 3000);
+      await drive(0, 0, 0.6, 1200);
+      await drive(0.1, 0, 0, 2500);
+      await shot('fleet-3-mapping');
+      await drive(0, 0, 0.6, 1500);
+      await drive(0.1, 0, 0, 3500);
+      await wait(1500);
+      await js("document.getElementById('fleet-fit').click()");
+      await wait(400);
+      await shot('fleet-4-map');
+
+      // nav2: a real mouse press and drag on the map in goal mode (truth (1.2, 2.4) = map (0.6, 1.8))
+      const at = async (x, y) => js(`(() => { const c = document.getElementById('fleet-canvas').getBoundingClientRect(), v = window.__fleet.view;
+        return [Math.round(c.left + c.width / 2 + (${x} - v.cx) * v.scale), Math.round(c.top + c.height / 2 - (${y} - v.cy) * v.scale)]; })()`);
+      await js("document.getElementById('fleet-follow').checked = false; document.getElementById('fleet-goal-mode').click()");
+      await wait(300);
+      const [gx, gy] = await at(0.6, 1.8);
+      win.webContents.sendInputEvent({ type: 'mouseDown', x: gx, y: gy, button: 'left', clickCount: 1 });
+      for (let k = 1; k <= 4; k += 1) {
+        win.webContents.sendInputEvent({ type: 'mouseMove', x: gx + 10 * k, y: gy, button: 'left' });
+        await wait(30);
+      }
+      await shot('fleet-5-aim');
+      win.webContents.sendInputEvent({ type: 'mouseUp', x: gx + 40, y: gy, button: 'left', clickCount: 1 });
+      await wait(2500);
+      await shot('fleet-6-goal-moving');
+      for (let k = 0; k < 40 && (await js(`window.__fleet.status.get(window.__fleet.selected)?.goal_state`)) === 'moving'; k += 1) await wait(500);
+      await shot('fleet-7-goal-done');
+
+      // 걸음 보정: walk 5 steps forward, the measured distance fills in from the map pose
+      await js(`(() => { document.getElementById('walk-cal-walk').value = 'forward'; document.getElementById('walk-cal-walk').dispatchEvent(new Event('change'));
+        document.getElementById('walk-cal-count').value = '5'; document.getElementById('walk-cal-run').click();
+        document.getElementById('walk-cal-run').scrollIntoView(); })()`);
+      await wait(1500);
+      await shot('fleet-8-walk-cal-running');
+      for (let k = 0; k < 40 && (await js(`!!window.__fleet.status.get(window.__fleet.selected)?.calibrating`)); k += 1) await wait(500);
+      await wait(800);
+      await shot('fleet-9-walk-cal-done');
+
+      // 영점 보정 through the robot's computer
+      const many = robots.find((r) => /humanoid_20\.dhf$/.test(r))
+        || await js("window.__studio.state.robots.filter((r) => r.family === 'kit').sort((a, b) => b.dof - a.dof)[0]?.id");
+      if (many) await js(`window.__studio.selectRobot(${JSON.stringify(many)})`);
+      await wait(1200);
+      await js("window.__studio.setTab('calib')");
+      await wait(600);
+      await js(`(() => { const s = document.getElementById('calib-source'); s.dispatchEvent(new Event('focus')); })()`);
+      await wait(400);
+      await js(`(() => { const s = document.getElementById('calib-source'); s.value = ${JSON.stringify(id)}; s.dispatchEvent(new Event('change')); })()`);
+      await js("document.getElementById('calib-read').click()");
+      await wait(1500);
+      await shot('calib-1-fleet-read');
+      await js("document.getElementById('calib-apply').click()");
+      for (let k = 0; k < 60 && (await js("/중…/.test(document.getElementById('calib-state').textContent)")); k += 1) await wait(500);
+      await shot('calib-1b-fleet-applied');
+      await calibUsb();
+      return;
+    }
+    if (process.env.STUDIO_CALIB) {
+      if (!(await pick(/humanoid_20\.dhf$/))) await pick(/^kit:humanoid-20$/);
+      await js("window.confirm = () => true; window.__studio.setTab('calib')");
+      await wait(600);
+      await calibUsb();
+      return;
+    }
+    async function calibUsb() {
+      // 영점 보정 over USB with the virtual robot
+      await js(`(async () => { await window.studio.call('connect', 'virtual', 115200);
+        const s = document.getElementById('calib-source'); s.dispatchEvent(new Event('focus'));
+        await new Promise((r) => setTimeout(r, 300)); s.value = 'usb'; s.dispatchEvent(new Event('change')); })()`);
+      await wait(800);
+      await js("document.getElementById('calib-read').click()");
+      await wait(1500);
+      await shot('calib-2-usb-read');
+      await js("document.getElementById('calib-apply').click()");
+      for (let k = 0; k < 60 && (await js("/중…/.test(document.getElementById('calib-state').textContent)")); k += 1) await wait(500);
+      await wait(300);
+      await shot('calib-3-usb-applied');
+    }
     if (process.env.STUDIO_KIT) {
       const want = process.env.STUDIO_KIT;
       for (const id of robots.filter((r) => r.startsWith('kit:') && (want === 'all' || r === `kit:${want}`))) {

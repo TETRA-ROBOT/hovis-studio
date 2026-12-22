@@ -11,6 +11,7 @@
   <script src="../../node_modules/blockly/msg/ko.js"></script>
   <script src="../core/design.js"></script>
   <script src="../core/timeline.js"></script>
+  <script src="../core/gridmap.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +25,8 @@
       <button class="tab active" data-tab="motion">🎬 모션</button>
       <button class="tab" data-tab="blocks">🧩 블록 코딩</button>
       <button class="tab" data-tab="robot">⬇️ 로봇에 넣기</button>
+      <button class="tab" data-tab="calib" title="조립한 로봇의 관절이 3D 모델과 같은 각도를 가리키게 서보 영점을 맞춰요">🎯 영점 보정</button>
+      <button class="tab" data-tab="fleet" title="ROS 2(herkulex_buddy)로 HOVIS Lite·Fighter 를 걷게 하고, 지도를 그리고, 상태를 봐요">🛰️ 관제</button>
     </nav>
     <div class="conn">
       <select id="port-select"></select>
@@ -48,6 +51,24 @@
         <label class="check"><input type="checkbox" id="live-toggle"> 진짜 로봇도 같이 움직이기</label>
       </div>
       <div id="empty-robot" class="empty hidden"></div>
+      <div id="fleet-map" class="fleet-map">
+        <canvas id="fleet-canvas"></canvas>
+        <div class="fleet-map-tools">
+          <span id="fleet-map-title" class="fleet-map-title">관제</span>
+          <span class="seg" role="group" aria-label="지도 누르기">
+            <button class="btn small ghost active" data-map-mode="view" title="끌어서 옮기고 휠로 확대해요">✋ 보기</button>
+            <button class="btn small ghost" data-map-mode="goal" title="누른 곳으로 걸어가요. 누른 채 끌면 도착했을 때 볼 방향이에요">🎯 목표점</button>
+            <button class="btn small ghost" data-map-mode="pose" title="저장한 지도로 길찾기를 켰을 때, 로봇이 지금 있는 곳을 알려줘요">📍 내 위치</button>
+          </span>
+          <button id="fleet-fit" class="btn small ghost" title="지도 전체가 보이게">⤢ 맞추기</button>
+          <label class="check"><input type="checkbox" id="fleet-follow" checked> 로봇 따라가기</label>
+          <label class="check"><input type="checkbox" id="fleet-show-scan" checked> 라이다</label>
+          <label class="check"><input type="checkbox" id="fleet-show-trail" checked> 지나온 길</label>
+        </div>
+        <div id="fleet-map-empty" class="fleet-map-empty"></div>
+        <div id="fleet-map-hint" class="fleet-map-hint hidden"></div>
+        <div id="fleet-map-legend" class="fleet-map-legend"><span id="fleet-scale"></span></div>
+      </div>
     </section>
 
     <section id="tab-motion" class="panel">
@@ -166,6 +187,177 @@
           <button id="torque-off" class="btn small ghost">😴 힘빼기</button>
         </div>
         <p class="muted">태스크(DR-Visual Logic 프로그램)를 로봇에 넣는 기능은 아직 없어요. 지금은 DR-Visual Logic 으로 넣은 태스크를 실행·정지만 할 수 있어요.</p>
+      </div>
+    </section>
+
+    <section id="tab-calib" class="panel hidden">
+      <div class="box">
+        <div class="box-head">🎯 서보 영점 보정</div>
+        <p class="muted">혼을 끼울 때 톱니 하나만 어긋나도 관절이 몇 도씩 틀어져요. 로봇을 3D 와 같은 자세로 잡고 읽으면,
+          서보마다 틀어진 만큼을 서보 안(EEP)에 저장해서 모션이 3D 와 똑같이 움직이게 해요.</p>
+        <label class="field">로봇 <select id="calib-source" class="grow"></select></label>
+        <ol class="basics teach">
+          <li><b>로봇 모델</b> — 위쪽 "로봇" 에서 내 로봇과 같은 모델을 골라요. 3D 로봇이 맞출 자세예요.</li>
+          <li><b>힘빼기</b> — 로봇을 손으로 받친 채 <button id="calib-free" class="btn small ghost">😴 힘빼기</button></li>
+          <li><b>자세 잡기</b> — 3D 로봇과 똑같은 자세로 팔다리를 맞춰요. 반듯한 바닥과 자를 쓰면 좋아요.
+            <button id="calib-home" class="btn small ghost">🧍 3D 자세 다시 보기</button></li>
+          <li><b>읽기</b> — <button id="calib-read" class="btn small">📥 지금 자세 읽기</button></li>
+          <li><b>맞추기</b> — 틀어진 서보가 골라져 있어요. 자세를 잡은 채로
+            <button id="calib-apply" class="btn small">✅ 고른 서보 영점 맞추기</button></li>
+          <li><b>확인</b> — <button id="calib-hold" class="btn small ghost">💪 힘주기</button>
+            <button id="calib-pose" class="btn small ghost" title="USB 로 연결했을 때만">🧍 기본 자세로 보내기</button></li>
+        </ol>
+        <div id="calib-state" class="muted"></div>
+      </div>
+      <div class="box calib-box">
+        <div class="box-head">서보 <span class="spacer"></span>
+          <label class="check"><input type="checkbox" id="calib-all"> 모두</label>
+          <button id="calib-clear" class="btn small ghost" title="고른 서보의 보정 값을 0 으로">↺ 보정 지우기</button></div>
+        <div class="calib-scroll">
+          <table class="id-table calib-table">
+            <thead><tr><th></th><th>ID</th><th>관절</th><th>3D</th><th>지금</th><th>차이</th><th>보정값</th></tr></thead>
+            <tbody id="calib-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-fleet" class="panel hidden">
+      <div class="box">
+        <div class="box-head">로봇 목록 <span class="spacer"></span>
+          <button id="fleet-add-toggle" class="btn small ghost">➕ 로봇 추가</button>
+        </div>
+        <ul id="fleet-robots" class="fleet-robots"></ul>
+        <form id="fleet-add" class="fleet-add hidden">
+          <div class="row">
+            <input id="fleet-add-name" class="grow" placeholder="이름 (예: Lite 1호)" maxlength="40">
+            <select id="fleet-add-model"><option value="lite">HOVIS Lite</option><option value="fighter">HOVIS Fighter</option></select>
+          </div>
+          <div class="row">
+            <input id="fleet-add-address" class="grow" placeholder="로봇 컴퓨터 주소 (예: 192.168.0.10:9090)" required>
+            <button class="btn small" type="submit">추가</button>
+          </div>
+          <p class="muted">로봇에 달린 컴퓨터(라즈베리파이 등, ROS 2 Jazzy)에서 먼저 켜 주세요:<br>
+            <code>ros2 launch herkulex_buddy hovis.launch.py robot:=lite port:=/dev/ttyUSB0</code><br>
+            로봇 없이 연습하려면 <code>port:=sim</code> — 가상 로봇이 가상 방을 걸어요. 같은 컴퓨터면 주소는 <code>localhost</code>.</p>
+        </form>
+      </div>
+
+      <div id="fleet-detail" class="fleet-detail hidden">
+        <div class="box">
+          <div class="box-head"><span id="fleet-name">로봇</span> <span id="fleet-conn" class="pill off"></span>
+            <span class="spacer"></span><button id="fleet-connect" class="btn small">연결</button></div>
+          <div class="fleet-stats">
+            <div><span class="muted">배터리</span><b id="fleet-battery">-</b><div class="meter"><div id="fleet-battery-bar"></div></div></div>
+            <div><span class="muted">하는 일</span><b id="fleet-mode">-</b></div>
+            <div><span class="muted">자리 (x, y, 방향)</span><b id="fleet-pose">-</b></div>
+            <div><span class="muted">걸음 / 힘</span><b id="fleet-steps">-</b></div>
+          </div>
+          <div id="fleet-message" class="fleet-message muted"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">걷기 조종 <span class="spacer"></span><span class="muted">키보드 W A S D · Q E · 스페이스</span></div>
+          <div class="drive-wrap">
+            <div class="drive-pad">
+              <button class="btn ghost" data-drive="turn_left" title="왼쪽으로 돌기 (A)">↺</button>
+              <button class="btn ghost" data-drive="forward" title="앞으로 (W)">↑</button>
+              <button class="btn ghost" data-drive="turn_right" title="오른쪽으로 돌기 (D)">↻</button>
+              <button class="btn ghost" data-drive="side_left" title="왼쪽 옆걸음 (Q)">←</button>
+              <button id="fleet-stop" class="btn stop" title="멈춤 (스페이스)">■</button>
+              <button class="btn ghost" data-drive="side_right" title="오른쪽 옆걸음 (E)">→</button>
+              <span></span>
+              <button class="btn ghost" data-drive="backward" title="뒤로 (S)">↓</button>
+              <span></span>
+            </div>
+            <p class="muted">누르고 있는 동안 걸어요. 로봇은 넣어 둔 걷기 모션을 한 번씩 끝까지 하고 다음 걸음을 해요.
+              걷기 모션 번호는 로봇 컴퓨터의 <code>config/hovis_lite.yaml</code> 에서 정해요.</p>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">🗺️ 지도 그리기</div>
+          <div class="row">
+            <button id="fleet-mapping" class="btn small">▶ 지도 그리기 시작</button>
+            <button id="fleet-reset-pose" class="btn small ghost" title="걸은 만큼 센 자리를 (0, 0)으로">📍 여기를 출발점으로</button>
+          </div>
+          <div class="row">
+            <input id="fleet-map-name" class="grow" placeholder="지도 이름 (예: 우리집 거실)" maxlength="60">
+            <button id="fleet-save-map" class="btn small">💾 로봇에 저장</button>
+            <button id="fleet-save-png" class="btn small ghost">🖼️ 그림 저장</button>
+          </div>
+          <div id="fleet-maps" class="muted"></div>
+          <p class="muted">라이다가 달린 로봇을 천천히 걸려서 방을 한 바퀴 돌면 지도가 그려져요. 같은 곳으로 돌아오면 지도가 더 반듯해져요.</p>
+        </div>
+
+        <div class="box">
+          <div class="box-head">🧭 길찾기 (nav2) <span class="spacer"></span><span id="fleet-nav-state" class="pill off">꺼짐</span></div>
+          <div id="fleet-goal-state" class="muted"></div>
+          <div class="row">
+            <button id="fleet-goal-mode" class="btn small">🎯 지도에서 목표 찍기</button>
+            <button id="fleet-goal-cancel" class="btn small ghost">✖ 이동 취소</button>
+          </div>
+          <div class="row">
+            <select id="fleet-nav-map" class="grow"></select>
+            <button id="fleet-nav-start" class="btn small ghost" title="저장한 지도와 라이다로 자리를 찾으면서(AMCL) 길찾기를 해요">▶ 이 지도로 길찾기</button>
+            <button id="fleet-nav-stop" class="btn small ghost">⏹ 끄기</button>
+          </div>
+          <div class="row">
+            <button id="fleet-pose-mode" class="btn small ghost">📍 지금 위치 알려주기</button>
+          </div>
+          <p class="muted">지도를 그리는 중에도 목표점으로 보낼 수 있어요. 저장한 지도로 길찾기를 켰다면 먼저 <b>📍 지금 위치</b>를 지도에서 눌러 알려 주세요
+            (누른 채 끌면 로봇이 보는 방향). 걷기 버튼을 누르면 가던 길은 취소돼요.</p>
+        </div>
+
+        <div class="box">
+          <div class="box-head">📏 걸음 보정</div>
+          <p class="muted">걷기 모션 한 번에 로봇이 실제로 얼마나 가는지 재서 로봇에 저장해요. 정확할수록 지도와 길찾기가 좋아져요.</p>
+          <div class="row">
+            <select id="walk-cal-walk">
+              <option value="forward">앞으로</option><option value="backward">뒤로</option>
+              <option value="turn_left">왼쪽 돌기</option><option value="turn_right">오른쪽 돌기</option>
+              <option value="side_left">왼쪽 옆걸음</option><option value="side_right">오른쪽 옆걸음</option>
+            </select>
+            <label class="field"><input id="walk-cal-count" type="number" min="1" max="50" value="5"> 걸음</label>
+            <button id="walk-cal-run" class="btn small">▶ 걸어 보기</button>
+          </div>
+          <div id="walk-cal-current" class="muted"></div>
+          <div class="walk-cal-grid">
+            <label>모션 번호 <input id="walk-cal-motion" type="number" min="-1" max="127"></label>
+            <label>한 번 시간(초) <input id="walk-cal-seconds" type="number" min="0.1" step="0.05"></label>
+            <label>앞(+)뒤(-) 총 거리 cm <input id="walk-cal-dx" type="number" step="0.5"></label>
+            <label>왼(+)오른(-) 총 거리 cm <input id="walk-cal-dy" type="number" step="0.5"></label>
+            <label>왼쪽(+) 총 회전 ° <input id="walk-cal-turn" type="number" step="1"></label>
+            <label>걸은 수 <input id="walk-cal-steps" type="number" min="1" max="50"></label>
+          </div>
+          <div id="walk-cal-result" class="muted"></div>
+          <div class="row">
+            <button id="walk-cal-save" class="btn small">💾 로봇에 저장</button>
+            <span class="muted">줄자로 잰 값으로 고쳐도 돼요.</span>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">모션 · 힘</div>
+          <div class="row">
+            <label class="field">모션 번호 <input id="fleet-motion-no" type="number" min="0" max="127" value="0"></label>
+            <button id="fleet-motion-ready" class="btn small ghost" title="첫 자세로만 천천히 가요">준비 자세</button>
+            <button id="fleet-motion-play" class="btn small">▶ 실행</button>
+            <button id="fleet-motion-stop" class="btn small ghost">⏹ 정지</button>
+          </div>
+          <div class="row">
+            <button id="fleet-torque-on" class="btn small ghost">💪 힘주기</button>
+            <button id="fleet-torque-off" class="btn small ghost">😴 힘빼기</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">서보 상태 <span class="spacer"></span><span id="fleet-servo-summary" class="muted"></span></div>
+          <table class="id-table servo-table">
+            <thead><tr><th>ID</th><th>각도</th><th>전압</th><th>열</th><th>상태</th></tr></thead>
+            <tbody id="fleet-servos"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 

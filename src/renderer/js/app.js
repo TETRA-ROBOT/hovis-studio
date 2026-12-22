@@ -3,6 +3,8 @@ import { Viewer, rawToDeg, degToRaw, initPoseRaw } from './viewer.js';
 import { setupBlocks } from './blocks.js';
 import { setupRobotTab } from './robot-tab.js';
 import { setupBuildTab } from './build-tab.js';
+import { setupFleetTab } from './fleet-tab.js';
+import { setupCalibTab } from './calib-tab.js';
 
 const api = window.studio;
 const T = globalThis.HovisTimeline;
@@ -40,6 +42,15 @@ export function errorText(err) {
   if (code === 'not_bootloader') return '로봇이 다운로드 모드로 들어가지 않았어요. 전원과 케이블, 통신 속도를 확인해 주세요.';
   if (code === 'no_reply') return '로봇이 중간에 대답을 멈췄어요. 케이블을 확인하고 다시 해 주세요.';
   if (code === 'no_room') return '모션이 너무 많거나 길어서 로봇 메모리에 다 들어가지 않아요.';
+  if (code === 'bad_address') return '로봇 주소를 다시 확인해 주세요. 예: 192.168.0.10:9090';
+  if (code === 'ros_not_connected') return '먼저 관제 로봇을 연결해 주세요.';
+  if (code === 'ros_unreachable') return '로봇 컴퓨터에 연결할 수 없어요. 주소와 Wi-Fi, 그리고 hovis.launch.py 가 켜져 있는지 확인해 주세요.';
+  if (code === 'ros_timeout') return '로봇이 대답하지 않아요. 로봇 컴퓨터에서 hovis_node 가 돌고 있는지 확인해 주세요.';
+  if (code === 'ros_service_failed') return `로봇이 그 일을 하지 못했어요. herkulex_buddy 를 최신으로 빌드했는지 확인해 주세요. (${err?.message || ''})`;
+  if (code === 'bad_motion') return '모션 번호는 0 ~ 127 이에요.';
+  if (code === 'bad_walk') return '걷기 설정을 확인해 주세요. 모션 번호는 -1 ~ 127, 시간은 0 보다 커야 해요.';
+  if (code === 'bad_count') return '걸음 수는 1 ~ 50 이에요.';
+  if (code === 'bad_pose') return '지도에서 자리를 다시 눌러 주세요.';
   return `문제가 생겼어요: ${err?.message || err}`;
 }
 
@@ -577,7 +588,7 @@ async function toggleConnection() {
 
 function setTab(name) {
   for (const b of document.querySelectorAll('.tab')) b.classList.toggle('active', b.dataset.tab === name);
-  for (const t of ['build', 'motion', 'blocks', 'robot']) $(`tab-${t}`).classList.toggle('hidden', t !== name);
+  for (const t of ['build', 'motion', 'blocks', 'robot', 'calib', 'fleet']) $(`tab-${t}`).classList.toggle('hidden', t !== name);
   document.body.className = `tab-${name}`;
   emit('tab', name);
   setTimeout(() => viewer.resize(), 0);
@@ -641,6 +652,8 @@ api.on('connection', showConnection);
 setupBlocks();
 setupRobotTab();
 setupBuildTab();
+setupFleetTab();
+setupCalibTab();
 refreshPorts();
 loadRobots().catch((e) => toast(errorText(e), true));
 function refresh() {
@@ -648,4 +661,5 @@ function refresh() {
   renderFrames();
   emit('motions');
 }
+export { setTab };
 window.__studio = { state, addMotion, setTab, selectRobot, selectFrame, playMotion, viewer, newMotion, addFrame, setPose, refresh };

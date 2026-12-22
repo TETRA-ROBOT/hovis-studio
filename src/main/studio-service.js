@@ -12,6 +12,8 @@ const { DrcLink, VirtualDrc } = require('./drc-link');
 const dmt = require('../core/dmt');
 const drc = require('../core/drc');
 const boot = require('../core/bootloader');
+const { Fleet } = require('./fleet');
+const cal = require('../core/calibration');
 
 const METHODS = [
   'getSettings', 'addDrsimFolder', 'removeDrsimFolder', 'listRobots', 'loadRobot',
@@ -19,6 +21,10 @@ const METHODS = [
   'listPorts', 'findRobot', 'connect', 'disconnect', 'connection',
   'livePose', 'readPose', 'playMotion', 'stopMotion', 'buzz', 'torque', 'playTask',
   'robotMotions', 'download',
+  'fleetList', 'fleetAdd', 'fleetRemove', 'fleetConnect', 'fleetDisconnect', 'fleetWatch', 'fleetDrive',
+  'fleetStop', 'fleetMotion', 'fleetTorque', 'fleetMapping', 'fleetSaveMap', 'fleetResetPose', 'saveMapImage',
+  'fleetNavigation', 'fleetGoto', 'fleetCancelGoal', 'fleetSetPose', 'fleetWalkSteps', 'fleetSetWalk',
+  'calibrationRead', 'calibrationApply', 'calibrationClear',
 ];
 
 class StudioService {
@@ -31,6 +37,13 @@ class StudioService {
     this.busy = false;
     this.settingsPath = path.join(app.getPath('userData'), 'settings.json');
     this.settings = this.readSettings();
+    this.fleet = new Fleet(send, {
+      load: () => this.settings.fleet || [],
+      save: (robots) => {
+        this.settings.fleet = robots;
+        this.writeSettings();
+      },
+    });
   }
 
   readSettings() {
@@ -268,6 +281,135 @@ class StudioService {
     } finally {
       this.busy = false;
     }
+  }
+
+  /* ---------- 관제: HOVIS robots running herkulex_buddy's hovis.launch.py (see fleet.js) ---------- */
+
+  fleetList() { return this.fleet.list(); }
+
+  /** @param {{ name?: string, model?: string, address: string }} input */
+  fleetAdd(input) { return this.fleet.add(input); }
+
+  /** @param {string} id */
+  fleetRemove(id) { this.fleet.remove(id); }
+
+  /** @param {string} id */
+  fleetConnect(id) { return this.fleet.connect(id); }
+
+  /** @param {string} id */
+  fleetDisconnect(id) { this.fleet.disconnect(id); }
+
+  /** @param {string | null} id */
+  fleetWatch(id) { this.fleet.watch(id); }
+
+  /** @param {string} id @param {number} vx @param {number} vy @param {number} wz */
+  fleetDrive(id, vx, vy, wz) { this.fleet.drive(id, vx, vy, wz); }
+
+  /** @param {string} id */
+  fleetStop(id) { return this.fleet.stop(id); }
+
+  /** @param {string} id @param {number} no @param {boolean} ready */
+  fleetMotion(id, no, ready) { return this.fleet.motion(id, no, ready); }
+
+  /** @param {string} id @param {boolean} on */
+  fleetTorque(id, on) { return this.fleet.torque(id, on); }
+
+  /** @param {string} id @param {boolean} on */
+  fleetMapping(id, on) { return this.fleet.mapping(id, on); }
+
+  /** @param {string} id @param {string} name */
+  fleetSaveMap(id, name) { return this.fleet.saveMap(id, name); }
+
+  /** @param {string} id */
+  fleetResetPose(id) { return this.fleet.resetPose(id); }
+
+  /** @param {string} id @param {string} mapName '' turns navigation off */
+  fleetNavigation(id, mapName) { return this.fleet.navigation(id, mapName); }
+
+  /** @param {string} id @param {number} x @param {number} y @param {number} yaw */
+  fleetGoto(id, x, y, yaw) { return this.fleet.goto(id, x, y, yaw); }
+
+  /** @param {string} id */
+  fleetCancelGoal(id) { return this.fleet.cancelGoal(id); }
+
+  /** @param {string} id @param {number} x @param {number} y @param {number} yaw */
+  fleetSetPose(id, x, y, yaw) { return this.fleet.setPose(id, x, y, yaw); }
+
+  /** @param {string} id @param {string} walk @param {number} count */
+  fleetWalkSteps(id, walk, count) { return this.fleet.walkSteps(id, walk, count); }
+
+  /** @param {string} id @param {any} setting */
+  fleetSetWalk(id, setting) { return this.fleet.setWalk(id, setting); }
+
+  /* ---------- servo zero calibration: 'usb' (the DRC on this computer's port) or a 관제 robot id ---------- */
+
+  /** @returns {cal.ServoIo} */
+  usbIo() {
+    const link = this.requireLink();
+    return { request: (packet, id, cmd) => link.request(packet, id, cmd), write: (packet) => link.write(packet) };
+  }
+
+  /** @param {string} source @param {number[]} ids @param {number[]} [targets] where a hand-posed robot stands, for the virtual robot */
+  async calibrationRead(source, ids, targets = []) {
+    if (source !== 'usb') return this.fleet.calibrateServos(source, { ids, targets: [], apply: false, clear: false });
+    if (this.link instanceof VirtualDrc && targets.length === ids.length) this.link.seat(ids, targets);
+    const io = this.usbIo();
+    this.busy = true;
+    try {
+      const servos = await cal.readAll(io, ids.map((i) => i | 0));
+      const answered = servos.filter((x) => x.position >= 0).length;
+      return { ok: true, message: `서보 ${answered}/${ids.length}개를 읽었어요.`, servos };
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** @param {string} source @param {number[]} ids @param {number[]} targets */
+  async calibrationApply(source, ids, targets) {
+    if (source !== 'usb') return this.fleet.calibrateServos(source, { ids, targets, apply: true, clear: false });
+    return this.usbCalibrate(ids, (io, id, k) => cal.calibrate(io, id, targets[k]), '영점을 맞췄어요');
+  }
+
+  /** @param {string} source @param {number[]} ids */
+  async calibrationClear(source, ids) {
+    if (source !== 'usb') return this.fleet.calibrateServos(source, { ids, targets: [], apply: false, clear: true });
+    return this.usbCalibrate(ids, (io, id) => cal.clear(io, id), '영점 보정을 지웠어요');
+  }
+
+  /** @param {number[]} ids @param {(io: cal.ServoIo, id: number, k: number) => Promise<any>} fn @param {string} done */
+  async usbCalibrate(ids, fn, done) {
+    const io = this.usbIo();
+    this.busy = true;
+    try {
+      const results = [];
+      for (const [k, id] of ids.entries()) {
+        try {
+          await fn(io, id | 0, k);
+          results.push({ id, error: '' });
+        } catch (/** @type {any} */ err) {
+          results.push({ id, error: String(err.message || err) });
+        }
+      }
+      const servos = await cal.readAll(io, ids.map((i) => i | 0));
+      servos.forEach((x, k) => Object.assign(x, { done: !results[k].error, error: results[k].error }));
+      const ok = results.filter((r) => !r.error).length;
+      return { ok: ok === ids.length, message: `🎯 서보 ${ok}개의 ${done}.${ok < ids.length ? ` ${ids.length - ok}개는 못 했어요.` : ''}`, servos };
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Saves the map picture drawn in the page. @param {string} dataUrl PNG data URL @param {string} name */
+  async saveMapImage(dataUrl, name) {
+    const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl));
+    if (!m) throw Object.assign(new Error('not a PNG'), { code: 'bad_image' });
+    const r = await dialog.showSaveDialog(this.window(), {
+      title: '지도 그림 저장', defaultPath: `${String(name || 'map').replace(/[\\/:*?"<>|]+/g, '_')}.png`,
+      filters: [{ name: 'PNG 그림', extensions: ['png'] }],
+    });
+    if (r.canceled || !r.filePath) return null;
+    fs.writeFileSync(r.filePath, Buffer.from(m[1], 'base64'));
+    return { file: r.filePath };
   }
 }
 
