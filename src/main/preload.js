@@ -2,7 +2,7 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['connection', 'download', 'fleet'];
+const EVENTS = ['connection', 'download', 'fleet', 'update'];
 
 contextBridge.exposeInMainWorld('studio', {
   async call(method, ...args) {

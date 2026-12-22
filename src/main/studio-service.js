@@ -14,6 +14,7 @@ const drc = require('../core/drc');
 const boot = require('../core/bootloader');
 const { Fleet } = require('./fleet');
 const cal = require('../core/calibration');
+const { Updater } = require('./updater');
 
 const METHODS = [
   'getSettings', 'addDrsimFolder', 'removeDrsimFolder', 'listRobots', 'loadRobot',
@@ -25,6 +26,7 @@ const METHODS = [
   'fleetStop', 'fleetMotion', 'fleetTorque', 'fleetMapping', 'fleetSaveMap', 'fleetResetPose', 'saveMapImage',
   'fleetNavigation', 'fleetGoto', 'fleetCancelGoal', 'fleetSetPose', 'fleetWalkSteps', 'fleetSetWalk',
   'calibrationRead', 'calibrationApply', 'calibrationClear',
+  'appVersion', 'updateCheck', 'updateInstall', 'updateSkip', 'updateSetAuto',
 ];
 
 class StudioService {
@@ -37,6 +39,7 @@ class StudioService {
     this.busy = false;
     this.settingsPath = path.join(app.getPath('userData'), 'settings.json');
     this.settings = this.readSettings();
+    this.updater = new Updater(send);
     this.fleet = new Fleet(send, {
       load: () => this.settings.fleet || [],
       save: (robots) => {
@@ -63,6 +66,40 @@ class StudioService {
 
   getSettings() {
     return this.settings;
+  }
+
+  appVersion() {
+    return app.getVersion();
+  }
+
+  /**
+   * @param {boolean} auto the check at start-up: skipped when turned off, in screenshots, or for a
+   *   version the user chose to skip (then `newer` stays true but `skipped` says so)
+   */
+  async updateCheck(auto = false) {
+    const prefs = { auto: true, skipped: '', ...(this.settings.update || {}) };
+    if (auto && (!prefs.auto || (process.env.STUDIO_SCREENSHOT_DIR && !process.env.STUDIO_UPDATE_URL))) {
+      return { current: app.getVersion(), newer: false, off: true, auto: prefs.auto };
+    }
+    const r = await this.updater.check();
+    return { ...r, skipped: r.latest === prefs.skipped, auto: prefs.auto };
+  }
+
+  async updateInstall() {
+    if (this.busy) throw Object.assign(new Error('busy'), { code: 'busy' });
+    return this.updater.install();
+  }
+
+  /** @param {string} version */
+  updateSkip(version) {
+    this.settings.update = { auto: true, ...(this.settings.update || {}), skipped: String(version || '') };
+    this.writeSettings();
+  }
+
+  /** @param {boolean} on */
+  updateSetAuto(on) {
+    this.settings.update = { skipped: '', ...(this.settings.update || {}), auto: !!on };
+    this.writeSettings();
   }
 
   async addDrsimFolder() {

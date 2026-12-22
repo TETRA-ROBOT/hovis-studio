@@ -15,7 +15,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">🤖 HOVIS Studio</div>
+    <div class="brand">🤖 HOVIS Studio <button id="update-btn" class="ver" title="눌러서 새 버전이 있는지 확인해요"></button></div>
     <label class="field">로봇
       <select id="robot-select"></select>
     </label>
@@ -378,5 +378,19 @@
   </main>
   <div id="toast" class="toast hidden"></div>
   <script type="module" src="js/app.js"></script>
+  <dialog id="update-dialog" class="update-dialog">
+    <h3 id="update-title">⬆️ 새 버전이 나왔어요</h3>
+    <p id="update-versions" class="muted"></p>
+    <div id="update-notes" class="update-notes"></div>
+    <div id="update-progress" class="progress hidden"><div></div></div>
+    <p id="update-state" class="muted"></p>
+    <label class="check"><input type="checkbox" id="update-auto"> 앱을 켤 때마다 새 버전 확인</label>
+    <div class="row update-buttons">
+      <button id="update-install" class="btn">⬇️ 내려받고 설치</button>
+      <button id="update-skip" class="btn ghost">이 버전 건너뛰기</button>
+      <button id="update-later" class="btn ghost">나중에</button>
+    </div>
+  </dialog>
+  <script type="module" src="js/update.js"></script>
 </body>
 </html>

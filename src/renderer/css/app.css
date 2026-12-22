@@ -177,3 +177,16 @@ body.tab-calib .timeline { display: none; }
 .calib-table td.ok { color: var(--ok); }
 .calib-table td.warn { color: var(--warn); }
 .calib-table .why { display: block; font-size: 11px; color: var(--bad); font-weight: 400; }
+
+/* update */
+.ver { margin-left: 6px; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 1px 8px; font: 500 11px/1.6 inherit; cursor: pointer; vertical-align: middle; }
+.ver:hover { color: var(--accent); border-color: var(--accent); }
+.ver.new { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
+.update-dialog { width: min(560px, 92vw); border: 0; border-radius: 14px; padding: 20px 22px; box-shadow: 0 20px 60px rgba(15, 23, 42, .3); }
+.update-dialog::backdrop { background: rgba(15, 23, 42, .35); }
+.update-dialog h3 { margin: 0 0 4px; }
+.update-notes { max-height: 260px; overflow: auto; white-space: pre-wrap; background: #f6f8fc; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.55; margin: 8px 0; }
+.update-notes:empty { display: none; }
+.update-notes .h { font-weight: 700; margin-top: 4px; }
+.update-notes .h:first-child { margin-top: 0; }
+.update-buttons { gap: 8px; margin-top: 12px; justify-content: flex-end; }

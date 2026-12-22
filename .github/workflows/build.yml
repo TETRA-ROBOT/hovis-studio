@@ -1,6 +1,9 @@
 # Builds the Ubuntu and Windows installers on every version tag (v0.1.0 ...) or by hand.
 # Windows builds run on a Windows runner, so NSIS and the serialport prebuilds need nothing extra.
 # A version tag also publishes the installers as a GitHub Release (the tag must match package.json).
+# Make it an annotated tag whose message says what changed (git tag -a v0.5.0 --cleanup=whitespace -F notes.md,
+# whitespace keeps "## headings" that the default cleanup would drop as comments):
+# that text heads the release and shows in the app's update dialog.
 name: build
 on:
   push:
@@ -51,6 +54,17 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match package.json $version" >&2
             exit 1
           fi
+      - name: Release notes from the tag message (the app's update dialog shows them)
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = tag ]; then
+            git for-each-ref "refs/tags/$GITHUB_REF_NAME" --format='%(contents)' | sed '/-----BEGIN PGP SIGNATURE-----/,$d' > notes.md
+            echo >> notes.md
+          else
+            : > notes.md
+          fi
+          cat .github/release-downloads.md >> notes.md
+          cat notes.md
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -60,20 +74,7 @@ jobs:
           name: HOVIS Studio ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          body: |
-            ## 내려받기 / Downloads
-            | 컴퓨터 / OS | 파일 / File |
-            |---|---|
-            | Windows (설치 / installer) | `HOVIS.Studio-Setup-*.exe` |
-            | Windows (설치 없이 / portable) | `HOVIS.Studio-Portable-*.exe` |
-            | Ubuntu (설치 / installer) | `hovis-studio_*_amd64.deb` |
-            | Ubuntu (설치 없이 / portable) | `HOVIS.Studio-*-x86_64.AppImage` (`--no-sandbox`) |
-
-            Windows 설치 파일은 코드 서명이 없어서 SmartScreen 이 뜨면 **추가 정보 → 실행** 을 누르세요.
-            The Windows files are unsigned: on the SmartScreen prompt choose **More info → Run anyway**.
-
-            HOVIS 로봇의 3D 모델은 DR-SIM 설치 폴더에서 읽어요. 처음 실행하면 **📁 DR-SIM 폴더** 로 DR-SIM 이 설치된 폴더를 골라 주세요.
-            HOVIS robot models are read from your DR-SIM install: pick it with **📁 DR-SIM 폴더** on first run.
+          body_path: notes.md
           files: |
             dist/*.deb
             dist/*.AppImage
