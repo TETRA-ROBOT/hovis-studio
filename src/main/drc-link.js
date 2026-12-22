@@ -71,6 +71,68 @@ class DrcLink extends EventEmitter {
   }
 
   /**
+   * Whether a DRC answers here: its STAT reply (ID 253). Read-only, nothing moves.
+   * @param {number} [timeoutMs] @returns {Promise<boolean>}
+   */
+  async probe(timeoutMs = 250) {
+    const H = require('../core/herkulex');
+    this.rx = [];
+    await this.write(drc.status());
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await new Promise((r) => {
+        this.wake = () => r(undefined);
+        setTimeout(r, Math.max(1, deadline - Date.now()));
+      });
+      this.wake = null;
+      if (H.parsePackets(Buffer.from(this.rx)).packets.some((p) => H.isReplyTo(p, drc.DRC_ID, drc.CMD.STAT))) {
+        this.rx = [];
+        return true;
+      }
+    }
+    this.rx = [];
+    return false;
+  }
+
+  /**
+   * Reads each servo's position, one at a time as DR-SIM does. A servo that does not answer gives null.
+   * @param {number[]} ids @param {number} [timeoutMs] per servo @returns {Promise<(number | null)[]>}
+   */
+  async readPositions(ids, timeoutMs = 80) {
+    const out = await this.readEach(ids, timeoutMs);
+    // A HOVIS Lite servo answers in about 16 ms, but right after the port opens some answer late:
+    // ask those once more with a longer wait.
+    const again = ids.filter((_, k) => out[k] === null);
+    if (again.length) {
+      const late = await this.readEach(again, timeoutMs * 3);
+      again.forEach((id, j) => { out[ids.indexOf(id)] = late[j]; });
+    }
+    return out;
+  }
+
+  /** @param {number[]} ids @param {number} timeoutMs @returns {Promise<(number | null)[]>} */
+  async readEach(ids, timeoutMs) {
+    const out = [];
+    for (const id of ids) {
+      this.rx = [];
+      await this.write(drc.readServoPosition(id));
+      const deadline = Date.now() + timeoutMs;
+      let position = null;
+      while (position === null && Date.now() < deadline) {
+        await new Promise((r) => {
+          this.wake = () => r(undefined);
+          setTimeout(r, Math.max(1, deadline - Date.now()));
+        });
+        this.wake = null;
+        position = drc.servoPositionFrom(Buffer.from(this.rx), id);
+      }
+      out.push(position);
+    }
+    this.rx = [];
+    return out;
+  }
+
+  /**
    * Reboots the controller into its bootloader, the way DR-SIM does: reboot packet, reopen the
    * port, 'S' within the bootloader's short window. @returns {Promise<boot.Flash>}
    */
@@ -107,6 +169,8 @@ class VirtualDrc extends EventEmitter {
     this.fake = new boot.FakeDrc();
     this.path = 'virtual';
     this.sent = [];
+    /** Where the virtual servos were last told to go, by servo ID. @type {Map<number, number>} */
+    this.positions = new Map();
   }
 
   async open() {}
@@ -115,8 +179,17 @@ class VirtualDrc extends EventEmitter {
 
   /** @param {Buffer} bytes */
   async write(bytes) {
-    if (this.fake.active) await this.fake.write(bytes);
-    else this.sent.push(bytes);
+    if (this.fake.active) return this.fake.write(bytes);
+    this.sent.push(bytes);
+    for (const [id, p] of drc.jogTargets(bytes)) this.positions.set(id, p);
+  }
+
+  /** Servos never moved since connecting stay silent, like servos that are not there. @param {number[]} ids */
+  async readPositions(ids) {
+    return ids.map((id) => {
+      const p = this.positions.get(id);
+      return p === undefined ? null : drc.servoPositionFrom(drc.servoPositionReply(id, p), id);
+    });
   }
 
   /** @param {number} n */

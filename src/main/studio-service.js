@@ -16,8 +16,8 @@ const boot = require('../core/bootloader');
 const METHODS = [
   'getSettings', 'addDrsimFolder', 'removeDrsimFolder', 'listRobots', 'loadRobot',
   'openMotion', 'saveMotion', 'openProgram', 'saveProgram',
-  'listPorts', 'connect', 'disconnect', 'connection',
-  'livePose', 'playMotion', 'stopMotion', 'buzz', 'torque', 'playTask',
+  'listPorts', 'findRobot', 'connect', 'disconnect', 'connection',
+  'livePose', 'readPose', 'playMotion', 'stopMotion', 'buzz', 'torque', 'playTask',
   'robotMotions', 'download',
 ];
 
@@ -75,7 +75,7 @@ class StudioService {
 
   /** @param {string} id */
   loadRobot(id) {
-    if (!this.listRobots().some((r) => r.id === id)) throw new Error('unknown robot');
+    if (!this.listRobots().some((r) => r.id === id && !r.missing)) throw new Error('unknown robot');
     return library.loadRobot(id);
   }
 
@@ -130,6 +130,34 @@ class StudioService {
     return DrcLink.list();
   }
 
+  /**
+   * Finds the port a DRC-005T answers on (its STAT reply; nothing moves) and connects to it.
+   * 115200 is the controller's speed out of the box; the others only if someone changed it.
+   * @returns {Promise<{ path: string, baud: number } | null>}
+   */
+  async findRobot() {
+    await this.disconnect();
+    const ports = await DrcLink.list();
+    for (const baud of [115200, 57600, 200000, 250000, 400000, 500000, 666666]) {
+      for (const p of ports) {
+        const link = new DrcLink(p.path, baud);
+        let found = false;
+        try {
+          await link.open();
+          found = (await link.probe()) || (await link.probe());
+        } catch {
+          // in use by another program, or gone
+        }
+        await link.close().catch(() => undefined);
+        if (found) {
+          await this.connect(p.path, baud);
+          return { path: p.path, baud };
+        }
+      }
+    }
+    return null;
+  }
+
   /** @param {string} portPath 'virtual' for the virtual robot @param {number} baud */
   async connect(portPath, baud = 115200) {
     await this.disconnect();
@@ -166,6 +194,20 @@ class StudioService {
   /** @param {{ id: number, position: number }[]} targets @param {number} ms */
   async livePose(targets, ms) {
     await this.requireLink().write(drc.moveServos(targets, ms));
+  }
+
+  /**
+   * The servos' present positions, for teaching by hand (torque off, move the robot, read it).
+   * @param {number[]} ids servo IDs @returns {Promise<(number | null)[]>} null for a servo that did not answer
+   */
+  async readPose(ids) {
+    const link = this.requireLink();
+    this.busy = true;
+    try {
+      return await link.readPositions(ids.map((id) => id | 0));
+    } finally {
+      this.busy = false;
+    }
   }
 
   /** @param {number} no @param {boolean} ready */

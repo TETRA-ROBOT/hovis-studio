@@ -31,7 +31,7 @@ async function run(win, dir) {
     await new Promise((r) => win.webContents.once('did-finish-load', r));
     win.setContentSize(1440, 900);
     await wait(2500);
-    const robots = await js('window.__studio.state.robots.map((r) => r.id)');
+    const robots = await js('window.__studio.state.robots.filter((r) => !r.missing).map((r) => r.id)');
     console.log('robots', robots.length);
     const kitShots = async (id) => {
       const name = id.slice(4);
@@ -99,6 +99,36 @@ async function run(win, dir) {
     await js('window.__studio.viewer.highlight(1)');
     await wait(500);
     await shot('3-joint-edit');
+    // Pose read: the virtual robot holds the edited pose; reset the 3D robot, then read the pose back.
+    await js("window.studio.call('connect', 'virtual', 115200)");
+    await wait(300); // the page learns of the connection by event
+    await js('(() => { const s = window.__studio; s.state.live = true; s.setPose(s.state.pose); })()');
+    await wait(400);
+    const sent = await js('window.__studio.state.pose.slice(0, window.__studio.state.robot.motorCount)');
+    await js("(() => { const s = window.__studio; s.state.live = false; document.getElementById('pose-home').click(); })()");
+    await wait(300);
+    await js("document.getElementById('pose-read').click()");
+    await wait(800);
+    const read = await js('window.__studio.state.pose.slice(0, window.__studio.state.robot.motorCount)');
+    console.log('pose read', JSON.stringify(read) === JSON.stringify(sent.map((p) => Math.max(0, Math.min(1023, p)))) ? 'matches' : `differs ${sent} / ${read}`);
+    await shot('3b-pose-read');
+    await js("window.studio.call('disconnect')");
+    if (process.env.STUDIO_REAL_ROBOT) {
+      // A real DRC on a serial port: find it, then read its pose (read-only, nothing moves).
+      await js("document.getElementById('teach').open = true; document.getElementById('teach-find').click()");
+      for (let i = 0; i < 60 && !(await js('!!window.__studio.state.connection')); i += 1) await wait(500);
+      await wait(300);
+      await shot('3c-teach-found');
+      const frames = await js('window.__studio.state.motions[window.__studio.state.active].motion.frames.length');
+      await js("document.getElementById('teach-read').click()");
+      await wait(1500);
+      const after = await js('window.__studio.state.motions[window.__studio.state.active].motion.frames.length');
+      console.log('real robot', JSON.stringify(await js('window.__studio.state.connection')), 'frames', frames, '->', after);
+      await shot('3d-teach-read');
+      await js("document.getElementById('teach').open = false; window.studio.call('disconnect')");
+      await wait(300);
+      return;
+    }
     if (await pick(/hovis_Fighter/)) await shot('4-fighter');
     if (await pick(/^kit:1dof-servo$/)) {
       await js("window.__studio.setTab('build')");

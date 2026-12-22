@@ -31,6 +31,7 @@ input[type=number] { width: 72px; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .btn.small { padding: 4px 10px; font-size: 13px; }
+.btn.icon { padding: 7px 9px; }
 .check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 13px; }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: 1fr auto; min-height: 0; }

@@ -69,7 +69,48 @@ function torqueAll(on) {
   return H.buildPacket(H.BROADCAST_ID, H.CMD.RAM_WRITE, [H.RAM.TORQUE, 1, on ? H.TORQUE.ON : H.TORQUE.FREE]);
 }
 
+/**
+ * Asks one servo behind the controller for its position, the way DR-SIM's "robot pose capture" does:
+ * a HerkuleX RAM_READ of the calibrated position (register 58, 2 bytes), passed through by the DRC.
+ * @param {number} id servo ID
+ */
+function readServoPosition(id) {
+  return H.ramRead(id, H.RAM.CAL_POSITION, 2);
+}
+
+/**
+ * The position in a servo's reply to readServoPosition, or null if the bytes hold no such reply.
+ * DR-SIM keeps the low 13 bits.
+ * @param {Buffer} bytes @param {number} id @returns {number | null}
+ */
+function servoPositionFrom(bytes, id) {
+  for (const p of H.parsePackets(bytes).packets) {
+    if (!H.isReplyTo(p, id, H.CMD.RAM_READ) || p.data[0] !== H.RAM.CAL_POSITION) continue;
+    const v = H.registerBytes(p);
+    if (v.length >= 2) return (v[0] | (v[1] << 8)) & 0x1fff;
+  }
+  return null;
+}
+
+/**
+ * Positions in S_JOG packets (moveServos), by servo ID; for the virtual robot.
+ * @param {Buffer} bytes @returns {Map<number, number>}
+ */
+function jogTargets(bytes) {
+  const out = new Map();
+  for (const p of H.parsePackets(bytes).packets) {
+    if (p.cmd !== H.CMD.S_JOG) continue;
+    for (let o = 1; o + 4 <= p.data.length; o += 4) out.set(p.data[o + 3], p.data[o] | (p.data[o + 1] << 8));
+  }
+  return out;
+}
+
+/** A servo's reply to readServoPosition, for the virtual robot. @param {number} id @param {number} position */
+function servoPositionReply(id, position) {
+  return H.buildPacket(id, H.CMD.RAM_READ | H.ACK_FLAG, [H.RAM.CAL_POSITION, 2, position & 0xff, position >> 8, 0, 0]);
+}
+
 module.exports = {
   DRC_ID, CMD, RAM, TASK, playMotion, stopMotion, playTask, playBuzz, reboot, status, ramRead,
-  moveServos, torqueAll,
+  moveServos, torqueAll, readServoPosition, servoPositionFrom, jogTargets, servoPositionReply,
 };

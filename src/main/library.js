@@ -26,7 +26,16 @@ const KNOWN = {
   'humanoid_genie.dhf': { name: 'HOVIS Genie', family: 'hovis', order: 7, hidden: true },
   'hovis_Fighter.dhf': { name: 'HOVIS Fighter 17축', family: 'hovis', order: 8 },
   'model_5dof.dhf': { name: '5축 로봇팔', family: 'hovis', order: 20 },
+  // DR-SIM's empty 32-axis template, not a robot.
+  'default_robot.dhf': { name: 'default_robot', family: 'hovis', order: 99, hidden: true },
 };
+
+/**
+ * Fighter ships only with DR-SIM 1.5.x (English and Japanese installers). The Korean download named
+ * "ver 1.5" holds the 1.4 installer, which has HOVIS Lite but no Fighter.
+ */
+const FIGHTER = 'hovis_Fighter.dhf';
+const FIGHTER_HINT = 'HOVIS Fighter 모델은 DR-SIM 1.5 영문판(1.5.0~1.5.3)에만 들어 있어요. 한국어 "ver 1.5" 설치 파일은 실제로 1.4 라서 Fighter 가 없어요. 영문판을 설치한 다음 📁 DR-SIM 폴더 버튼으로 그 폴더를 골라 주세요.';
 
 /** Places DR-SIM and DR-SIM for Genie install to on Windows. */
 function candidateFolders() {
@@ -86,6 +95,14 @@ function listRobots(folders) {
         source: path.basename(folder), order: known?.order ?? 30,
       });
     }
+  }
+  // A DR-SIM without Fighter: say where Fighter comes from instead of leaving it out silently.
+  const anyHovis = robots.some((r) => r.family === 'hovis');
+  if (anyHovis && !seen.has(KNOWN[FIGHTER].name)) {
+    robots.push({
+      id: `missing:${FIGHTER}`, name: `${KNOWN[FIGHTER].name} (DR-SIM 1.5 영문판 필요)`, family: 'hovis',
+      source: '', order: KNOWN[FIGHTER].order, missing: true, hint: FIGHTER_HINT,
+    });
   }
   return robots.sort((a, b) => a.order - b.order);
 }

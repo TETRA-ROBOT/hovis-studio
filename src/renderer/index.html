@@ -31,6 +31,7 @@
         <option>57600</option><option selected>115200</option><option>200000</option><option>250000</option>
         <option>400000</option><option>500000</option><option>666666</option>
       </select>
+      <button id="find-btn" class="btn ghost icon" aria-label="로봇 찾기" title="로봇 찾기: 컴퓨터에 꽂힌 포트를 하나씩 확인해서 로봇(DRC-005T)이 대답하는 곳에 연결해요. 로봇은 움직이지 않아요.">🔍</button>
       <button id="connect-btn" class="btn">연결</button>
       <span id="conn-state" class="pill off">연결 안 됨</span>
     </div>
@@ -64,11 +65,27 @@
             <button id="motion-save-as" class="btn small ghost">다른 이름</button>
           </div>
         </div>
+        <details class="box" id="teach">
+          <summary class="box-head">🤖 진짜 로봇으로 자세 만들기</summary>
+          <ol class="basics teach">
+            <li><b>연결</b> — USB 케이블을 꽂고 로봇 전원을 켠 다음
+              <button id="teach-find" class="btn small ghost">🔍 로봇 찾기</button> <span id="teach-conn" class="muted"></span></li>
+            <li><b>힘빼기</b> — 로봇을 손으로 받친 채 <button id="teach-free" class="btn small ghost">😴 힘빼기</button>
+              <span class="muted">(서 있는 로봇은 넘어져요)</span></li>
+            <li><b>자세 잡기</b> — 손으로 팔다리를 원하는 자세로 움직여요.</li>
+            <li><b>읽기</b> — <button id="teach-read" class="btn small">📥 현재 자세 읽기</button>
+              <label class="check"><input type="checkbox" id="teach-auto" checked> 읽으면 바로 프레임 추가</label></li>
+            <li><b>되풀이</b> — 3~4를 되풀이해 프레임을 늘리고, 아래 ▶ 재생으로 3D 로봇에서 확인해요.</li>
+            <li><b>끝내기</b> — <button id="teach-hold" class="btn small ghost">💪 힘주기</button> 로 지금 자세를 잡고,
+              모션을 저장하거나 "로봇에 넣기" 탭에서 로봇에 넣어요.</li>
+          </ol>
+        </details>
         <div class="box joints-box">
           <div class="box-head">관절
             <span class="spacer"></span>
             <button id="pose-home" class="btn small ghost" title="로봇 파일의 처음 자세 (DR-SIM과 같은 차렷 자세)">기본 자세</button>
             <button id="pose-mirror" class="btn small ghost" title="오른쪽 관절을 왼쪽에 거울처럼 복사">좌우 대칭 ▶</button>
+            <button id="pose-read" class="btn small ghost" title="연결한 로봇의 지금 관절 위치를 읽어 와요. 힘빼기를 한 다음 손으로 자세를 잡고 누르면 그 자세가 3D 로봇에 들어와요.">📥 현재 자세</button>
           </div>
           <div id="joint-list" class="joint-list"></div>
         </div>

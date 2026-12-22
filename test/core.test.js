@@ -165,3 +165,42 @@ test('every built-in kit is valid and turns into a robot', () => {
     assert.ok(mats.every((m) => m.every(Number.isFinite)), `${f}: kinematics`);
   }
 });
+
+test('pose read: the RAM_READ DR-SIM sends, and the servo reply it reads', () => {
+  // DR-SIM's robot pose capture: RAM_READ of register 58 (calibrated position), 2 bytes, per servo.
+  assert.deepEqual([...drc.readServoPosition(7)], [0xff, 0xff, 0x09, 0x07, 0x04, 0x32, 0xcc, 58, 2]);
+  const reply = drc.servoPositionReply(7, 612);
+  assert.equal(drc.servoPositionFrom(reply, 7), 612);
+  assert.equal(drc.servoPositionFrom(reply, 8), null, 'a reply from another servo does not count');
+  // Noise around the reply and the high bits DR-SIM masks off (& 0x1FFF).
+  const H = require('../src/core/herkulex');
+  const high = H.buildPacket(3, 0x44, [58, 2, 0x00, 0xe2, 0, 0]);
+  assert.equal(drc.servoPositionFrom(Buffer.concat([Buffer.from([0x12, 0xff]), high]), 3), 0x0200);
+  assert.equal(drc.servoPositionFrom(Buffer.alloc(0), 3), null);
+});
+
+test('pose read: the virtual robot answers with where it was last sent', async () => {
+  const { VirtualDrc } = require('../src/main/drc-link');
+  const v = new VirtualDrc();
+  await v.write(drc.moveServos([{ id: 0, position: 300 }, { id: 19, position: 700 }], 200));
+  assert.deepEqual(await v.readPositions([0, 19, 5]), [300, 700, null]);
+});
+
+test('robot list: a DR-SIM without Fighter lists it as missing, and hides the template robot', () => {
+  const os = require('node:os');
+  const lib = require('../src/main/library');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drsim-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'Robot'));
+    for (const f of ['humanoid_20.dhf', 'default_robot.dhf']) fs.writeFileSync(path.join(dir, 'Robot', f), '');
+    fs.writeFileSync(path.join(dir, '00.dat'), '');
+    let hovis = lib.listRobots([dir]).filter((r) => r.family === 'hovis');
+    assert.deepEqual(hovis.map((r) => [r.name.split(' (')[0], !!r.missing]), [['HOVIS Lite 20축', false], ['HOVIS Fighter 17축', true]]);
+    fs.writeFileSync(path.join(dir, 'Robot', 'hovis_Fighter.dhf'), '');
+    hovis = lib.listRobots([dir]).filter((r) => r.family === 'hovis');
+    assert.deepEqual(hovis.map((r) => [r.name, !!r.missing]), [['HOVIS Lite 20축', false], ['HOVIS Fighter 17축', false]]);
+    assert.equal(lib.listRobots([]).filter((r) => r.family === 'hovis').length, 0, 'no DR-SIM, no placeholder');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

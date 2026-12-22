@@ -49,6 +49,12 @@ function motorIds() {
   return state.robot ? state.robot.motors.map((m, i) => i).filter((i) => i < state.robot.motorCount) : [];
 }
 
+/** Servo ID of an axis: the robot file says (HOVIS Lite 19축 머리 없음 puts axis 18 on servo 19). */
+function servoId(axis) {
+  const id = state.robot?.motors[axis]?.id;
+  return Number.isInteger(id) && id >= 0 ? id : axis;
+}
+
 export function homePose() {
   if (!state.robot) return [];
   // DR-SIM's starting pose: every joint at the robot file's initAngle (HOVIS Lite: arms down).
@@ -72,17 +78,21 @@ async function loadRobots(selectId) {
       const o = document.createElement('option');
       o.value = r.id;
       o.textContent = r.dof ? `${r.name}` : r.name;
+      if (r.missing) {
+        o.disabled = true;
+        o.title = r.hint || '';
+      }
       g.append(o);
     }
     sel.append(g);
   }
   // HOVIS Lite and Fighter need DR-SIM's 3D files; without them the virtual kits still work.
-  const hovisCount = state.robots.filter((r) => r.family === 'hovis').length;
+  const hovisCount = state.robots.filter((r) => r.family === 'hovis' && !r.missing).length;
   $('drsim-folder').classList.toggle('attention', hovisCount === 0);
   $('drsim-folder').title = hovisCount ? 'HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요'
     : 'HOVIS Lite·Fighter 3D 모델은 휴림에이텍 로봇사업부의 무료 프로그램 DR-SIM 안에 있어요. 설치한 폴더를 골라 주세요.';
-  const want = selectId || localStorage.getItem('robot') || state.robots.find((r) => r.family === 'hovis')?.id || state.robots[0]?.id;
-  if (want && state.robots.some((r) => r.id === want)) {
+  const want = selectId || localStorage.getItem('robot') || state.robots.find((r) => r.family === 'hovis' && !r.missing)?.id || state.robots[0]?.id;
+  if (want && state.robots.some((r) => r.id === want && !r.missing)) {
     sel.value = want;
     await selectRobot(want);
   }
@@ -136,14 +146,14 @@ function emit(event, payload) {
 }
 
 let liveTimer = null;
-/** @param {number[]} raw @param {{ ms?: number, fromPlayback?: boolean }} [opts] */
+/** @param {number[]} raw @param {{ ms?: number, fromPlayback?: boolean, fromRobot?: boolean }} [opts] */
 export function setPose(raw, opts = {}) {
   state.pose = raw.slice();
   viewer.setPose(state.pose);
   updateJointInputs();
-  if (state.live && state.connection && state.robot?.canDownload) {
+  if (state.live && state.connection && state.robot?.canDownload && !opts.fromRobot) {
     const send = () => {
-      const targets = motorIds().map((id) => ({ id, position: Math.max(0, Math.min(1023, state.pose[id])) }));
+      const targets = motorIds().map((i) => ({ id: servoId(i), position: Math.max(0, Math.min(1023, state.pose[i])) }));
       api.call('livePose', targets, opts.ms ?? 200).catch((e) => toast(errorText(e), true));
     };
     if (opts.fromPlayback) send();
@@ -447,7 +457,7 @@ export function playMotion(motion, opts = {}) {
       if (idx !== sent && idx >= 0 && state.live && state.connection && state.robot?.canDownload) {
         sent = idx;
         const f = motion.frames[idx];
-        api.call('livePose', f.positions.map((position, id) => ({ id, position: Math.min(1023, position) })), f.time).catch(() => undefined);
+        api.call('livePose', f.positions.map((position, i) => ({ id: servoId(i), position: Math.min(1023, position) })), f.time).catch(() => undefined);
       }
       if (motion === activeMotion()) {
         $('scrub').value = String(Math.round((t / Math.max(1, total)) * 1000));
@@ -477,6 +487,58 @@ export function stopPlayback() {
 }
 
 /* ---------- connection ---------- */
+
+/** Reads where the real robot's joints are (torque off, pose it by hand, then read), like DR-SIM's pose capture. */
+async function readRobotPose() {
+  if (!state.robot) return false;
+  if (!state.connection) {
+    toast(errorText({ code: 'not_connected' }), true);
+    return false;
+  }
+  const axes = motorIds();
+  try {
+    const got = await api.call('readPose', axes.map(servoId));
+    const pose = state.pose.slice();
+    const missing = [];
+    axes.forEach((axis, k) => {
+      if (got[k] === null || got[k] === undefined) missing.push(state.robot.motors[axis].nickName || `${servoId(axis)}번`);
+      else pose[axis] = got[k];
+    });
+    if (missing.length === axes.length) {
+      toast('로봇 서보가 대답하지 않았어요. 로봇 전원이 켜져 있는지, 통신 속도가 맞는지 확인해 주세요.', true);
+      return false;
+    }
+    setPose(pose, { fromRobot: true });
+    if (missing.length) toast(`관절 ${axes.length - missing.length}개를 읽었어요. 대답 없는 관절: ${missing.join(', ')}`, true);
+    else toast(`로봇 자세를 읽었어요 (관절 ${axes.length}개). "지금 자세 추가"로 모션에 넣을 수 있어요.`);
+    return true;
+  } catch (e) {
+    toast(errorText(e), true);
+    return false;
+  }
+}
+
+/** Finds the port the robot answers on and connects there. */
+async function findRobot() {
+  const buttons = [$('find-btn'), $('teach-find')];
+  for (const b of buttons) b.disabled = true;
+  toast('로봇을 찾는 중이에요… 포트마다 잠깐씩 확인해요.');
+  try {
+    const r = await api.call('findRobot');
+    await refreshPorts();
+    if (r) {
+      $('port-select').value = r.path;
+      $('baud-select').value = String(r.baud);
+      toast(`${r.path} (${r.baud}) 에서 로봇을 찾아 연결했어요.`);
+    } else {
+      toast('로봇을 찾지 못했어요. USB 케이블, 로봇 전원 스위치, 그리고 DR-SIM 같은 다른 프로그램이 포트를 쓰고 있지 않은지 확인해 주세요.', true);
+    }
+  } catch (e) {
+    toast(errorText(e), true);
+  } finally {
+    for (const b of buttons) b.disabled = false;
+  }
+}
 
 async function refreshPorts() {
   const sel = $('port-select');
@@ -534,6 +596,19 @@ $('live-toggle').addEventListener('change', (e) => {
 });
 $('pose-home').addEventListener('click', () => setPose(homePose(), { ms: 800 }));
 $('pose-mirror').addEventListener('click', mirrorPose);
+$('pose-read').addEventListener('click', readRobotPose);
+$('find-btn').addEventListener('click', findRobot);
+$('teach-find').addEventListener('click', findRobot);
+$('teach-free').addEventListener('click', () => api.call('torque', false)
+  .then(() => toast('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.')).catch((e) => toast(errorText(e), true)));
+$('teach-hold').addEventListener('click', () => api.call('torque', true)
+  .then(() => toast('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.')).catch((e) => toast(errorText(e), true)));
+$('teach-read').addEventListener('click', async () => {
+  if ((await readRobotPose()) && $('teach-auto').checked) addFrame();
+});
+on('connection', (c) => {
+  $('teach-conn').textContent = c ? `✅ ${c.virtual ? '가상 로봇' : c.path} 연결됨` : '';
+});
 $('motion-new').addEventListener('click', newMotion);
 $('motion-open').addEventListener('click', () => openMotions().catch((e) => toast(errorText(e), true)));
 $('motion-save').addEventListener('click', () => saveMotion(false).catch((e) => toast(errorText(e), true)));
