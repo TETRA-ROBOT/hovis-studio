@@ -34,6 +34,8 @@ function showMotions(list) {
   if (!list.length) ol.innerHTML = '<li class="muted">저장된 모션이 없어요.</li>';
 }
 
+let downloading = false;
+
 async function download() {
   const picked = [...$('download-list').querySelectorAll('input:checked')].map((c) => state.motions[Number(c.dataset.index)]);
   if (!picked.length) return toast('넣을 모션을 골라 주세요.');
@@ -43,8 +45,10 @@ async function download() {
   if (!ok) return;
   $('download-progress').classList.remove('hidden');
   $('download-btn').disabled = true;
+  downloading = true;
   try {
     const list = await api.call('download', picked.map((it) => ({ name: it.name, motion: it.motion })));
+    downloading = false; // a progress message may still be on its way; it must not cover the result
     showMotions(list);
     toast(`모션 ${picked.length}개를 로봇에 넣었어요.`);
     $('download-state').textContent = '다 넣었어요. 아래 "모션 실행" 으로 확인해 보세요.';
@@ -52,6 +56,7 @@ async function download() {
     toast(errorText(e), true);
     $('download-state').textContent = '';
   } finally {
+    downloading = false;
     $('download-progress').classList.add('hidden');
     $('download-btn').disabled = false;
   }
@@ -62,6 +67,7 @@ export function setupRobotTab() {
   on('robot', renderList);
   on('tab', (name) => { if (name === 'robot') renderList(); });
   api.on('download', (p) => {
+    if (!downloading) return;
     const steps = { enter: '로봇을 다운로드 모드로 바꾸는 중…', motion: `모션 쓰는 중… (${p.done + 1}/${p.total})`, table: '모션 목록 쓰는 중…', done: '확인 중…', quit: '로봇을 다시 시작하는 중…' };
     $('download-state').textContent = steps[p.step] || '';
     $('download-progress').firstElementChild.style.width = `${Math.round(((p.step === 'motion' ? p.done : p.total) / Math.max(1, p.total)) * 100)}%`;

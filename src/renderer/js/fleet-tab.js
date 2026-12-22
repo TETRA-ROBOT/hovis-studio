@@ -212,6 +212,9 @@ function renderWalkCal(st) {
   showWalkResult();
 }
 
+/** One decimal, without "-0.0" for a tiny negative. @param {number} v */
+const fixed1 = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
+
 function fillWalkInputs(w) {
   if (!w) return;
   $('walk-cal-motion').value = String(w.motion);
@@ -237,9 +240,9 @@ function finishWalkCal(st) {
     const dy = st.y - cal.start.y;
     const c = Math.cos(cal.start.yaw);
     const s2 = Math.sin(cal.start.yaw);
-    $('walk-cal-dx').value = ((dx * c + dy * s2) * 100).toFixed(1);
-    $('walk-cal-dy').value = ((-dx * s2 + dy * c) * 100).toFixed(1);
-    $('walk-cal-turn').value = ((cal.turn * 180) / Math.PI).toFixed(1);
+    $('walk-cal-dx').value = fixed1((dx * c + dy * s2) * 100);
+    $('walk-cal-dy').value = fixed1((-dx * s2 + dy * c) * 100);
+    $('walk-cal-turn').value = fixed1((cal.turn * 180) / Math.PI);
     toast('라이다로 잰 값을 채웠어요. 줄자로 잰 값이 있으면 고쳐 주세요.');
   } else {
     toast('다 걸었어요. 움직인 거리와 각도를 줄자·각도기로 재서 적어 주세요. (지도를 켜고 하면 라이다가 재 줘요)');
