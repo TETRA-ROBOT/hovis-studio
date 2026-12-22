@@ -21,7 +21,9 @@ async function run(win, dir) {
     win.webContents.invalidate(); // a hidden or idle window may otherwise hand back its last frame
     const painted = await js('new Promise((r) => { const t = setTimeout(() => r(false), 1000); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(true); })); })');
     if (!painted) console.log(`(no frame painted before ${name})`);
-    const image = await win.webContents.capturePage();
+    let image = await win.webContents.capturePage();
+    const width = Number(process.env.STUDIO_SHOT_WIDTH) || 0; // README pictures: 1440 wide whatever the screen scale
+    if (width && image.getSize().width > width) image = image.resize({ width, quality: 'best' });
     fs.writeFileSync(path.join(dir, `${name}.png`), image.toPNG());
     console.log(`saved ${name}.png`);
   };
@@ -125,7 +127,7 @@ async function run(win, dir) {
       // 걸음 보정: walk 5 steps forward, the measured distance fills in from the map pose
       await js(`(() => { document.getElementById('walk-cal-walk').value = 'forward'; document.getElementById('walk-cal-walk').dispatchEvent(new Event('change'));
         document.getElementById('walk-cal-count').value = '5'; document.getElementById('walk-cal-run').click();
-        document.getElementById('walk-cal-run').scrollIntoView(); })()`);
+        document.getElementById('walk-cal-run').closest('.box').scrollIntoView(); })()`);
       await wait(1500);
       await shot('fleet-8-walk-cal-running');
       for (let k = 0; k < 40 && (await js(`!!window.__fleet.status.get(window.__fleet.selected)?.calibrating`)); k += 1) await wait(500);
@@ -149,6 +151,65 @@ async function run(win, dir) {
       for (let k = 0; k < 60 && (await js("/중…/.test(document.getElementById('calib-state').textContent)")); k += 1) await wait(500);
       await shot('calib-1b-fleet-applied');
       await calibUsb();
+      return;
+    }
+    if (process.env.STUDIO_README) {
+      // the pictures in README.md, with the built-in 20-axis humanoid (no DR-SIM needed)
+      await js('window.confirm = () => true; 0');
+      await pick(/^kit:humanoid-20$/);
+      await js("window.__studio.setTab('build')");
+      await wait(500);
+      await js("document.querySelectorAll('#build-steps li')[4]?.click()");
+      await wait(600);
+      await shot('studio-build');
+      await js("document.getElementById('build-demo-take').click(); window.__studio.setTab('motion')");
+      await wait(800);
+      await js('window.__studio.selectFrame(2)');
+      await wait(2600); // let the toast go
+      await shot('studio-motion');
+      await js("window.__studio.setTab('blocks')");
+      await wait(600);
+      await js(`(() => { const ws = Blockly.getMainWorkspace(); ws.clear();
+        const num = (n) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
+        Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'controls_repeat_ext', x: 60, y: 50,
+          inputs: { TIMES: num(3), DO: { block: { type: 'hovis_motion', next: { block: { type: 'hovis_joint', inputs: { DEG: num(45) },
+            next: { block: { type: 'hovis_wait', inputs: { MS: num(500) } } } } } } } },
+          next: { block: { type: 'hovis_home' } } }] } }, ws);
+        const m = ws.getBlocksByType('hovis_motion')[0]; const opts = m.getField('M').getOptions();
+        m.setFieldValue(opts[opts.length - 1][1], 'M'); })()`);
+      await wait(600);
+      await shot('studio-blocks');
+      await js("window.studio.call('connect', 'virtual', 115200)");
+      await wait(800);
+      await js("window.__studio.setTab('robot')");
+      await wait(500);
+      await js("document.getElementById('download-btn').click()");
+      for (let k = 0; k < 120 && !(await js("/넣었어요/.test(document.getElementById('download-state').textContent)")); k += 1) await wait(500);
+      for (let k = 0; k < 40 && (await js("/중…/.test(document.getElementById('download-state').textContent)")); k += 1) await wait(500);
+      await wait(2800);
+      await shot('studio-download');
+      await js("window.__studio.setTab('calib')");
+      await wait(600);
+      await calibUsb();
+      return;
+    }
+    if (process.env.STUDIO_UPDATE_URL) {
+      // the update dialog against scripts/fake-release.js: the start-up check opens it by itself
+      await wait(3500);
+      await shot('update-1-dialog');
+      // download (not install) through the same code, with progress in the dialog
+      const { Updater } = require('./updater');
+      const u = new Updater((event, payload) => win.webContents.send(event, payload));
+      const r = await u.check();
+      const done = u.download();
+      await wait(800);
+      await shot('update-2-downloading');
+      const file = await done;
+      const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+      console.log('update', r.latest, r.kind, path.basename(file), u.release.asset.digest === `sha256:${sha}` ? 'sha256 ok' : 'sha256 MISMATCH');
+      await wait(300);
+      await shot('update-3-downloaded');
+      fs.rmSync(file, { force: true });
       return;
     }
     if (process.env.STUDIO_CALIB) {
