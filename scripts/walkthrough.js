@@ -483,6 +483,7 @@ module.exports = async (app) => {
 
 /** Every part in an app of its own, a few at a time. */
 async function runAll(folder, size = '1440x900') {
+  require('electron'); // after a fresh install this unpacks Electron: once here, not in every app at the same time
   const waiting = Object.keys(PARTS);
   const run = (name) => new Promise((resolve) => {
     let out = '';
