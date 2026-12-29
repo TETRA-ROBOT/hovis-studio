@@ -8,7 +8,13 @@
   "author": "johny",
   "scripts": {
     "start": "node scripts/start.js",
+    "start:virtual": "node scripts/start.js --virtual",
+    "preview": "node scripts/preview.js",
     "test": "node --test \"test/**/*.test.js\"",
+    "robots:sync": "node scripts/sync-robots.js",
+    "fake-robot": "node scripts/fake-robot.js",
+    "fake-hovis": "node scripts/fake-hovis.js",
+    "screenshot": "node scripts/shots.js",
     "dist:linux": "electron-builder --linux",
     "dist:win": "electron-builder --win"
   },

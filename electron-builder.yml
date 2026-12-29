@@ -1,12 +1,15 @@
 # npm run dist:win    -> dist/*Setup*.exe, portable .exe (build on Windows)
 # npm run dist:linux  -> dist/*.deb, dist/*.AppImage   (build on Linux)
 # DR-SIM robot files and 3D meshes are NOT bundled: the app reads them from the user's DR-SIM folder.
+# What is bundled as data: src/robots (our own robot definitions and shapes, copied from hovis_buddy by
+# npm run robots:sync), src/motions (sample dances) and src/sim (virtual robots for practice).
 appId: io.github.tetrarobot.hovisstudio
 productName: HOVIS Studio
 copyright: Copyright © 2026 johny
 directories:
   output: dist
   buildResources: build
+# scripts/ (browser preview, launchers, screenshots) and test/ are for developers and stay out.
 files:
   - src/**/*
   - package.json
