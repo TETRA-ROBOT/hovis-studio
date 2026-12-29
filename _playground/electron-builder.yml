@@ -1,0 +1,45 @@
+# Packaging for Ubuntu now and Windows later. Same config, different command:
+#   npm run dist:linux   -> dist/*.deb, dist/*.AppImage   (build on Linux)
+#   npm run dist:win     -> dist/*Setup*.exe, portable .exe (build on Windows, see docs/WINDOWS.md)
+appId: io.github.dkswndud1992.herkulexplayground
+productName: HerkuleX Playground
+copyright: Copyright © 2026 johny
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**/*
+  - motions/**/*
+  - package.json
+  - "!src/main/screenshot.js"
+# serialport ships N-API prebuilds (win32/linux/darwin) that load in Electron unchanged, so skip the
+# node-gyp rebuild (it would need Visual Studio on Windows for nothing).
+npmRebuild: false
+# serialport's native addon must live outside app.asar to be loadable.
+asarUnpack:
+  - node_modules/@serialport/bindings-cpp/**
+linux:
+  target: [deb, AppImage]
+  category: Education
+  syncDesktopName: true
+  icon: build/icon.png
+  synopsis: HerkuleX servo playground for kids and beginners
+  description: Turn, light up and teach dances to HerkuleX smart servos. Includes virtual servos for practice.
+  maintainer: johny <dkswndud1992@naver.com>
+deb:
+  # Serial ports belong to the dialout group; the app explains this on first "permission" error.
+  depends: [libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0]
+appImage:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+win:
+  target: [nsis, portable]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: HerkuleX Playground
+  artifactName: ${productName}-Setup-${version}.${ext}
+portable:
+  artifactName: ${productName}-Portable-${version}.${ext}

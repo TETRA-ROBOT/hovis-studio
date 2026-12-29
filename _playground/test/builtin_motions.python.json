@@ -1,0 +1,424 @@
+{
+ "wave": {
+  "format": "herkulex-buddy-motion",
+  "version": 1,
+  "name": "wave",
+  "emoji": "👋",
+  "frames": [
+   {
+    "seconds": 0.4,
+    "angles": {
+     "1": 40
+    },
+    "colors": {
+     "1": "cyan"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {
+     "1": -40
+    },
+    "colors": {
+     "1": "blue"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {
+     "1": 40
+    },
+    "colors": {
+     "1": "cyan"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {
+     "1": -40
+    },
+    "colors": {
+     "1": "blue"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {
+     "1": 0
+    },
+    "colors": {
+     "1": "cyan"
+    }
+   }
+  ]
+ },
+ "nod": {
+  "format": "herkulex-buddy-motion",
+  "version": 1,
+  "name": "nod",
+  "emoji": "🙆",
+  "frames": [
+   {
+    "seconds": 0.35,
+    "angles": {
+     "1": 25,
+     "2": 25,
+     "5": 25
+    },
+    "colors": {
+     "1": "green",
+     "2": "green",
+     "5": "green"
+    }
+   },
+   {
+    "seconds": 0.35,
+    "angles": {
+     "1": -10,
+     "2": -10,
+     "5": -10
+    },
+    "colors": {
+     "1": "green",
+     "2": "green",
+     "5": "green"
+    }
+   },
+   {
+    "seconds": 0.35,
+    "angles": {
+     "1": 25,
+     "2": 25,
+     "5": 25
+    },
+    "colors": {
+     "1": "green",
+     "2": "green",
+     "5": "green"
+    }
+   },
+   {
+    "seconds": 0.35,
+    "angles": {
+     "1": -10,
+     "2": -10,
+     "5": -10
+    },
+    "colors": {
+     "1": "green",
+     "2": "green",
+     "5": "green"
+    }
+   },
+   {
+    "seconds": 0.35,
+    "angles": {
+     "1": 0,
+     "2": 0,
+     "5": 0
+    },
+    "colors": {
+     "1": "green",
+     "2": "green",
+     "5": "green"
+    }
+   }
+  ]
+ },
+ "dance": {
+  "format": "herkulex-buddy-motion",
+  "version": 1,
+  "name": "dance",
+  "emoji": "💃",
+  "frames": [
+   {
+    "seconds": 0.5,
+    "angles": {
+     "1": 45,
+     "2": -45,
+     "5": 45
+    },
+    "colors": {
+     "1": "red",
+     "2": "yellow",
+     "5": "green"
+    },
+    "hold": 0.1
+   },
+   {
+    "seconds": 0.5,
+    "angles": {
+     "1": -45,
+     "2": 45,
+     "5": -45
+    },
+    "colors": {
+     "1": "yellow",
+     "2": "green",
+     "5": "cyan"
+    },
+    "hold": 0.1
+   },
+   {
+    "seconds": 0.5,
+    "angles": {
+     "1": 45,
+     "2": -45,
+     "5": 45
+    },
+    "colors": {
+     "1": "green",
+     "2": "cyan",
+     "5": "blue"
+    },
+    "hold": 0.1
+   },
+   {
+    "seconds": 0.5,
+    "angles": {
+     "1": -45,
+     "2": 45,
+     "5": -45
+    },
+    "colors": {
+     "1": "cyan",
+     "2": "blue",
+     "5": "pink"
+    },
+    "hold": 0.1
+   },
+   {
+    "seconds": 0.5,
+    "angles": {
+     "1": 45,
+     "2": -45,
+     "5": 45
+    },
+    "colors": {
+     "1": "blue",
+     "2": "pink",
+     "5": "red"
+    },
+    "hold": 0.1
+   },
+   {
+    "seconds": 0.5,
+    "angles": {
+     "1": -45,
+     "2": 45,
+     "5": -45
+    },
+    "colors": {
+     "1": "pink",
+     "2": "red",
+     "5": "yellow"
+    },
+    "hold": 0.1
+   },
+   {
+    "seconds": 0.6,
+    "angles": {
+     "1": 0,
+     "2": 0,
+     "5": 0
+    },
+    "colors": {
+     "1": "white",
+     "2": "white",
+     "5": "white"
+    }
+   }
+  ]
+ },
+ "wiggle": {
+  "format": "herkulex-buddy-motion",
+  "version": 1,
+  "name": "wiggle",
+  "emoji": "🐛",
+  "frames": [
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": 15,
+     "2": 15,
+     "5": 15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": -15,
+     "2": -15,
+     "5": -15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": 15,
+     "2": 15,
+     "5": 15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": -15,
+     "2": -15,
+     "5": -15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": 15,
+     "2": 15,
+     "5": 15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": -15,
+     "2": -15,
+     "5": -15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": 15,
+     "2": 15,
+     "5": 15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.2,
+    "angles": {
+     "1": -15,
+     "2": -15,
+     "5": -15
+    },
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.3,
+    "angles": {
+     "1": 0,
+     "2": 0,
+     "5": 0
+    }
+   }
+  ]
+ },
+ "rainbow": {
+  "format": "herkulex-buddy-motion",
+  "version": 1,
+  "name": "rainbow",
+  "emoji": "🌈",
+  "frames": [
+   {
+    "seconds": 0.4,
+    "angles": {},
+    "colors": {
+     "1": "red",
+     "2": "red",
+     "5": "red"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {},
+    "colors": {
+     "1": "yellow",
+     "2": "yellow",
+     "5": "yellow"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {},
+    "colors": {
+     "1": "green",
+     "2": "green",
+     "5": "green"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {},
+    "colors": {
+     "1": "cyan",
+     "2": "cyan",
+     "5": "cyan"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {},
+    "colors": {
+     "1": "blue",
+     "2": "blue",
+     "5": "blue"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {},
+    "colors": {
+     "1": "pink",
+     "2": "pink",
+     "5": "pink"
+    }
+   },
+   {
+    "seconds": 0.4,
+    "angles": {},
+    "colors": {
+     "1": "off",
+     "2": "off",
+     "5": "off"
+    }
+   }
+  ]
+ }
+}

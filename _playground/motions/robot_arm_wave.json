@@ -1,0 +1,14 @@
+{
+  "format": "herkulex-buddy-motion",
+  "version": 1,
+  "name": "robot arm wave",
+  "emoji": "🦾",
+  "frames": [
+    { "seconds": 1.0, "angles": { "1": 0, "2": -60, "3": 0 }, "colors": { "1": "blue", "2": "blue", "3": "blue" } },
+    { "seconds": 0.5, "angles": { "1": 0, "2": -60, "3": 45 }, "colors": { "3": "yellow" } },
+    { "seconds": 0.5, "angles": { "1": 0, "2": -60, "3": -45 } },
+    { "seconds": 0.5, "angles": { "1": 0, "2": -60, "3": 45 } },
+    { "seconds": 0.5, "angles": { "1": 0, "2": -60, "3": -45 } },
+    { "seconds": 1.2, "hold": 0.5, "angles": { "1": 0, "2": 0, "3": 0 }, "colors": { "1": "green", "2": "green", "3": "green" } }
+  ]
+}

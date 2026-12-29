@@ -1,0 +1,21 @@
+{
+  "about": "Packets captured from the C++ herkulex_driver (HerkulexSerial over a pty). Both herkulex_buddy (Python) and herkulex-playground (JS) must build these exact bytes.",
+  "vectors": [
+    { "name": "torque_on_1", "call": "ram_write", "args": [1, 52, [96]], "hex": "ffff0a01035ca2340160" },
+    { "name": "led_red_1", "call": "ram_write", "args": [1, 53, [4]], "hex": "ffff0a010338c6350104" },
+    { "name": "clear_error_1", "call": "ram_write", "args": [1, 48, [0, 0]], "hex": "ffff0b01033ac430020000" },
+    { "name": "reboot_5", "call": "reboot", "args": [5], "hex": "ffff0705090af4" },
+    { "name": "set_id_219_7", "call": "eep_write", "args": [219, 6, [7]], "hex": "ffff0adb01d02e060107" },
+    { "name": "read_pos_1", "call": "ram_read", "args": [1, 58, 2], "hex": "ffff09010434ca3a02" },
+    { "name": "stat_253", "call": "stat", "args": [253], "hex": "ffff07fd07fc02" },
+    { "name": "jog_1_600_1000_green", "call": "jog", "playtime_ms": 1000,
+      "targets": [{ "id": 1, "value": 600, "led": 1, "spin": false }], "hex": "ffff0c01060cf25958020401" },
+    { "name": "jog_angle_1_45_500", "call": "jog", "playtime_ms": 500,
+      "targets": [{ "id": 1, "value": 650, "led": 0, "spin": false }], "hex": "ffff0c0106ae502c8a020001" },
+    { "name": "jog_multi", "call": "jog", "playtime_ms": 800,
+      "targets": [{ "id": 1, "value": 512, "led": 2, "spin": false }, { "id": 2, "value": 20000, "led": 7, "spin": false }],
+      "hex": "ffff10fe06d42a4700020801204e1c02" },
+    { "name": "spin_3_m300_pink", "call": "jog", "playtime_ms": 0,
+      "targets": [{ "id": 3, "value": -300, "led": 6, "spin": true }], "hex": "ffff0c03067c82002c411a03" }
+  ]
+}

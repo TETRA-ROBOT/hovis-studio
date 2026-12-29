@@ -1,0 +1,27 @@
+{
+  "name": "herkulex-playground",
+  "productName": "HerkuleX Playground",
+  "version": "0.3.0",
+  "description": "어린이와 초보자를 위한 HerkuleX 서보 놀이터 - 돌리고, 불 켜고, 춤을 가르쳐요!",
+  "homepage": "https://github.com/dkswndud1992/herkulex-playground",
+  "desktopName": "herkulex-playground.desktop",
+  "main": "src/main/main.js",
+  "license": "Apache-2.0",
+  "author": "johny",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "start:sim": "node scripts/start.js --sim",
+    "test": "node --test \"test/**/*.test.js\"",
+    "screenshot": "node scripts/screenshot.js",
+    "icons": "python3 scripts/make_icons.py",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win"
+  },
+  "dependencies": {
+    "serialport": "^13.0.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  }
+}
