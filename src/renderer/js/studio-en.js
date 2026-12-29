@@ -115,8 +115,8 @@ export const EN = {
   '혼을 끼울 때 톱니 하나만 어긋나도 관절이 몇 도씩 틀어져요. 로봇을 3D 와 같은 자세로 잡고 읽으면, 서보마다 틀어진 만큼을 서보 안(EEP)에 저장해서 모션이 3D 와 똑같이 움직이게 해요.':
     'One tooth off when fitting a horn turns the joint by a few degrees. Hold the robot in the pose of the 3D robot and read it: how far each servo is off is stored inside the servo (EEP), and motions then look exactly like in 3D.',
   '로봇 모델': 'Robot model',
-  '— 위쪽 "로봇" 에서 내 로봇과 같은 모델을 골라요. 3D 로봇이 맞출 자세예요.':
-    '— choose the model of your robot at the top. The 3D robot shows the pose to match.',
+  '— 오른쪽 위 로봇 목록에서 내 로봇과 같은 모델을 골라요. 3D 로봇이 맞출 자세예요.':
+    '— choose the model of your robot in the list at the top right. The 3D robot shows the pose to match.',
   '— 3D 로봇과 똑같은 자세로 팔다리를 맞춰요. 반듯한 바닥과 자를 쓰면 좋아요.':
     '— put arms and legs exactly like the 3D robot. A flat floor and a ruler help.',
   '🧍 3D 자세 다시 보기': '🧍 Show the pose again',
