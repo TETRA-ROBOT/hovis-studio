@@ -5,6 +5,7 @@ const { RosbridgeClient, normalizeUrl } = require('../src/core/rosbridge');
 const G = require('../src/core/gridmap');
 const { Fleet, plainMap, plainPath, answer } = require('../src/main/fleet');
 const { startFakeRosbridge, frame, readFrames } = require('../src/sim/rosbridge-server');
+const { startVirtualHovis } = require('../src/sim/virtual-hovis');
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 2000) {
@@ -128,6 +129,82 @@ test('fleet: add, connect, stream status, drive, call services, reconnect, remov
   fleet.remove(robot.id);
   assert.deepEqual(fleet.list(), []);
   assert.deepEqual(saved, []);
+});
+
+/** True when nobody listens at a practice robot's address any more. */
+async function switchedOff(url) {
+  const client = new RosbridgeClient(url, { connectTimeoutMs: 1000 });
+  const gone = await client.connect().then(() => false, (e) => e.code === 'ros_unreachable');
+  client.close();
+  return gone;
+}
+
+test('fleet: a practice robot is listed and connected like a real one, but never saved', async (t) => {
+  const events = [];
+  const saved = [];
+  const fleet = new Fleet((event, payload) => events.push({ event, ...payload }), { load: () => [], save: (r) => saved.push(r.map((x) => x.name)) });
+  t.after(() => fleet.disconnectAll());
+  assert.deepEqual(fleet.list(), []); // nothing is there and nothing connects before somebody asks
+
+  const [robot, same] = await Promise.all([fleet.practice('lite'), fleet.practice('lite')]);
+  assert.equal(robot.id, same.id);
+  assert.equal((await fleet.practice()).id, robot.id);
+  assert.equal(fleet.list().length, 1);
+  assert.deepEqual({ ...fleet.list()[0], address: '' }, { id: 'practice-lite', name: '연습용 HOVIS Lite', model: 'lite', address: '', practice: true, state: 'on', error: '' });
+  const { address } = fleet.list()[0];
+  assert.match(address, /^ws:\/\/127\.0\.0\.1:\d+$/);
+  await until(() => events.some((e) => e.kind === 'status' && e.data.simulated));
+  assert.equal((await fleet.stop(robot.id)).ok, true);
+
+  // a second model is another robot; a real one next to them is the only one that is saved
+  const fighter = await fleet.practice('fighter');
+  assert.equal(fighter.model, 'fighter');
+  assert.deepEqual(saved, []);
+  fleet.add({ model: 'lite', address: '127.0.0.1:1' });
+  assert.deepEqual(saved, [['Lite 1호']]);
+
+  // disconnect keeps it in the list and switched on, so its maps are still there afterwards
+  await fleet.mapping(robot.id, true);
+  await fleet.saveMap(robot.id, '거실');
+  fleet.disconnect(robot.id);
+  assert.equal(fleet.list()[0].state, 'off');
+  assert.throws(() => fleet.drive(robot.id, 0.1, 0, 0), { code: 'ros_not_connected' });
+  assert.equal((await fleet.connect(robot.id)).state, 'on');
+  assert.equal(fleet.list()[0].address, address);
+  assert.equal((await fleet.navigation(robot.id, '거실')).ok, true);
+
+  // remove switches it off, and practising again starts a new one
+  await fleet.remove(robot.id);
+  assert.deepEqual(saved, [['Lite 1호']]);
+  assert.equal(await switchedOff(address), true);
+  assert.equal(fleet.list().some((r) => r.id === robot.id), false);
+  await fleet.practice('lite');
+  assert.equal((await fleet.navigation(robot.id, '거실')).ok, false);
+
+  const urls = fleet.list().filter((r) => r.practice).map((r) => r.address);
+  assert.equal(urls.length, 2);
+  await fleet.disconnectAll();
+  for (const url of urls) assert.equal(await switchedOff(url), true);
+  assert.equal((await fleet.connect(robot.id)).state, 'on'); // and it can be switched on again
+});
+
+test('fleet: a practice robot taken away while it starts leaves no server behind', async () => {
+  const hovis = [];
+  const startHovis = async (opts) => {
+    const h = await startVirtualHovis(opts);
+    hovis.push(h);
+    return h;
+  };
+  const fleet = new Fleet(() => undefined, { load: () => [], save: () => undefined }, { startHovis });
+  const removed = fleet.practice('lite');
+  await fleet.remove('practice-lite');
+  await removed;
+  const closing = fleet.practice('fighter');
+  await fleet.disconnectAll();
+  await closing;
+  assert.equal(hovis.length, 2);
+  for (const h of hovis) assert.equal(await switchedOff(h.url), true);
+  assert.deepEqual(fleet.list().map((r) => [r.id, r.state]), [['practice-fighter', 'off']]);
 });
 
 test('fleet: nav2 goals, walk calibration and servo calibration go to the robot', async (t) => {

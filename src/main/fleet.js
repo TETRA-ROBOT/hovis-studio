@@ -5,9 +5,13 @@
  * hovis.launch.py with rosbridge. Status comes from every connected robot; the map and laser scan
  * only from the robot on screen, so a slow Wi-Fi link is not flooded.
  *
+ * Without a robot, practice() switches on a virtual HOVIS inside the app. Everything else goes the
+ * same way as with a real robot. Nothing connects by itself: only connect() and practice() do.
+ *
  * Events to the page ('fleet'): { id, kind: 'robots' | 'conn' | 'status' | 'map' | 'scan' | 'reply', data }
  */
 const { RosbridgeClient, normalizeUrl } = require('../core/rosbridge');
+const { startVirtualHovis } = require('../sim/virtual-hovis');
 
 const TYPES = Object.freeze({
   status: 'herkulex_buddy_interfaces/msg/HovisStatus',
@@ -32,21 +36,25 @@ const RETRY_MS = 3000;
 const MAX_SPEED = { linear: 0.3, angular: 1.5 };
 
 /**
- * @typedef {{ id: string, name: string, model: string, address: string }} FleetRobot
+ * @typedef {{ id: string, name: string, model: string, address: string, practice?: boolean }} FleetRobot
+ *   practice: a virtual HOVIS in this process, listed like the others but never saved
  * @typedef {{ robot: FleetRobot, client: RosbridgeClient | null, state: 'off' | 'connecting' | 'on' | 'retry',
- *   want: boolean, retry: any, watchSubs: string[], error: string }} Entry
+ *   want: boolean, retry: any, watchSubs: string[], error: string, opening: Promise<void> | null,
+ *   hovis: ReturnType<typeof startVirtualHovis> | null }} Entry
+ *   opening: the present try to connect; hovis: the virtual robot of a practice entry while it is switched on
  */
 
 class Fleet {
   /**
    * @param {(event: string, payload: any) => void} send
    * @param {{ load: () => FleetRobot[], save: (robots: FleetRobot[]) => void }} store
-   * @param {{ WebSocket?: any }} [opts]
+   * @param {{ WebSocket?: any, startHovis?: typeof startVirtualHovis }} [opts] stand-ins for tests
    */
   constructor(send, store, opts = {}) {
     this.send = send;
     this.store = store;
     this.opts = opts;
+    this.startHovis = opts.startHovis || startVirtualHovis;
     /** @type {Map<string, Entry>} */
     this.entries = new Map();
     /** @type {string | null} */
@@ -58,7 +66,7 @@ class Fleet {
 
   /** @param {FleetRobot} robot @returns {Entry} */
   entry(robot) {
-    return { robot, client: null, state: 'off', want: false, retry: null, watchSubs: [], error: '' };
+    return { robot, client: null, state: 'off', want: false, retry: null, watchSubs: [], error: '', opening: null, hovis: null };
   }
 
   /** @param {string} id @param {string} kind @param {any} [data] */
@@ -66,8 +74,13 @@ class Fleet {
     this.send('fleet', { id, kind, data });
   }
 
+  /** The robots the user added; practice robots come and go with the app. */
+  realRobots() {
+    return [...this.entries.values()].map((e) => e.robot).filter((r) => !r.practice);
+  }
+
   persist() {
-    this.store.save([...this.entries.values()].map((e) => e.robot));
+    this.store.save(this.realRobots());
   }
 
   list() {
@@ -86,7 +99,7 @@ class Fleet {
     const address = normalizeUrl(input.address);
     const model = MODELS.includes(String(input.model)) ? String(input.model) : 'lite';
     const name = String(input.name || '').trim().slice(0, 40)
-      || `${model === 'fighter' ? 'Fighter' : 'Lite'} ${this.entries.size + 1}호`;
+      || `${model === 'fighter' ? 'Fighter' : 'Lite'} ${this.realRobots().length + 1}호`;
     const id = `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
     const robot = { id, name, model, address };
     this.entries.set(id, this.entry(robot));
@@ -95,13 +108,56 @@ class Fleet {
     return robot;
   }
 
-  /** @param {string} id */
+  /**
+   * 관제 without a robot and without ROS: a virtual HOVIS that walks around a virtual room. Asking
+   * again gives the one that is already there.
+   * @param {string} [model] 'lite' or 'fighter' @returns {Promise<FleetRobot>}
+   */
+  async practice(model = 'lite') {
+    const kind = model === 'fighter' ? 'fighter' : 'lite';
+    const id = `practice-${kind}`;
+    let e = this.entries.get(id);
+    if (!e) {
+      const name = `연습용 HOVIS ${kind === 'fighter' ? 'Fighter' : 'Lite'}`;
+      e = this.entry({ id, name, model: kind, address: '', practice: true });
+      this.entries.set(id, e);
+      this.emit(id, 'robots', this.list());
+    }
+    await this.connect(id);
+    return e.robot;
+  }
+
+  /** @param {string} id @returns {Promise<void>} a practice robot has been switched off when it resolves */
   remove(id) {
+    const e = this.entries.get(id);
     this.disconnect(id);
     this.entries.delete(id);
     if (this.watched === id) this.watched = null;
-    this.persist();
+    if (!e?.robot.practice) this.persist();
     this.emit(id, 'robots', this.list());
+    return e ? this.switchOff(e) : Promise.resolve();
+  }
+
+  /** Switches the virtual HOVIS of a practice robot on, if it is not yet. @param {Entry} e @returns {Promise<string>} its address */
+  async switchOn(e) {
+    const hovis = e.hovis || this.startHovis({ model: e.robot.model });
+    e.hovis = hovis;
+    try {
+      const { url } = await hovis;
+      if (e.hovis === hovis) e.robot.address = url;
+      return url;
+    } catch (err) {
+      if (e.hovis === hovis) e.hovis = null; // the next try starts another one
+      throw err;
+    }
+  }
+
+  /** Works for one that is still starting, too. @param {Entry} e */
+  async switchOff(e) {
+    const starting = e.hovis;
+    e.hovis = null; // connecting again from here on starts another one
+    const hovis = await starting?.catch(() => null);
+    await hovis?.close();
   }
 
   /** @param {Entry} e @param {Entry['state']} state @param {string} [error] */
@@ -117,17 +173,25 @@ class Fleet {
     e.want = true;
     clearTimeout(e.retry);
     if (e.client?.open) return { state: 'on' };
-    await this.open(e);
+    if (e.state !== 'connecting') this.open(e);
+    await e.opening; // asked twice: both wait for the same try
     return { state: e.state, error: e.error };
   }
 
   /** @param {Entry} e */
-  async open(e) {
+  open(e) {
+    e.opening = this.tryOpen(e);
+  }
+
+  /** One try to connect; it counts only while e.client is the client made here. @param {Entry} e */
+  async tryOpen(e) {
     if (e.client) e.client.close();
     const client = new RosbridgeClient(e.robot.address, { WebSocket: this.opts.WebSocket });
     e.client = client;
     this.setState(e, 'connecting');
     try {
+      if (e.robot.practice) client.url = await this.switchOn(e);
+      if (e.client !== client) return;
       await client.connect();
     } catch (/** @type {any} */ err) {
       if (e.client !== client) return;
@@ -176,8 +240,10 @@ class Fleet {
     this.setState(e, 'off');
   }
 
-  disconnectAll() {
+  /** For closing the app. Practice robots are switched off when it resolves; connecting to one switches it on again. */
+  async disconnectAll() {
     for (const id of this.entries.keys()) this.disconnect(id);
+    await Promise.all([...this.entries.values()].map((e) => this.switchOff(e)));
   }
 
   /** The robot on screen: its map and laser scan start streaming. @param {string | null} id */

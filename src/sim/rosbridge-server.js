@@ -1,17 +1,23 @@
 // @ts-check
 'use strict';
 /**
- * Dev and test only: a tiny rosbridge v2 server over a hand-rolled WebSocket (RFC 6455 text
- * frames), so the 관제 tab and src/core/rosbridge.js can be exercised without ROS.
+ * A tiny rosbridge v2 server over a hand-rolled WebSocket (RFC 6455 text frames). The virtual robots
+ * (virtual-hovis.js, virtual-robot.js) and the tests stand behind it, so the app talks to them in
+ * exactly the same way as to a real robot's computer, without ROS.
  *
  *   const server = await startFakeRosbridge({ port: 0 });
  *   server.publish('/hovis/status', {...});
  *   server.services.set('/hovis/stop', (args) => ({ success: true, message: 'ok' }));
+ *   await server.close();
+ *
+ * It also runs inside the app, so nothing a client sends may throw out of here.
  */
 const http = require('node:http');
 const crypto = require('node:crypto');
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const LOG_MAX = 1000; // entries kept in `published` and `received`: plenty for a test, and practice may run for hours
+const MESSAGE_MAX = 16 * 1024 * 1024; // bytes; no robot message comes near this
 
 /** @param {string} text @returns {Buffer} */
 function frame(text) {
@@ -61,17 +67,26 @@ function readFrames(buf) {
   return { frames, rest: buf.subarray(off) };
 }
 
+/** @param {any[]} log @param {any} entry */
+function remember(log, entry) {
+  log.push(entry);
+  if (log.length > LOG_MAX) log.shift();
+}
+
 /**
+ * Rejects when the port cannot be used, e.g. with code 'EADDRINUSE'.
  * @param {{ port?: number, host?: string }} [opts]
  */
 function startFakeRosbridge(opts = {}) {
   /** @type {Set<{ socket: import('node:net').Socket, subs: Map<string, string> }>} */
   const clients = new Set();
+  /** @type {Set<import('node:net').Socket>} every open connection, also those that never became a client */
+  const sockets = new Set();
   /** @type {Map<string, (args: any) => any>} */
   const services = new Map();
-  /** @type {{ topic: string, msg: any }[]} */
+  /** @type {{ topic: string, msg: any }[]} the newest messages clients published */
   const published = [];
-  /** @type {any[]} every op a client sent */
+  /** @type {any[]} the newest ops clients sent */
   const received = [];
   /** @type {Map<string, (msg: any) => void>} */
   const topicHandlers = new Map();
@@ -79,6 +94,11 @@ function startFakeRosbridge(opts = {}) {
   const server = http.createServer((_req, res) => {
     res.writeHead(426);
     res.end('websocket only');
+  });
+
+  server.on('connection', (socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
   });
 
   server.on('upgrade', (req, socket) => {
@@ -97,6 +117,7 @@ function startFakeRosbridge(opts = {}) {
       buf = Buffer.concat([buf, chunk]);
       const { frames, rest } = readFrames(buf);
       buf = Buffer.from(rest);
+      if (buf.length > MESSAGE_MAX) socket.destroy();
       for (const f of frames) {
         if (f.op === 8) {
           socket.end(Buffer.from([0x88, 0]));
@@ -118,12 +139,17 @@ function startFakeRosbridge(opts = {}) {
     } catch {
       return;
     }
-    received.push(msg);
+    if (!msg || typeof msg !== 'object') return;
+    remember(received, msg);
     if (msg.op === 'subscribe') client.subs.set(msg.id, msg.topic);
     else if (msg.op === 'unsubscribe') client.subs.delete(msg.id);
     else if (msg.op === 'publish') {
-      published.push({ topic: msg.topic, msg: msg.msg });
-      topicHandlers.get(msg.topic)?.(msg.msg);
+      remember(published, { topic: msg.topic, msg: msg.msg });
+      try {
+        topicHandlers.get(msg.topic)?.(msg.msg);
+      } catch {
+        // a message that does not fit its type: real rosbridge drops it too
+      }
     } else if (msg.op === 'call_service') {
       const fn = services.get(msg.service);
       Promise.resolve()
@@ -141,7 +167,8 @@ function startFakeRosbridge(opts = {}) {
     if (!client.socket.destroyed) client.socket.write(frame(JSON.stringify(msg)));
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    server.on('error', reject);
     server.listen(opts.port ?? 0, opts.host ?? '127.0.0.1', () => {
       const address = /** @type {import('node:net').AddressInfo} */ (server.address());
       resolve({
@@ -162,7 +189,7 @@ function startFakeRosbridge(opts = {}) {
           clients.clear();
         },
         close: () => new Promise((r) => {
-          for (const c of clients) c.socket.destroy();
+          for (const s of sockets) s.destroy(); // a half-open connection would keep the server waiting
           server.close(() => r(undefined));
         }),
       });
