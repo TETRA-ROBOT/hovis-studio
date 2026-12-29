@@ -1,6 +1,9 @@
 // "관제": HOVIS Lite·Fighter running herkulex_buddy (ROS 2). Robot list, live map with the robot and
 // its laser, walking by buttons or keyboard, mapping, motions and servo status.
 import { on, toast, errorText } from './app.js';
+import { confirmBox, h, isModalOpen, isTyping } from './common/ui.js';
+import { onLanguage } from './common/i18n.js';
+import { tr, trReply } from './tr.js';
 
 const api = window.studio;
 const G = globalThis.HovisGridMap;
@@ -13,17 +16,26 @@ const DRIVE = {
 };
 const KEYS = { w: 'forward', s: 'backward', a: 'turn_left', d: 'turn_right', q: 'side_left', e: 'side_right',
   arrowup: 'forward', arrowdown: 'backward', arrowleft: 'turn_left', arrowright: 'turn_right' };
-const WALK_TEXT = { forward: '앞으로 걷는 중', backward: '뒤로 걷는 중', turn_left: '왼쪽으로 도는 중',
-  turn_right: '오른쪽으로 도는 중', side_left: '왼쪽 옆걸음 중', side_right: '오른쪽 옆걸음 중' };
-const CONN_TEXT = { off: '연결 안 됨', connecting: '연결 중…', on: '연결됨', retry: '다시 연결 중…' };
+/** What the robot is doing, in the language of the moment. */
+const walkingText = (walk) => ({
+  forward: tr('앞으로 걷는 중'), backward: tr('뒤로 걷는 중'), turn_left: tr('왼쪽으로 도는 중'), turn_right: tr('오른쪽으로 도는 중'),
+  side_left: tr('왼쪽 옆걸음 중'), side_right: tr('오른쪽 옆걸음 중'),
+})[walk] || tr('걷는 중');
+const connText = (state) => ({ off: tr('연결 안 됨'), connecting: tr('연결 중…'), on: tr('연결됨'), retry: tr('다시 연결 중…') })[state] || state;
+const goalText = (state) => ({
+  moving: tr('🚶 목표점으로 가는 중'), reached: tr('🎯 목표점에 도착했어요'), failed: tr('😥 목표점에 가지 못했어요'),
+  canceled: tr('✋ 이동을 취소했어요'), rejected: tr('😥 nav2 가 목표를 받지 않았어요'),
+})[state] || state;
+const walkName = (walk) => ({
+  forward: tr('앞으로'), backward: tr('뒤로'), turn_left: tr('왼쪽 돌기'), turn_right: tr('오른쪽 돌기'),
+  side_left: tr('왼쪽 옆걸음'), side_right: tr('오른쪽 옆걸음'),
+})[walk];
 const TRAIL_MAX = 2000;
-const GOAL_TEXT = { moving: '🚶 목표점으로 가는 중', reached: '🎯 목표점에 도착했어요', failed: '😥 목표점에 가지 못했어요',
-  canceled: '✋ 이동을 취소했어요', rejected: '😥 nav2 가 목표를 받지 않았어요' };
-const WALK_LABEL = { forward: '앞으로', backward: '뒤로', turn_left: '왼쪽 돌기', turn_right: '오른쪽 돌기', side_left: '왼쪽 옆걸음', side_right: '오른쪽 옆걸음' };
 
 const fleet = {
-  robots: [],          // { id, name, model, address, state, error }
+  robots: [],          // { id, name, model, address, state, error, practice? }
   selected: localStorage.getItem('fleetSelected') || null,
+  shown: null,         // the robot the map, scan and plan below belong to
   status: new Map(),   // id -> last HovisStatus
   trails: new Map(),   // id -> [[x, y], ...] in the status pose frame
   map: null,           // { width, height, resolution, origin, data, image }
@@ -47,13 +59,23 @@ const call = (method, ...args) => api.call(method, ...args).catch((e) => {
   return null;
 });
 
+/** The name of a robot; the user gave it, only practice robots have one in each language. */
+const nameOf = (r) => (!r.practice ? r.name : r.model === 'fighter' ? tr('연습용 HOVIS Fighter') : tr('연습용 HOVIS Lite'));
+
+/** Asks before something that cannot be undone. The robot does not walk on while the question is open. */
+const ask = (text, options) => {
+  stopDriving();
+  return confirmBox(text, options);
+};
+
+/** Fills an element with sentences, one per line. */
+const say = (el, ...lines) => el.replaceChildren(...lines.flatMap((line, i) => (i ? [h('br'), line] : [line])));
+
 /* ---------- robot list ---------- */
 
 async function loadRobots() {
   fleet.robots = await api.call('fleetList');
-  if (!selected()) fleet.selected = fleet.robots[0]?.id || null;
-  renderList();
-  select(fleet.selected);
+  select(selected() ? fleet.selected : fleet.robots[0]?.id);
 }
 
 function renderList() {
@@ -63,38 +85,48 @@ function renderList() {
     const st = fleet.status.get(r.id);
     const li = document.createElement('li');
     li.classList.toggle('active', r.id === fleet.selected);
-    li.innerHTML = '<span class="dot"></span><span class="who"><b></b><span></span></span><span class="pill"></span><button class="x" title="목록에서 빼기">×</button>';
+    li.innerHTML = '<span class="dot"></span><span class="who"><b></b><span></span></span><span class="pill"></span><button class="x">×</button>';
+    li.querySelector('.x').title = tr('목록에서 빼기');
     li.querySelector('.dot').style.background = colorOf(r.id);
-    li.querySelector('b').textContent = r.name;
+    li.querySelector('b').textContent = nameOf(r);
     const battery = r.state === 'on' && st && st.battery_percent >= 0 ? ` · 🔋${st.battery_percent}%` : '';
-    li.querySelector('.who span').textContent = `${r.model === 'fighter' ? 'Fighter' : 'Lite'} · ${r.address.replace(/^ws:\/\//, '')}${battery}`;
+    const where = r.practice ? tr('🧪 연습용') : r.address.replace(/^ws:\/\//, ''); // a practice robot's address means nothing to anybody
+    li.querySelector('.who span').textContent = `${r.model === 'fighter' ? 'Fighter' : 'Lite'} · ${where}${battery}`;
     const pill = li.querySelector('.pill');
     pill.className = `pill ${r.state === 'on' ? 'on' : r.state === 'off' ? 'off' : 'busy'}`;
-    pill.textContent = CONN_TEXT[r.state] || r.state;
+    pill.textContent = connText(r.state);
     li.addEventListener('click', () => select(r.id));
     li.querySelector('.x').addEventListener('click', async (ev) => {
       ev.stopPropagation();
-      if (!window.confirm(`"${r.name}" 을(를) 관제 목록에서 뺄까요? (로봇에는 아무 일도 생기지 않아요)`)) return;
+      const question = r.practice
+        ? tr('"{name}" 을(를) 관제 목록에서 뺄까요? 가상 로봇이 꺼지고, 가상 로봇에 저장한 지도도 사라져요.', { name: nameOf(r) })
+        : tr('"{name}" 을(를) 관제 목록에서 뺄까요? 로봇에는 아무 일도 생기지 않아요.', { name: r.name });
+      if (!(await ask(question))) return;
       await call('fleetRemove', r.id);
     });
     ul.append(li);
   }
   if (!fleet.robots.length) {
-    ul.innerHTML = '<li class="hint">아직 로봇이 없어요. <b>➕ 로봇 추가</b> 를 눌러 로봇 컴퓨터의 주소를 적어 주세요.</li>';
-    $('fleet-add').classList.remove('hidden');
+    const li = h('li', { class: 'hint' });
+    say(li, tr('아직 로봇이 없어요. 위의 "🧪 가상 HOVIS 로 연습하기" 를 누르면 로봇이 없어도 바로 해 볼 수 있어요.'),
+      tr('진짜 로봇은 "➕ 로봇 추가" 를 눌러 로봇 컴퓨터(ROS 2)의 주소를 적어 주세요.'));
+    ul.append(li);
   }
 }
 
 function select(id) {
-  fleet.selected = fleet.robots.some((r) => r.id === id) ? id : null;
-  if (fleet.selected) localStorage.setItem('fleetSelected', fleet.selected);
-  fleet.map = null;
-  fleet.scan = null;
-  fleet.plan = [];
-  fleet.walkCal = null;
+  const next = fleet.robots.some((r) => r.id === id) ? id : null;
+  if (next !== fleet.shown) {
+    stopDriving(); // before the change, so the stop goes to the robot that is walking
+    fleet.map = null;
+    fleet.scan = null;
+    fleet.plan = [];
+    fleet.walkCal = null;
+    fleet.view.fitted = false;
+  }
+  fleet.selected = fleet.shown = next;
+  if (next) localStorage.setItem('fleetSelected', next);
   setMode('view');
-  fleet.view.fitted = false;
-  stopDriving();
   if (fleet.active) api.call('fleetWatch', fleet.selected).catch(() => undefined);
   renderList();
   renderDetail();
@@ -109,74 +141,79 @@ function fmt(n, digits = 2) {
 
 function renderDetail() {
   const r = selected();
+  const empty = $('fleet-map-empty');
   $('fleet-detail').classList.toggle('hidden', !r);
-  $('fleet-map-title').textContent = r ? `🛰️ ${r.name}` : '🛰️ 관제';
+  $('fleet-map-title').textContent = `🛰️ ${r ? nameOf(r) : tr('관제')}`;
   if (!r) {
-    $('fleet-map-empty').innerHTML = '오른쪽 <b>➕ 로봇 추가</b> 로 HOVIS Lite·Fighter 를 연결하면<br>여기에 로봇의 지도와 자리가 보여요.';
+    say(empty, tr('오른쪽 "🧪 가상 HOVIS 로 연습하기" 를 누르면 로봇이 없어도 걷고, 지도를 그리고, 길을 찾아볼 수 있어요.'),
+      tr('진짜 HOVIS Lite·Fighter 는 "➕ 로봇 추가" 로 연결해 주세요.'));
     return;
   }
   const on = r.state === 'on';
   const st = on ? fleet.status.get(r.id) : null;
-  $('fleet-name').textContent = r.name;
+  $('fleet-name').textContent = nameOf(r);
   const pill = $('fleet-conn');
   pill.className = `pill ${on ? 'on' : r.state === 'off' ? 'off' : 'busy'}`;
-  pill.textContent = CONN_TEXT[r.state] + (r.state === 'retry' && r.error ? ` (${r.error})` : '');
-  $('fleet-connect').textContent = r.state === 'off' ? '연결' : '연결 끊기';
+  pill.textContent = connText(r.state) + (r.state === 'retry' && r.error ? ` (${r.error})` : '');
+  $('fleet-connect').textContent = r.state === 'off' ? tr('연결') : tr('연결 끊기');
   for (const b of $('fleet-detail').querySelectorAll('button:not(#fleet-connect), input')) b.disabled = !on;
 
   const pct = st?.battery_percent ?? -1;
-  $('fleet-battery').textContent = st ? (pct >= 0 ? `${pct}% (${fmt(st.battery_voltage, 1)}V)` : '모름') : '-';
+  $('fleet-battery').textContent = st ? (pct >= 0 ? `${pct}% (${fmt(st.battery_voltage, 1)}V)` : tr('모름')) : '-';
   const bar = $('fleet-battery-bar');
   bar.style.width = `${Math.max(0, pct)}%`;
   bar.className = pct >= 0 && pct < 20 ? 'low' : pct >= 0 && pct < 45 ? 'mid' : '';
   let mode = '-';
   if (st) {
-    if (!st.connected) mode = '😥 제어기가 대답 안 함';
-    else if (st.mode === 'walking') mode = `🚶 ${WALK_TEXT[st.walk] || '걷는 중'}`;
-    else if (st.mode === 'motion') mode = `🎬 ${st.playing_motion}번 모션`;
-    else mode = '🧍 쉬는 중';
-    if (st.mapping) mode += ' · 🗺️ 지도 그리는 중';
-    if (st.simulated) mode += ' · 🎮 가상';
+    if (!st.connected) mode = tr('😥 제어기가 대답 안 함');
+    else if (st.mode === 'walking') mode = `🚶 ${walkingText(st.walk)}`;
+    else if (st.mode === 'motion') mode = tr('🎬 {n}번 모션', { n: st.playing_motion });
+    else mode = tr('🧍 쉬는 중');
+    if (st.mapping) mode += ` · ${tr('🗺️ 지도 그리는 중')}`;
+    if (st.simulated) mode += ` · ${tr('🎮 가상')}`;
   }
   $('fleet-mode').textContent = mode;
   $('fleet-pose').textContent = st
-    ? `${fmt(st.x)}, ${fmt(st.y)} m, ${Math.round((st.yaw * 180) / Math.PI)}° ${st.pose_frame === 'map' ? '(지도)' : '(걸음 수로 셈)'}`
+    ? `${fmt(st.x)}, ${fmt(st.y)} m, ${Math.round((st.yaw * 180) / Math.PI)}° ${st.pose_frame === 'map' ? tr('(지도)') : tr('(걸음 수로 셈)')}`
     : '-';
-  $('fleet-steps').textContent = st ? `${st.steps}걸음 · ${st.torque ? '💪 힘줌' : '😴 힘뺌'}` : '-';
-  $('fleet-message').textContent = st?.message || (on ? '' : r.state === 'off' ? '연결을 누르면 로봇과 이야기를 시작해요.' : '');
+  $('fleet-steps').textContent = st ? `${tr('{n}걸음', { n: st.steps })} · ${st.torque ? tr('💪 힘줌') : tr('😴 힘뺌')}` : '-';
+  $('fleet-message').textContent = trReply(st?.message) || (r.state === 'off' ? tr('연결을 누르면 로봇과 이야기를 시작해요.') : '');
   const mapping = !!st?.mapping;
   const mb = $('fleet-mapping');
-  mb.textContent = mapping ? '⏹ 지도 그리기 끝' : '▶ 지도 그리기 시작';
+  mb.textContent = mapping ? tr('⏹ 지도 그리기 끝') : tr('▶ 지도 그리기 시작');
   mb.classList.toggle('on-air', mapping);
-  $('fleet-maps').textContent = st?.maps?.length ? `로봇에 저장된 지도: ${st.maps.join(', ')}` : '';
+  $('fleet-maps').textContent = st?.maps?.length ? tr('로봇에 저장된 지도: {names}', { names: st.maps.join(', ') }) : '';
   renderNav(st);
   renderWalkCal(st);
   renderServos(st);
-  if (!on) $('fleet-map-empty').innerHTML = '로봇을 <b>연결</b>하면 지도와 자리가 보여요.';
-  else if (!fleet.map) {
-    $('fleet-map-empty').innerHTML = st?.mapping ? '지도를 만드는 중이에요… 로봇을 조금 걸려 보세요.'
-      : '아직 지도가 없어요. 오른쪽 <b>▶ 지도 그리기 시작</b> 을 누르고 로봇을 걸려 보세요.<br>(파란 화살표가 로봇, 빨간 점이 라이다가 본 벽이에요)';
-  } else $('fleet-map-empty').innerHTML = '';
+  if (!on) say(empty, tr('로봇을 연결하면 지도와 자리가 보여요.'));
+  else if (fleet.map) say(empty);
+  else if (st?.mapping) say(empty, tr('지도를 만드는 중이에요… 로봇을 조금 걸려 보세요.'));
+  else {
+    say(empty, tr('아직 지도가 없어요. 오른쪽 "▶ 지도 그리기 시작" 을 누르고 로봇을 걸려 보세요.'),
+      tr('(파란 화살표가 로봇, 빨간 점이 라이다가 본 벽이에요)'));
+  }
 }
 
 function renderNav(st) {
   const pill = $('fleet-nav-state');
   const nav = !!st?.navigating;
   pill.className = `pill ${nav ? 'on' : 'off'}`;
-  pill.textContent = !st ? '-' : nav ? (st.nav_map ? `켜짐 · ${st.nav_map}` : '켜짐 · 그리는 지도') : '꺼짐';
+  pill.textContent = !st ? '-' : nav ? (st.nav_map ? tr('켜짐 · {map}', { map: st.nav_map }) : tr('켜짐 · 그리는 지도')) : tr('꺼짐');
   let goal = '';
   if (st?.goal_state) {
-    goal = GOAL_TEXT[st.goal_state] || st.goal_state;
-    if (st.goal_state === 'moving' && st.goal_distance >= 0) goal += ` · 남은 거리 ${st.goal_distance.toFixed(2)}m`;
-    goal += ` (목표 ${fmt(st.goal_x)}, ${fmt(st.goal_y)})`;
+    goal = goalText(st.goal_state);
+    if (st.goal_state === 'moving' && st.goal_distance >= 0) goal += ` · ${tr('남은 거리 {m}m', { m: st.goal_distance.toFixed(2) })}`;
+    goal += ` ${tr('(목표 {x}, {y})', { x: fmt(st.goal_x), y: fmt(st.goal_y) })}`;
   }
-  $('fleet-goal-state').textContent = goal || (nav ? '지도를 눌러 목표점을 정해 주세요.' : '길찾기가 꺼져 있어요. 지도 그리기를 시작하거나 저장한 지도로 켜 주세요.');
+  $('fleet-goal-state').textContent = goal || (nav ? tr('지도를 눌러 목표점을 정해 주세요.') : tr('길찾기가 꺼져 있어요. 지도 그리기를 시작하거나 저장한 지도로 켜 주세요.'));
   const sel = $('fleet-nav-map');
   const names = st?.maps || [];
   const want = sel.value || st?.nav_map || names[names.length - 1] || '';
   if (sel.dataset.names !== names.join('\n')) {
     sel.dataset.names = names.join('\n');
-    sel.innerHTML = names.length ? '' : '<option value="">(저장한 지도가 없어요)</option>';
+    sel.replaceChildren();
+    if (!names.length) sel.append(h('option', { value: '' }, tr('(저장한 지도가 없어요)')));
     for (const n of names) {
       const o = document.createElement('option');
       o.value = n;
@@ -200,13 +237,14 @@ function renderWalkCal(st) {
   const walk = $('walk-cal-walk').value;
   const w = st?.walks?.find((x) => x.walk === walk);
   $('walk-cal-current').textContent = w
-    ? `지금 설정: 모션 ${w.motion}번, 한 번에 앞뒤 ${(w.dx * 100).toFixed(1)}cm · 옆 ${(w.dy * 100).toFixed(1)}cm · ${w.turn.toFixed(1)}° · ${w.seconds.toFixed(2)}초`
+    ? tr('지금 설정: 모션 {n}번, 한 번에 앞뒤 {dx}cm · 옆 {dy}cm · {turn}° · {seconds}초',
+      { n: w.motion, dx: (w.dx * 100).toFixed(1), dy: (w.dy * 100).toFixed(1), turn: w.turn.toFixed(1), seconds: w.seconds.toFixed(2) })
     : '';
   if (w && $('walk-cal-motion').value === '') fillWalkInputs(w);
   const cal = fleet.walkCal;
   const running = !!st?.calibrating;
   $('walk-cal-run').disabled = selected()?.state !== 'on' || running;
-  $('walk-cal-run').textContent = running ? '걷는 중…' : '▶ 걸어 보기';
+  $('walk-cal-run').textContent = running ? tr('걷는 중…') : tr('▶ 걸어 보기');
   if (cal?.running && st && !running && cal.seen) finishWalkCal(st);
   if (cal?.running && running) cal.seen = true;
   showWalkResult();
@@ -243,9 +281,9 @@ function finishWalkCal(st) {
     $('walk-cal-dx').value = fixed1((dx * c + dy * s2) * 100);
     $('walk-cal-dy').value = fixed1((-dx * s2 + dy * c) * 100);
     $('walk-cal-turn').value = fixed1((cal.turn * 180) / Math.PI);
-    toast('라이다로 잰 값을 채웠어요. 줄자로 잰 값이 있으면 고쳐 주세요.');
+    toast(tr('라이다로 잰 값을 채웠어요. 줄자로 잰 값이 있으면 고쳐 주세요.'));
   } else {
-    toast('다 걸었어요. 움직인 거리와 각도를 줄자·각도기로 재서 적어 주세요. (지도를 켜고 하면 라이다가 재 줘요)');
+    toast(tr('다 걸었어요. 움직인 거리와 각도를 줄자·각도기로 재서 적어 주세요. (지도를 켜고 하면 라이다가 재 줘요)'));
   }
   showWalkResult();
 }
@@ -260,10 +298,13 @@ function perStep() {
   return { dx: dx / 100 / n, dy: dy / 100 / n, turn: turn / n };
 }
 
+/** @param {{ dx: number, dy: number, turn: number }} p per step, as numbers to read */
+const stepText = (p) => ({ dx: (p.dx * 100).toFixed(2), dy: (p.dy * 100).toFixed(2), turn: p.turn.toFixed(2) });
+
 function showWalkResult() {
   const p = perStep();
   $('walk-cal-result').textContent = p
-    ? `한 걸음에 앞뒤 ${(p.dx * 100).toFixed(2)}cm · 옆 ${(p.dy * 100).toFixed(2)}cm · ${p.turn.toFixed(2)}° 로 저장해요.`
+    ? tr('한 걸음에 앞뒤 {dx}cm · 옆 {dy}cm · {turn}° 로 저장해요.', stepText(p))
     : '';
   $('walk-cal-save').disabled = selected()?.state !== 'on' || !p;
 }
@@ -275,23 +316,23 @@ function renderServos(st) {
   let online = 0;
   let problems = 0;
   for (const s of servos) {
-    const tr = document.createElement('tr');
-    tr.classList.toggle('off', !s.online);
+    const row = document.createElement('tr');
+    row.classList.toggle('off', !s.online);
     if (s.online) online += 1;
     if (s.problems?.length) problems += 1;
     const cells = s.online
-      ? [s.id, `${fmt(s.angle, 1)}°`, `${fmt(s.voltage, 1)}V`, `${s.heat_percent}%`, s.problems?.length ? `${s.mood} ${s.problem_texts.join(', ')}` : `${s.mood} ${s.strong ? '힘줌' : '힘뺌'}`]
-      : [s.id, '-', '-', '-', '대답 없음'];
+      ? [s.id, `${fmt(s.angle, 1)}°`, `${fmt(s.voltage, 1)}V`, `${s.heat_percent}%`, s.problems?.length ? `${s.mood} ${s.problem_texts.map(trReply).join(', ')}` : `${s.mood} ${s.strong ? tr('힘줌') : tr('힘뺌')}`]
+      : [s.id, '-', '-', '-', tr('대답 없음')];
     cells.forEach((text, i) => {
       const td = document.createElement('td');
       td.textContent = String(text);
       if (i === 3 && s.online) td.className = s.heat_percent >= 85 ? 'bad' : s.heat_percent >= 70 ? 'warn' : '';
       if (i === 4 && (s.problems?.length || !s.online)) td.className = 'bad';
-      tr.append(td);
+      row.append(td);
     });
-    body.append(tr);
+    body.append(row);
   }
-  $('fleet-servo-summary').textContent = servos.length ? `${online}/${servos.length} 대답${problems ? ` · ⚠️ ${problems}개 문제` : ''}` : '';
+  $('fleet-servo-summary').textContent = servos.length ? tr('{ok}/{n} 대답', { ok: online, n: servos.length }) + (problems ? ` · ${tr('⚠️ {n}개 문제', { n: problems })}` : '') : '';
 }
 
 /* ---------- events from the main process ---------- */
@@ -331,7 +372,7 @@ function onFleet({ id, kind, data }) {
     }
     if (!old || old.battery_percent !== data.battery_percent) renderList();
   } else if (kind === 'reply' && id === fleet.selected) {
-    $('fleet-message').textContent = data;
+    $('fleet-message').textContent = trReply(data);
   } else if (kind === 'map' && id === fleet.selected) {
     setMap(data);
   } else if (kind === 'plan' && id === fleet.selected) {
@@ -432,7 +473,7 @@ function drawGrid(w, h) {
   ctx.moveTo(ox - 8, oy); ctx.lineTo(ox + 8, oy);
   ctx.moveTo(ox, oy - 8); ctx.lineTo(ox, oy + 8);
   ctx.stroke();
-  $('fleet-scale').textContent = `칸 하나 = ${step}m`;
+  $('fleet-scale').textContent = tr('칸 하나 = {m}m', { m: step });
 }
 
 function drawRobot(st, color, w, h) {
@@ -543,15 +584,19 @@ function drawMarker(x, y, yaw, color, w, h, label = '') {
   ctx.restore();
 }
 
+function showHint() {
+  const hint = $('fleet-map-hint');
+  hint.classList.toggle('hidden', fleet.mode === 'view');
+  hint.textContent = fleet.mode === 'goal' ? tr('🎯 갈 곳을 누르세요 (누른 채 끌면 도착해서 볼 방향) · Esc 취소')
+    : fleet.mode === 'pose' ? tr('📍 로봇이 지금 있는 곳을 누르고, 로봇이 보는 쪽으로 끌어 주세요 · Esc 취소') : '';
+}
+
 function setMode(mode) {
   fleet.mode = mode;
   fleet.aim = null;
   for (const b of document.querySelectorAll('[data-map-mode]')) b.classList.toggle('active', b.dataset.mapMode === mode);
   canvas.classList.toggle('aim', mode !== 'view');
-  const hint = $('fleet-map-hint');
-  hint.classList.toggle('hidden', mode === 'view');
-  hint.textContent = mode === 'goal' ? '🎯 갈 곳을 누르세요 (누른 채 끌면 도착해서 볼 방향) · Esc 취소'
-    : mode === 'pose' ? '📍 로봇이 지금 있는 곳을 누르고, 로봇이 보는 쪽으로 끌어 주세요 · Esc 취소' : '';
+  showHint();
   if (selected()) renderNav(fleet.status.get(fleet.selected));
   fleet.dirty = true;
 }
@@ -620,7 +665,7 @@ function setupMapInput() {
       const want = b.dataset.mapMode;
       const st = fleet.status.get(fleet.selected);
       if (want !== 'view' && !st?.navigating) {
-        toast('길찾기가 꺼져 있어요. 지도 그리기를 시작하거나 저장한 지도로 길찾기를 켜 주세요.', true);
+        toast(tr('길찾기가 꺼져 있어요. 지도 그리기를 시작하거나 저장한 지도로 길찾기를 켜 주세요.'), true);
         return;
       }
       setMode(want);
@@ -647,6 +692,10 @@ function setupMapInput() {
 function sendDrive() {
   const r = selected();
   if (!r || r.state !== 'on' || !fleet.driving) return;
+  if (isModalOpen()) {
+    stopDriving(); // the question took the key that was held; its keyup may never come
+    return;
+  }
   const [vx, vy, wz] = DRIVE[fleet.driving];
   api.call('fleetDrive', r.id, vx, vy, wz).catch(() => stopDriving());
 }
@@ -683,24 +732,25 @@ function setupDriving() {
     b.addEventListener('pointercancel', stopDriving);
     b.addEventListener('lostpointercapture', stopDriving);
   }
-  const typing = (e) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName);
+  // the key itself, not what it writes: with Korean input on, W writes ㅈ
+  const keyOf = (e) => (e.code === 'Space' ? ' ' : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : e.key).toLowerCase();
   window.addEventListener('keydown', (e) => {
-    if (!fleet.active || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-    const key = e.key.toLowerCase();
+    if (!fleet.active || isTyping(e.target) || isModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = keyOf(e);
     if (key === 'escape' && fleet.mode !== 'view') {
       setMode('view');
       return;
     }
     if (key === ' ') {
       e.preventDefault();
-      emergencyStop();
+      if (!e.repeat) emergencyStop();
     } else if (KEYS[key]) {
       e.preventDefault();
-      startDriving(KEYS[key]);
+      if (!e.repeat) startDriving(KEYS[key]); // a key still down after a stop must not start the walk again
     }
   });
   window.addEventListener('keyup', (e) => {
-    if (KEYS[e.key.toLowerCase()] === fleet.driving) stopDriving();
+    if (KEYS[keyOf(e)] === fleet.driving) stopDriving();
   });
   window.addEventListener('blur', stopDriving);
 }
@@ -710,7 +760,7 @@ async function emergencyStop() {
   const r = selected();
   if (r?.state === 'on') {
     const a = await call('fleetStop', r.id);
-    if (a) toast(a.message || '멈췄어요.');
+    if (a) toast(trReply(a.message) || tr('멈췄어요.'));
   }
 }
 
@@ -718,18 +768,34 @@ async function emergencyStop() {
 
 function announce(a) {
   if (!a) return;
-  toast(a.message || (a.ok ? '했어요.' : '하지 못했어요.'), !a.ok);
+  toast(trReply(a.message) || (a.ok ? tr('했어요.') : tr('하지 못했어요.')), !a.ok);
 }
 
 async function mapPng() {
   const m = fleet.map;
-  if (!m) return toast('아직 그린 지도가 없어요.', true);
-  const name = $('fleet-map-name').value.trim() || `${selected()?.name || 'hovis'} 지도`;
-  const r = await call('saveMapImage', m.image.toDataURL('image/png'), name);
-  if (r) toast(`지도 그림을 저장했어요: ${r.file}`);
+  if (!m) return toast(tr('아직 그린 지도가 없어요.'), true);
+  const r = selected();
+  const name = $('fleet-map-name').value.trim() || tr('{name} 지도', { name: r ? nameOf(r) : 'hovis' });
+  const saved = await call('saveMapImage', m.image.toDataURL('image/png'), name);
+  if (saved) toast(tr('지도 그림을 저장했어요: {file}', { file: saved.file }));
+}
+
+/** 관제 without a robot: a virtual HOVIS in the app (src/sim/virtual-hovis.js). Again = the one that is already there. */
+async function practice() {
+  const button = $('fleet-practice');
+  button.disabled = true; // switching it on takes a moment
+  const robot = await call('fleetPractice', $('fleet-add-model').value || 'lite');
+  button.disabled = false;
+  if (!robot) return;
+  $('fleet-add').classList.add('hidden');
+  await loadRobots();
+  select(robot.id);
+  if (selected()?.state === 'on') toast(tr('{name} 를 켰어요. 화살표 단추나 키보드로 걸어 보세요!', { name: nameOf(robot) }));
+  else toast(tr('가상 HOVIS 를 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.'), true);
 }
 
 function setupButtons() {
+  $('fleet-practice').addEventListener('click', practice);
   $('fleet-add-toggle').addEventListener('click', () => $('fleet-add').classList.toggle('hidden'));
   $('fleet-add').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -757,9 +823,9 @@ function setupButtons() {
     if (r) announce(await fn(r.id));
   };
   $('fleet-stop').addEventListener('click', emergencyStop);
-  $('fleet-mapping').addEventListener('click', withRobot((id) => {
+  $('fleet-mapping').addEventListener('click', withRobot(async (id) => {
     const on = !fleet.status.get(id)?.mapping;
-    if (!on && !window.confirm('지도 그리기를 끝낼까요? 로봇에 저장하지 않은 지도는 사라져요.')) return null;
+    if (!on && !(await ask(tr('지도 그리기를 끝낼까요? 로봇에 저장하지 않은 지도는 사라져요.'), { emoji: '🗺️' }))) return null;
     return call('fleetMapping', id, on);
   }));
   $('fleet-reset-pose').addEventListener('click', withRobot((id) => call('fleetResetPose', id)));
@@ -768,10 +834,10 @@ function setupButtons() {
   $('fleet-goal-mode').addEventListener('click', () => setMode(fleet.mode === 'goal' ? 'view' : 'goal'));
   $('fleet-pose-mode').addEventListener('click', () => setMode(fleet.mode === 'pose' ? 'view' : 'pose'));
   $('fleet-goal-cancel').addEventListener('click', withRobot((id) => call('fleetCancelGoal', id)));
-  $('fleet-nav-start').addEventListener('click', withRobot((id) => {
+  $('fleet-nav-start').addEventListener('click', withRobot(async (id) => {
     const name = $('fleet-nav-map').value;
     if (!name) return null;
-    if (fleet.status.get(id)?.mapping && !window.confirm('지도 그리기를 끝내고 저장한 지도로 길찾기를 켤까요? 저장하지 않은 지도는 사라져요.')) return null;
+    if (fleet.status.get(id)?.mapping && !(await ask(tr('지도 그리기를 끝내고 저장한 지도로 길찾기를 켤까요? 저장하지 않은 지도는 사라져요.'), { emoji: '🗺️' }))) return null;
     return call('fleetNavigation', id, name);
   }));
   $('fleet-nav-stop').addEventListener('click', withRobot((id) => call('fleetNavigation', id, '')));
@@ -792,13 +858,14 @@ function setupButtons() {
     return a;
   }));
   for (const inputId of ['walk-cal-dx', 'walk-cal-dy', 'walk-cal-turn', 'walk-cal-steps']) $(inputId).addEventListener('input', showWalkResult);
-  $('walk-cal-save').addEventListener('click', withRobot((id) => {
+  $('walk-cal-save').addEventListener('click', withRobot(async (id) => {
     const p = perStep();
     if (!p) return null;
     const walk = $('walk-cal-walk').value;
     const setting = { walk, motion: Number($('walk-cal-motion').value), seconds: Number($('walk-cal-seconds').value), ...p };
-    const text = `${WALK_LABEL[walk]}: 모션 ${setting.motion}번, 한 걸음 앞뒤 ${(p.dx * 100).toFixed(2)}cm · 옆 ${(p.dy * 100).toFixed(2)}cm · ${p.turn.toFixed(2)}° · ${setting.seconds}초`;
-    if (!window.confirm(`이렇게 로봇에 저장할까요?\n${text}`)) return null;
+    const text = tr('{walk}: 모션 {n}번, 한 걸음 앞뒤 {dx}cm · 옆 {dy}cm · {turn}° · {seconds}초',
+      { walk: walkName(walk), n: setting.motion, seconds: setting.seconds, ...stepText(p) });
+    if (!(await ask([tr('이렇게 로봇에 저장할까요?'), h('br'), text], { emoji: '📏' }))) return null;
     return call('fleetSetWalk', id, setting);
   }));
   const motionNo = () => Number($('fleet-motion-no').value);
@@ -806,8 +873,8 @@ function setupButtons() {
   $('fleet-motion-ready').addEventListener('click', withRobot((id) => call('fleetMotion', id, motionNo(), true)));
   $('fleet-motion-stop').addEventListener('click', withRobot((id) => call('fleetMotion', id, -1, false)));
   $('fleet-torque-on').addEventListener('click', withRobot((id) => call('fleetTorque', id, true)));
-  $('fleet-torque-off').addEventListener('click', withRobot((id) => {
-    if (!window.confirm('힘을 빼면 서 있는 로봇은 넘어져요. 로봇을 손으로 받쳤나요?')) return null;
+  $('fleet-torque-off').addEventListener('click', withRobot(async (id) => {
+    if (!(await ask(tr('힘을 빼면 서 있는 로봇은 넘어져요. 로봇을 손으로 받쳤나요?'), { emoji: '😴', danger: true }))) return null;
     return call('fleetTorque', id, false);
   }));
 }
@@ -818,6 +885,13 @@ export function setupFleetTab() {
     fleet.active = name === 'fleet';
     if (!fleet.active) stopDriving();
     api.call('fleetWatch', fleet.active ? fleet.selected : null).catch(() => undefined);
+    fleet.dirty = true;
+  });
+  onLanguage(() => {
+    delete $('fleet-nav-map').dataset.names; // so its "no maps" line is written again
+    renderList();
+    renderDetail();
+    showHint();
     fleet.dirty = true;
   });
   setupMapInput();

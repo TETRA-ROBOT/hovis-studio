@@ -1,11 +1,11 @@
 // Care: check-up, name tag (ID), restart, find friends. Expert tools live in care-expert.js.
-import { h, attempt, confirmBox, toast } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt, confirmBox, toast } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, emit, metaOf, on, setMeta, state } from '../state.js';
 import { expertCards } from './care-expert.js';
 
-export function mountCare(root) {
+export function mountCare(root, { hooks = {} } = {}) {
   let selected = state.ids.includes(state.careId) ? state.careId : state.ids[0];
   const picker = h('div', { class: 'picker' });
   const cards = h('div', { class: 'care-grid' });
@@ -61,7 +61,9 @@ export function mountCare(root) {
       h('div', { class: 'stepper' },
         h('button', { class: 'btn btn-round', onclick: () => step(-1) }, '−'), input,
         h('button', { class: 'btn btn-round', onclick: () => step(1) }, '+')),
-      h('button', { class: 'btn btn-primary', onclick: apply }, `✨ ${t('care.idApply')}`));
+      h('button', { class: 'btn btn-primary', onclick: apply }, `✨ ${t('care.idApply')}`),
+      // which number belongs where in a robot kit is written in the Studio's building guide
+      hooks.goTo ? h('button', { class: 'link-btn', onclick: () => { sound('click'); hooks.goTo('studio', 'build'); } }, `🔧 ${t('care.idTable')}`) : null);
   }
 
   function findCard() {
@@ -113,7 +115,6 @@ export function mountCare(root) {
   const offs = [
     on('states', () => renderHealth()),
     on('meta', renderPicker),
-    on('settings', renderCards),
   ];
   return { unmount() { offs.forEach((off) => off()); view.remove(); } };
 }

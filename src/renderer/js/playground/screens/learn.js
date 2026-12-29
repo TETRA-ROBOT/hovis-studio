@@ -1,11 +1,11 @@
 // 📚 Learn: short illustrated lessons for kids, each with an "for grown-ups" part holding the details.
 //   🔌 connecting · ⚡ voltage & current · 💻 programming
-// The numbers come from the official manuals through src/core/lessons.js (IPC learnFacts / learnPower /
+// The numbers come from the official manuals through src/core/servo/lessons.js (IPC learnFacts / learnPower /
 // learnPacket), so this tab works with or without servos connected.
-import { h } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
-import { api, state } from '../state.js';
+import { attempt, h } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
+import { api, emit, state } from '../state.js';
 import { mountConnectLesson } from './learn-connect.js';
 import { mountPowerLesson } from './learn-power.js';
 import { mountCodeLesson } from './learn-code.js';
@@ -17,7 +17,7 @@ const LESSONS = [
 ];
 
 let factsCache = null;
-/** Manual facts from core/lessons.js (fetched once). */
+/** Manual facts from core/servo/lessons.js (fetched once). */
 export async function learnFacts() {
   factsCache ??= await api('learnFacts');
   return factsCache;
@@ -25,7 +25,7 @@ export async function learnFacts() {
 
 export function mountLearn(root) {
   let name = LESSONS.some((l) => l.name === state.learnLesson) ? state.learnLesson : 'connect';
-  let current = null;
+  let current = null;   // { ready: Promise (its content is there), unmount }
   const nav = h('div', { class: 'seg-row learn-nav' });
   const body = h('div', { class: 'learn-body' });
   const view = h('div', { class: 'learn' },
@@ -35,10 +35,26 @@ export function mountLearn(root) {
     nav, body);
   root.append(view);
 
+  /** A lesson counts as read when its end was on the screen. */
+  const reading = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    reading.disconnect();
+    emit('event', 'lesson-read');
+  });
+
+  async function watchEnd(lesson) {
+    const shown = await attempt(() => lesson.ready.then(() => true));
+    if (!shown || lesson !== current) return;
+    const end = h('div', { class: 'learn-end' });
+    body.append(end);
+    reading.observe(end);
+  }
+
   function show(next) {
-    current?.unmount?.();
+    reading.disconnect();
+    current?.unmount();
     body.replaceChildren();
-    window.scrollTo(0, 0);
+    emit('top');
     name = next;
     state.learnLesson = next;
     nav.replaceChildren(...LESSONS.map((l, i) => h('button', {
@@ -46,13 +62,19 @@ export function mountLearn(root) {
       onclick: () => { if (l.name !== name) { sound('click'); show(l.name); } },
     }, `${i + 1}. ${l.emoji} ${t(`learn.${l.name}`)}`)));
     current = LESSONS.find((l) => l.name === name).mount(body);
+    watchEnd(current);
   }
 
   show(name);
-  return { unmount() { current?.unmount?.(); view.remove(); } };
+  return { unmount() { reading.disconnect(); current?.unmount(); current = null; view.remove(); } };
 }
 
 // ─── building blocks shared by the three lessons ──────────────────────────
+
+/** What the lesson is about, in one sentence. */
+export function intro(key) {
+  return h('div', { class: 'hint-bar' }, h('span', {}, '🧒'), h('span', {}, t(key)));
+}
 
 /** A white lesson card with an emoji title. */
 export function lessonCard(emoji, title, ...content) {
@@ -100,5 +122,5 @@ export function wide(card) { card.classList.add('wide'); return card; }
 
 export const code = (text) => h('pre', { class: 'learn-code mono' }, text);
 
-/** Hex helper for the renderer (protocol.js lives in Node). */
+/** Hex helper for the renderer (core/herkulex.js lives in Node). */
 export const hex2 = (n) => Number(n).toString(16).toUpperCase().padStart(2, '0');

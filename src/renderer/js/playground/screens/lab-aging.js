@@ -1,8 +1,8 @@
 // 🏋️ Check-up by repetition (HerkuleX Manager's 서보모터점검 / Aging): A → B → C → B → A ...
 // with a tolerance check after every move, packet / motion loss counters and a CSV log.
-import { h, attempt, toast } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt, toast } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, state } from '../state.js';
 import { servoPicker, numField } from './lab.js';
 
@@ -10,6 +10,7 @@ const LED_CHOICES = [['random', '🎲'], [0, '⚫'], [4, '🔴'], [5, '🟡'], [
 
 export function mountAging(root) {
   let running = false;
+  let disposed = false;
   let mode = 'S_JOG';
   const picker = servoPicker({ multi: true, selected: state.ids, onChange: () => undefined });
   const angles = [numField('A (°)', -60, { min: -150, max: 150 }), numField('B (°)', 0, { min: -150, max: 150 }), numField('C (°)', 60, { min: -150, max: 150 })];
@@ -69,6 +70,7 @@ export function mountAging(root) {
       toleranceDeg: tolerance.get(), dwellMs: dwell.get(), cycles: cycles.get(), mode, motionOnly: motionOnly.checked,
     };
     running = Boolean(await attempt(() => api('startAging', config)));
+    if (disposed) { api('stopAging').catch(() => undefined); return; } // left before it began
     render(null);
   }
 
@@ -90,5 +92,5 @@ export function mountAging(root) {
     render(s);
   });
   render(null);
-  return { unmount() { off(); if (running) api('stopAging').catch(() => undefined); } };
+  return { unmount() { disposed = true; off(); if (running) api('stopAging').catch(() => undefined); } };
 }

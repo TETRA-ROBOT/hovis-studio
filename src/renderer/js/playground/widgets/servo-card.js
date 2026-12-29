@@ -1,7 +1,7 @@
 // One servo friend: face, dial, colours, strong/relax, wheel mode and health meters.
-import { h, attempt } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, isSim, metaOf, nextAvatar, setMeta, state } from '../state.js';
 import { createDial, LED_CSS } from './dial.js';
 import { createMeter } from './meters.js';
@@ -14,18 +14,19 @@ function throttle(fn, ms) {
   let last = 0;
   let timer = null;
   let pending;
-  return (value) => {
+  const call = (value) => {
     pending = value;
     const wait = ms - (Date.now() - last);
     if (wait <= 0) { last = Date.now(); fn(pending); return; }
     clearTimeout(timer);
     timer = setTimeout(() => { last = Date.now(); fn(pending); }, wait);
   };
+  return Object.assign(call, { cancel: () => clearTimeout(timer) });
 }
 
 export function createServoCard(id, { compact = false } = {}) {
   let latest = null;
-  let mode = 'angle';
+  let mode = state.spinning.has(id) ? 'wheel' : 'angle'; // still turning when the screen was opened again
 
   const relaxed = () => latest && !latest.strong;
   const handMode = () => relaxed() && isSim();
@@ -39,6 +40,7 @@ export function createServoCard(id, { compact = false } = {}) {
     onInput: (deg) => { sound('tick'); live(deg); },
     onCommit: (deg) => {
       if (handMode()) { live(deg); dial.setGoal(null); return; }
+      live.cancel();
       attempt(() => api('move', id, deg, state.settings.speedMs));
     },
   });
@@ -59,21 +61,26 @@ export function createServoCard(id, { compact = false } = {}) {
     h('button', { class: 'btn btn-small', onclick: () => { sound('click'); dial.setGoal(deg); attempt(() => api('move', id, deg, state.settings.speedMs)); } },
       deg > 0 ? `+${deg}°` : `${deg}°`)));
 
-  const wheelSlider = h('input', { type: 'range', min: -1023, max: 1023, step: 1, value: 0, class: 'wheel-slider',
-    oninput: throttle((e) => api('spin', id, Number(e.target.value)).catch(() => undefined), 120) });
+  const wheel = throttle((speed) => api('spin', id, speed).catch(() => undefined), 120);
+  const wheelSlider = h('input', { type: 'range', min: -1023, max: 1023, step: 1, value: state.spinning.get(id) ?? 0, class: 'wheel-slider', 'aria-label': t('card.wheel'),
+    oninput: (e) => wheel(Number(e.target.value)) });
   const wheelRow = h('div', { class: 'wheel-row' }, '🐢', wheelSlider, '🐇',
-    h('button', { class: 'btn btn-small', onclick: () => { wheelSlider.value = 0; attempt(() => api('spin', id, 0)); } }, t('card.wheelStop')));
+    h('button', { class: 'btn btn-small', onclick: () => { freeze(); attempt(() => api('spin', id, 0)); } }, t('card.wheelStop')));
 
   const modeButtons = ['angle', 'wheel'].map((m) => h('button', { class: 'seg', dataset: { mode: m }, onclick: () => setMode(m) },
     m === 'angle' ? `🎯 ${t('card.angle')}` : `🛞 ${t('card.wheel')}`));
 
+  function showMode() {
+    modeButtons.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+    el.classList.toggle('wheel-mode', mode === 'wheel');
+  }
+
   function setMode(next) {
     sound('click');
     mode = next;
-    modeButtons.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
-    el.classList.toggle('wheel-mode', mode === 'wheel');
+    showMode();
     if (mode === 'angle' && Number(wheelSlider.value) !== 0) {
-      wheelSlider.value = 0;
+      freeze();
       attempt(() => api('spin', id, 0));
     }
   }
@@ -139,7 +146,13 @@ export function createServoCard(id, { compact = false } = {}) {
     ] : []));
   }
 
-  modeButtons[0].classList.add('active');
+  /** Forgets the command that still waits for its turn: after a stop or on the way out it would start the servo again. */
+  function dispose() { live.cancel(); wheel.cancel(); }
+  function freeze() { dispose(); wheelSlider.value = 0; }
+
+  showMode();
   refreshMeta();
-  return { el, update, refreshMeta, dial };
+  return { el, update, refreshMeta, dial, dispose,
+    /** Everybody froze: the wheel slider must not say it still turns. */
+    stopped: freeze };
 }

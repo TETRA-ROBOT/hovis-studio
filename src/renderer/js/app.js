@@ -1,5 +1,9 @@
-// HOVIS Studio page: robot choice, pose editing, motion timeline, playback, connection.
+// The Studio area: robot choice, pose editing, motion timeline, playback, connection to the DRC-005T.
+// The header, the tabs and the other areas are in shell.js; main.js puts everything together.
 import { Viewer, rawToDeg, degToRaw, initPoseRaw } from './viewer.js';
+import { toast as bubble, confirmBox } from './common/ui.js';
+import { errorText as commonErrorText, onLanguage, t } from './common/i18n.js';
+import { pickText, tr, translatePage } from './tr.js';
 import { setupBlocks } from './blocks.js';
 import { setupRobotTab } from './robot-tab.js';
 import { setupBuildTab } from './build-tab.js';
@@ -9,6 +13,8 @@ import { setupCalibTab } from './calib-tab.js';
 const api = window.studio;
 const T = globalThis.HovisTimeline;
 const $ = (id) => document.getElementById(id);
+
+translatePage([$('area-studio'), $('studio-tools'), document.querySelector('.conn-row.studio'), $('update-dialog')]);
 
 export const state = {
   robots: [],
@@ -27,31 +33,26 @@ export const viewer = new Viewer($('viewer'));
 viewer.onPick = (joint) => selectJoint(joint);
 
 export function toast(text, bad = false) {
-  const el = $('toast');
-  el.textContent = text;
-  el.classList.toggle('bad', bad);
-  el.classList.remove('hidden');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => el.classList.add('hidden'), bad ? 6000 : 2500);
+  bubble(text, bad ? 'error' : 'info');
 }
 
 export function errorText(err) {
   const code = err?.code;
-  if (code === 'not_connected') return '먼저 로봇을 연결해 주세요.';
-  if (code === 'busy') return '로봇이 다른 일을 하고 있어요. 잠시 뒤에 다시 해 주세요.';
-  if (code === 'not_bootloader') return '로봇이 다운로드 모드로 들어가지 않았어요. 전원과 케이블, 통신 속도를 확인해 주세요.';
-  if (code === 'no_reply') return '로봇이 중간에 대답을 멈췄어요. 케이블을 확인하고 다시 해 주세요.';
-  if (code === 'no_room') return '모션이 너무 많거나 길어서 로봇 메모리에 다 들어가지 않아요.';
-  if (code === 'bad_address') return '로봇 주소를 다시 확인해 주세요. 예: 192.168.0.10:9090';
-  if (code === 'ros_not_connected') return '먼저 관제 로봇을 연결해 주세요.';
-  if (code === 'ros_unreachable') return '로봇 컴퓨터에 연결할 수 없어요. 주소와 Wi-Fi, 그리고 hovis.launch.py 가 켜져 있는지 확인해 주세요.';
-  if (code === 'ros_timeout') return '로봇이 대답하지 않아요. 로봇 컴퓨터에서 hovis_node 가 돌고 있는지 확인해 주세요.';
-  if (code === 'ros_service_failed') return `로봇이 그 일을 하지 못했어요. herkulex_buddy 를 최신으로 빌드했는지 확인해 주세요. (${err?.message || ''})`;
-  if (code === 'bad_motion') return '모션 번호는 0 ~ 127 이에요.';
-  if (code === 'bad_walk') return '걷기 설정을 확인해 주세요. 모션 번호는 -1 ~ 127, 시간은 0 보다 커야 해요.';
-  if (code === 'bad_count') return '걸음 수는 1 ~ 50 이에요.';
-  if (code === 'bad_pose') return '지도에서 자리를 다시 눌러 주세요.';
-  return `문제가 생겼어요: ${err?.message || err}`;
+  if (code === 'not_connected') return tr('먼저 로봇을 연결해 주세요.');
+  if (code === 'busy') return tr('로봇이 다른 일을 하고 있어요. 잠시 뒤에 다시 해 주세요.');
+  if (code === 'not_bootloader') return tr('로봇이 다운로드 모드로 들어가지 않았어요. 전원과 케이블, 통신 속도를 확인해 주세요.');
+  if (code === 'no_reply') return tr('로봇이 중간에 대답을 멈췄어요. 케이블을 확인하고 다시 해 주세요.');
+  if (code === 'no_room') return tr('모션이 너무 많거나 길어서 로봇 메모리에 다 들어가지 않아요.');
+  if (code === 'bad_address') return tr('로봇 주소를 다시 확인해 주세요. 예: 192.168.0.10:9090');
+  if (code === 'ros_not_connected') return tr('먼저 관제 로봇을 연결해 주세요.');
+  if (code === 'ros_unreachable') return tr('로봇 컴퓨터에 연결할 수 없어요. 주소와 Wi-Fi, 그리고 hovis.launch.py 가 켜져 있는지 확인해 주세요.');
+  if (code === 'ros_timeout') return tr('로봇이 대답하지 않아요. 로봇 컴퓨터에서 hovis_node 가 돌고 있는지 확인해 주세요.');
+  if (code === 'ros_service_failed') return tr('로봇이 그 일을 하지 못했어요. herkulex_buddy 를 최신으로 빌드했는지 확인해 주세요. ({message})', { message: err?.message || '' });
+  if (code === 'bad_motion') return tr('모션 번호는 0 ~ 127 이에요.');
+  if (code === 'bad_walk') return tr('걷기 설정을 확인해 주세요. 모션 번호는 -1 ~ 127, 시간은 0 보다 커야 해요.');
+  if (code === 'bad_count') return tr('걸음 수는 1 ~ 50 이에요.');
+  if (code === 'bad_pose') return tr('지도에서 자리를 다시 눌러 주세요.');
+  return commonErrorText(err); // ports, virtual mode, preview: the same words as in the playground
 }
 
 /* ---------- robot ---------- */
@@ -66,6 +67,16 @@ function servoId(axis) {
   return Number.isInteger(id) && id >= 0 ? id : axis;
 }
 
+/** The joint's name in the chosen language; DR-SIM robots only have short names like RA.Up. */
+export function jointLabel(axis) {
+  const m = state.robot?.motors[axis];
+  const link = state.robot?.kit?.links.find((l) => l.joint && l.joint.id === m?.id);
+  return pickText(link?.joint.label) || m?.nickName || tr('관절 {n}', { n: axis });
+}
+
+/** Kits carry both languages, the few DR-SIM robots are in the dictionary. */
+export const robotName = (r) => pickText(r.kit?.name ?? r.names) || tr(r.name);
+
 export function homePose() {
   if (!state.robot) return [];
   // DR-SIM's starting pose: every joint at the robot file's initAngle (HOVIS Lite: arms down).
@@ -74,11 +85,17 @@ export function homePose() {
 
 async function loadRobots(selectId) {
   state.robots = await api.call('listRobots');
+  renderRobotList();
+  const want = selectId || localStorage.getItem('robot') || state.robots.find((r) => r.family === 'hovis' && !r.missing)?.id || state.robots[0]?.id;
+  if (want && state.robots.some((r) => r.id === want && !r.missing)) await selectRobot(want);
+}
+
+function renderRobotList() {
   const sel = $('robot-select');
   sel.innerHTML = '';
   const groups = [
-    ['hovis', 'HOVIS (DR-SIM 3D 모델)'],
-    ['kit', '가상 로봇 (설치 없이 바로)'],
+    ['hovis', tr('HOVIS (DR-SIM 3D 모델)')],
+    ['kit', tr('가상 로봇 (설치 없이 바로)')],
   ];
   for (const [family, label] of groups) {
     const list = state.robots.filter((r) => r.family === family);
@@ -88,10 +105,10 @@ async function loadRobots(selectId) {
     for (const r of list) {
       const o = document.createElement('option');
       o.value = r.id;
-      o.textContent = r.dof ? `${r.name}` : r.name;
+      o.textContent = robotName(r);
       if (r.missing) {
         o.disabled = true;
-        o.title = r.hint || '';
+        o.title = tr(r.hint || '');
       }
       g.append(o);
     }
@@ -100,19 +117,15 @@ async function loadRobots(selectId) {
   // HOVIS Lite and Fighter need DR-SIM's 3D files; without them the virtual kits still work.
   const hovisCount = state.robots.filter((r) => r.family === 'hovis' && !r.missing).length;
   $('drsim-folder').classList.toggle('attention', hovisCount === 0);
-  $('drsim-folder').title = hovisCount ? 'HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요'
-    : 'HOVIS Lite·Fighter 3D 모델은 휴림에이텍 로봇사업부의 무료 프로그램 DR-SIM 안에 있어요. 설치한 폴더를 골라 주세요.';
-  const want = selectId || localStorage.getItem('robot') || state.robots.find((r) => r.family === 'hovis' && !r.missing)?.id || state.robots[0]?.id;
-  if (want && state.robots.some((r) => r.id === want && !r.missing)) {
-    sel.value = want;
-    await selectRobot(want);
-  }
+  $('drsim-folder').title = hovisCount ? tr('HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요')
+    : tr('HOVIS Lite·Fighter 3D 모델은 휴림에이텍 로봇사업부의 무료 프로그램 DR-SIM 안에 있어요. 설치한 폴더를 골라 주세요.');
+  if (state.robot) sel.value = state.robot.id;
 }
 
 async function pickFolder() {
   const r = await api.call('addDrsimFolder');
-  if (r.added) toast(`DR-SIM 폴더 ${r.added}개를 찾았어요.`);
-  else toast('그 폴더에서 DR-SIM 로봇 파일을 찾지 못했어요. Robot 폴더와 00.dat 같은 파일이 있는 곳을 골라 주세요.', true);
+  if (r.added) toast(tr('DR-SIM 폴더 {n}개를 찾았어요.', { n: r.added }));
+  else toast(tr('그 폴더에서 DR-SIM 로봇 파일을 찾지 못했어요. Robot 폴더와 00.dat 같은 파일이 있는 곳을 골라 주세요.'), true);
   await loadRobots();
 }
 
@@ -127,7 +140,7 @@ function demoPoses(robot) {
   });
 }
 
-async function selectRobot(id) {
+export async function selectRobot(id) {
   state.robot = await api.call('loadRobot', id);
   localStorage.setItem('robot', id);
   $('robot-select').value = id;
@@ -152,7 +165,7 @@ export function on(event, fn) {
   if (!listeners.has(event)) listeners.set(event, []);
   listeners.get(event).push(fn);
 }
-function emit(event, payload) {
+export function emit(event, payload) {
   for (const fn of listeners.get(event) || []) fn(payload);
 }
 
@@ -186,7 +199,7 @@ function renderJoints() {
     if (state.robot.family === 'hovis' && group !== lastGroup && m.nickName.includes('.')) {
       const g = document.createElement('div');
       g.className = 'group-title';
-      g.textContent = { RA: '오른팔', LA: '왼팔', RL: '오른다리', LL: '왼다리', RF: '오른발', LF: '왼발' }[group] || group;
+      g.textContent = { RA: tr('오른팔'), LA: tr('왼팔'), RL: tr('오른다리'), LL: tr('왼다리'), RF: tr('오른발'), LF: tr('왼발') }[group] || group;
       list.append(g);
     }
     lastGroup = group;
@@ -195,8 +208,11 @@ function renderJoints() {
     const row = document.createElement('div');
     row.className = 'joint';
     row.dataset.id = String(id);
-    row.innerHTML = `<span class="id">${id}</span><span class="name" title="${m.nickName}">${m.nickName || `관절 ${id}`}</span>
+    row.innerHTML = `<span class="id">${id}</span><span class="name"></span>
       <input type="range" min="${lo}" max="${hi}" step="0.5"><input type="number" step="1">`;
+    const name = row.querySelector('.name');
+    name.textContent = jointLabel(id);
+    name.title = jointLabel(id);
     const [range, num] = row.querySelectorAll('input');
     const apply = (deg) => {
       const pose = state.pose.slice();
@@ -244,7 +260,7 @@ function mirrorPose() {
     pose[m.mirror] = 2 * other.center - (pose[id] - m.center + other.center);
   }
   setPose(pose);
-  toast('오른쪽 관절을 왼쪽에 거울처럼 복사했어요.');
+  toast(tr('오른쪽 관절을 왼쪽에 거울처럼 복사했어요.'));
 }
 
 /* ---------- motions ---------- */
@@ -270,7 +286,7 @@ function newMotion() {
     name: '', axes: n, kind: 2, header: new Array(41).fill(0), trailer: [70, 69],
     sourceFrames: 1, frames: [{ flag: 1, positions: state.pose.slice(0, n), time: 1000, delay: 0, extra: new Array(30).fill(0) }],
   };
-  state.motions.push({ name: `새 모션 ${state.motions.length + 1}`, file: '', motion, dirty: true });
+  state.motions.push({ name: tr('새 모션 {n}', { n: state.motions.length + 1 }), file: '', motion, dirty: true });
   state.active = state.motions.length - 1;
   state.frame = 0;
   renderMotions();
@@ -289,7 +305,7 @@ async function openMotions() {
     state.motions.push({ name: f.motion.name, file: f.file, motion: f.motion, dirty: false });
     state.active = state.motions.length - 1;
   }
-  if (skipped) toast(`관절 수가 지금 로봇(${state.robot?.motorCount}축)과 다른 모션 ${skipped}개는 열지 않았어요.`, true);
+  if (skipped) toast(tr('관절 수가 지금 로봇({axes}축)과 다른 모션 {n}개는 열지 않았어요.', { axes: state.robot?.motorCount, n: skipped }), true);
   state.frame = -1;
   renderMotions();
   renderFrames();
@@ -309,7 +325,7 @@ async function saveMotion(as) {
   item.dirty = false;
   renderMotions();
   emit('motions');
-  toast('저장했어요.');
+  toast(tr('저장했어요.'));
 }
 
 function markDirty() {
@@ -324,7 +340,8 @@ function renderMotions() {
   state.motions.forEach((item, i) => {
     const li = document.createElement('li');
     li.classList.toggle('active', i === state.active);
-    li.innerHTML = `<span class="grow"></span>${item.dirty ? '<span class="dirty" title="저장 안 함">●</span>' : ''}`;
+    li.innerHTML = `<span class="grow"></span>${item.dirty ? '<span class="dirty">●</span>' : ''}`;
+    if (item.dirty) li.lastChild.title = tr('저장 안 함');
     li.firstChild.textContent = item.name;
     li.addEventListener('click', () => {
       state.active = i;
@@ -346,17 +363,20 @@ function renderFrames() {
   host.innerHTML = '';
   const m = activeMotion();
   if (!m) return;
-  if (!m.frames.length) host.innerHTML = '<span class="hint">관절을 움직인 다음 "➕ 지금 자세 추가" 를 누르세요.</span>';
+  if (!m.frames.length) {
+    host.innerHTML = '<span class="hint"></span>';
+    host.firstChild.textContent = tr('관절을 움직인 다음 "➕ 지금 자세 추가" 를 누르세요.');
+  }
   m.frames.forEach((f, i) => {
     const el = document.createElement('div');
     el.className = 'frame';
     el.classList.toggle('selected', i === state.frame);
     el.innerHTML = `<span class="no">${i + 1}</span>
-      <label>시간 <input type="number" min="0" max="10000" step="10" value="${f.time}"></label>
-      <label>쉼 <input type="number" min="-5000" max="10000" step="10" value="${f.delay}"></label>`;
+      <label>${tr('시간')} <input type="number" min="0" max="10000" step="10" value="${f.time}"></label>
+      <label>${tr('쉼')} <input type="number" min="-5000" max="10000" step="10" value="${f.delay}"></label>`;
     const [time, delay] = el.querySelectorAll('input');
-    time.title = '이 자세까지 가는 시간 (ms)';
-    delay.title = '다음 프레임까지 더 기다리는 시간 (ms, 음수면 겹쳐서 시작)';
+    time.title = tr('이 자세까지 가는 시간 (ms)');
+    delay.title = tr('다음 프레임까지 더 기다리는 시간 (ms, 음수면 겹쳐서 시작)');
     time.addEventListener('change', () => { f.time = Math.max(0, Number(time.value) || 0); markDirty(); updateTime(); });
     delay.addEventListener('change', () => { f.delay = Number(delay.value) || 0; markDirty(); updateTime(); });
     el.addEventListener('click', (e) => {
@@ -396,10 +416,10 @@ function addFrame() {
 
 function updateFrame() {
   const m = activeMotion();
-  if (!m || state.frame < 0) return toast('먼저 아래에서 프레임을 골라 주세요.');
+  if (!m || state.frame < 0) return toast(tr('먼저 아래에서 프레임을 골라 주세요.'));
   m.frames[state.frame].positions = state.pose.slice(0, m.axes);
   markDirty();
-  toast(`${state.frame + 1}번 프레임에 저장했어요.`);
+  toast(tr('{n}번 프레임에 저장했어요.', { n: state.frame + 1 }));
 }
 
 function copyFrame() {
@@ -426,8 +446,8 @@ function deleteFrame() {
 function updateTime(t) {
   const m = activeMotion();
   const total = m ? T.duration(m.frames) : 0;
-  const now = t ?? (Number($('scrub').value) / 1000) * total;
-  $('time-label').textContent = `${(now / 1000).toFixed(2)} / ${(total / 1000).toFixed(2)}초`;
+  const now = Math.min(total, t ?? (Number($('scrub').value) / 1000) * total);
+  $('time-label').textContent = tr('{now} / {total}초', { now: (now / 1000).toFixed(2), total: (total / 1000).toFixed(2) });
 }
 
 function scrubTo(t) {
@@ -479,6 +499,7 @@ export function playMotion(motion, opts = {}) {
         state.playing = null;
         updateJointInputs();
         for (const el of $('frames').children) el.classList.remove('playing');
+        emit('played');
         return resolve();
       }
       state.playing.raf = requestAnimationFrame(tick);
@@ -512,16 +533,16 @@ async function readRobotPose() {
     const pose = state.pose.slice();
     const missing = [];
     axes.forEach((axis, k) => {
-      if (got[k] === null || got[k] === undefined) missing.push(state.robot.motors[axis].nickName || `${servoId(axis)}번`);
+      if (got[k] === null || got[k] === undefined) missing.push(jointLabel(axis));
       else pose[axis] = got[k];
     });
     if (missing.length === axes.length) {
-      toast('로봇 서보가 대답하지 않았어요. 로봇 전원이 켜져 있는지, 통신 속도가 맞는지 확인해 주세요.', true);
+      toast(tr('로봇 서보가 대답하지 않았어요. 로봇 전원이 켜져 있는지, 통신 속도가 맞는지 확인해 주세요.'), true);
       return false;
     }
     setPose(pose, { fromRobot: true });
-    if (missing.length) toast(`관절 ${axes.length - missing.length}개를 읽었어요. 대답 없는 관절: ${missing.join(', ')}`, true);
-    else toast(`로봇 자세를 읽었어요 (관절 ${axes.length}개). "지금 자세 추가"로 모션에 넣을 수 있어요.`);
+    if (missing.length) toast(tr('관절 {n}개를 읽었어요. 대답 없는 관절: {names}', { n: axes.length - missing.length, names: missing.join(', ') }), true);
+    else toast(tr('로봇 자세를 읽었어요 (관절 {n}개). "지금 자세 추가"로 모션에 넣을 수 있어요.', { n: axes.length }));
     return true;
   } catch (e) {
     toast(errorText(e), true);
@@ -533,16 +554,18 @@ async function readRobotPose() {
 async function findRobot() {
   const buttons = [$('find-btn'), $('teach-find')];
   for (const b of buttons) b.disabled = true;
-  toast('로봇을 찾는 중이에요… 포트마다 잠깐씩 확인해요.');
+  toast(tr('로봇을 찾는 중이에요… 포트마다 잠깐씩 확인해요.'));
   try {
     const r = await api.call('findRobot');
     await refreshPorts();
-    if (r) {
+    if (r?.path) {
       $('port-select').value = r.path;
       $('baud-select').value = String(r.baud);
-      toast(`${r.path} (${r.baud}) 에서 로봇을 찾아 연결했어요.`);
+      toast(tr('{port} ({baud}) 에서 로봇을 찾아 연결했어요.', { port: r.path, baud: r.baud }));
+    } else if (r?.skipped?.length) {
+      toast(`${tr('로봇을 찾지 못했어요.')} ${t('shell.take.skipped', { ports: r.skipped.join(', ') })}`, true);
     } else {
-      toast('로봇을 찾지 못했어요. USB 케이블, 로봇 전원 스위치, 그리고 DR-SIM 같은 다른 프로그램이 포트를 쓰고 있지 않은지 확인해 주세요.', true);
+      toast(tr('로봇을 찾지 못했어요. USB 케이블, 로봇 전원 스위치, 그리고 DR-SIM 같은 다른 프로그램이 포트를 쓰고 있지 않은지 확인해 주세요.'), true);
     }
   } catch (e) {
     toast(errorText(e), true);
@@ -551,15 +574,16 @@ async function findRobot() {
   }
 }
 
-async function refreshPorts() {
+export async function refreshPorts() {
   const sel = $('port-select');
   const keep = sel.value;
   const ports = await api.call('listPorts').catch(() => []);
-  sel.innerHTML = '<option value="virtual">🧪 가상 로봇 (연결 연습)</option>';
+  sel.innerHTML = '<option value="virtual"></option>';
+  sel.firstChild.textContent = tr('🧪 가상 로봇 (연결 연습)');
   for (const p of ports) {
     const o = document.createElement('option');
     o.value = p.path;
-    o.textContent = p.label;
+    o.textContent = p.owner && p.owner !== 'studio' ? `${p.label} · ${t(`area.${p.owner === 'playground' ? 'play' : p.owner}`)}` : p.label;
     sel.append(o);
   }
   if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
@@ -570,40 +594,51 @@ function showConnection(c) {
   state.connection = c;
   const pill = $('conn-state');
   pill.className = `pill ${c ? 'on' : 'off'}`;
-  pill.textContent = c ? (c.virtual ? '가상 로봇 연결됨' : `${c.path} 연결됨`) : '연결 안 됨';
-  $('connect-btn').textContent = c ? '연결 끊기' : '연결';
+  pill.textContent = !c ? tr('연결 안 됨') : c.virtual ? tr('가상 로봇 연결됨') : tr('{port} 연결됨', { port: c.path });
+  $('connect-btn').textContent = c ? tr('연결 끊기') : tr('연결');
   emit('connection', c);
 }
 
 async function toggleConnection() {
+  const port = $('port-select').value;
+  const connect = () => api.call('connect', port, Number($('baud-select').value));
   try {
-    if (state.connection) await api.call('disconnect');
-    else await api.call('connect', $('port-select').value, Number($('baud-select').value));
+    if (state.connection) return await api.call('disconnect');
+    try {
+      return await connect();
+    } catch (e) {
+      // The playground has the cable: ask, take it over, try once more.
+      if (e.code !== 'port_in_use' || !(await confirmBox(t('shell.take.fromPlay'), { emoji: '🔌' }))) throw e;
+      await window.ports.call('free', port);
+      return await connect();
+    }
   } catch (e) {
     toast(errorText(e), true);
+    return null;
   }
 }
 
 /* ---------- wiring ---------- */
 
-function setTab(name) {
-  for (const b of document.querySelectorAll('.tab')) b.classList.toggle('active', b.dataset.tab === name);
-  for (const t of ['build', 'motion', 'blocks', 'robot', 'calib', 'fleet']) $(`tab-${t}`).classList.toggle('hidden', t !== name);
-  document.body.className = `tab-${name}`;
+const TABS = ['build', 'motion', 'blocks', 'robot', 'calib', 'joints', 'fleet'];
+
+/** Shows one screen of the 3D areas, or none (null) when another area is on. The shell decides which. @param {string | null} name */
+export function showTab(name) {
+  for (const tab of TABS) $(`tab-${tab}`).classList.toggle('hidden', tab !== name);
+  $('area-studio').dataset.tab = name ?? '';
   emit('tab', name);
-  setTimeout(() => viewer.resize(), 0);
+  if (name) setTimeout(() => viewer.resize(), 0);
 }
 
-for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => setTab(b.dataset.tab));
 $('robot-select').addEventListener('change', (e) => selectRobot(e.target.value));
-$('drsim-folder').addEventListener('click', pickFolder);
+$('drsim-folder').addEventListener('click', () => pickFolder().catch((e) => toast(errorText(e), true)));
 $('view-front').addEventListener('click', () => viewer.view('front'));
 $('view-side').addEventListener('click', () => viewer.view('side'));
 $('view-back').addEventListener('click', () => viewer.view('back'));
 $('view-top').addEventListener('click', () => viewer.view('top'));
 $('live-toggle').addEventListener('change', (e) => {
   state.live = e.target.checked;
-  if (state.live && !state.connection) toast('로봇을 연결하면 3D 로봇과 같이 움직여요.');
+  if (state.live && !state.connection) toast(tr('로봇을 연결하면 3D 로봇과 같이 움직여요.'));
 });
 $('pose-home').addEventListener('click', () => setPose(homePose(), { ms: 800 }));
 $('pose-mirror').addEventListener('click', mirrorPose);
@@ -611,14 +646,14 @@ $('pose-read').addEventListener('click', readRobotPose);
 $('find-btn').addEventListener('click', findRobot);
 $('teach-find').addEventListener('click', findRobot);
 $('teach-free').addEventListener('click', () => api.call('torque', false)
-  .then(() => toast('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.')).catch((e) => toast(errorText(e), true)));
+  .then(() => toast(tr('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.'))).catch((e) => toast(errorText(e), true)));
 $('teach-hold').addEventListener('click', () => api.call('torque', true)
-  .then(() => toast('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.')).catch((e) => toast(errorText(e), true)));
+  .then(() => toast(tr('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.'))).catch((e) => toast(errorText(e), true)));
 $('teach-read').addEventListener('click', async () => {
   if ((await readRobotPose()) && $('teach-auto').checked) addFrame();
 });
 on('connection', (c) => {
-  $('teach-conn').textContent = c ? `✅ ${c.virtual ? '가상 로봇' : c.path} 연결됨` : '';
+  $('teach-conn').textContent = !c ? '' : `✅ ${c.virtual ? tr('가상 로봇 연결됨') : tr('{port} 연결됨', { port: c.path })}`;
 });
 $('motion-new').addEventListener('click', newMotion);
 $('motion-open').addEventListener('click', () => openMotions().catch((e) => toast(errorText(e), true)));
@@ -661,5 +696,13 @@ function refresh() {
   renderFrames();
   emit('motions');
 }
-export { setTab };
-window.__studio = { state, addMotion, setTab, selectRobot, selectFrame, playMotion, viewer, newMotion, addFrame, setPose, refresh };
+onLanguage(() => {
+  renderRobotList();
+  renderJoints();
+  selectJoint(state.selectedJoint, false);
+  refresh();
+  refreshPorts();
+  showConnection(state.connection);
+});
+/** Handles for the walk-through scripts (main/screenshot.js); main.js adds setTab. */
+window.__studio = { state, addMotion, selectRobot, selectFrame, playMotion, viewer, newMotion, addFrame, setPose, refresh };

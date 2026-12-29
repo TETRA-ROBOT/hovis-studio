@@ -1,8 +1,8 @@
 // Expert lab (shown only in expert mode): the HerkuleX Manager tools, in this app's style.
 //   📋 register map · 📈 live graph · 🏋️ check-up (aging) · 🖥️ packet console
-import { h } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { metaOf, state } from '../state.js';
 import { mountRegisters } from './lab-registers.js';
 import { mountGraph } from './lab-graph.js';

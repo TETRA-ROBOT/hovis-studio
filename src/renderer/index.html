@@ -5,41 +5,72 @@
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'">
   <title>HOVIS Studio</title>
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/playground.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/studio.css">
+  <link rel="stylesheet" href="css/robots.css">
   <script src="../../node_modules/blockly/blockly_compressed.js"></script>
   <script src="../../node_modules/blockly/blocks_compressed.js"></script>
   <script src="../../node_modules/blockly/msg/ko.js"></script>
   <script src="../core/design.js"></script>
   <script src="../core/timeline.js"></script>
   <script src="../core/gridmap.js"></script>
+  <script src="../core/motion-bridge.js"></script>
+  <script src="../core/robot-fk.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">🤖 HOVIS Studio <button id="update-btn" class="ver" title="눌러서 새 버전이 있는지 확인해요"></button></div>
-    <label class="field">로봇
-      <select id="robot-select"></select>
-    </label>
-    <button id="drsim-folder" class="btn ghost" title="HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요">📁 DR-SIM</button>
-    <nav class="tabs">
-      <button class="tab" data-tab="build">🔧 조립하기</button>
-      <button class="tab active" data-tab="motion">🎬 모션</button>
-      <button class="tab" data-tab="blocks">🧩 블록 코딩</button>
-      <button class="tab" data-tab="robot">⬇️ 로봇에 넣기</button>
-      <button class="tab" data-tab="calib" title="조립한 로봇의 관절이 3D 모델과 같은 각도를 가리키게 서보 영점을 맞춰요">🎯 영점 보정</button>
-      <button class="tab" data-tab="fleet" title="ROS 2(herkulex_buddy)로 HOVIS Lite·Fighter 를 걷게 하고, 지도를 그리고, 상태를 봐요">🛰️ 관제</button>
-    </nav>
-    <div class="conn">
-      <select id="port-select"></select>
-      <select id="baud-select">
-        <option>57600</option><option selected>115200</option><option>200000</option><option>250000</option>
-        <option>400000</option><option>500000</option><option>666666</option>
-      </select>
-      <button id="find-btn" class="btn ghost icon" aria-label="로봇 찾기" title="로봇 찾기: 컴퓨터에 꽂힌 포트를 하나씩 확인해서 로봇(DRC-005T)이 대답하는 곳에 연결해요. 로봇은 움직이지 않아요.">🔍</button>
-      <button id="connect-btn" class="btn">연결</button>
-      <span id="conn-state" class="pill off">연결 안 됨</span>
+  <header class="shell">
+    <button id="brand" class="brand"><span id="brand-bori" class="pg"></span><span>HOVIS Studio</span></button>
+    <nav id="areas" class="areas"></nav>
+    <div class="shell-right">
+      <span id="mode-tag" class="mode-tag hidden"></span>
+      <button id="conn-btn" class="shell-btn" aria-haspopup="dialog" aria-expanded="false"></button>
+      <button id="lang-btn" class="shell-btn"></button>
+      <button id="settings-btn" class="shell-btn">⚙️</button>
+      <button id="update-btn" class="ver"></button>
     </div>
   </header>
 
+  <!-- Every connection of the app in one place, because one USB cable can only be used by one of them. -->
+  <section id="conn-center" class="conn-center hidden" role="dialog" aria-labelledby="conn-title">
+    <h2 id="conn-title"></h2>
+    <div id="conn-rows" class="conn-rows">
+      <div class="conn-row studio" data-conn="studio">
+        <span class="conn-icon">🛠️</span>
+        <div class="conn-what"><b id="conn-studio-title"></b><span id="conn-state" class="pill off">연결 안 됨</span></div>
+        <div class="conn-tools">
+          <select id="port-select" aria-label="포트"></select>
+          <select id="baud-select" aria-label="통신 속도">
+            <option>57600</option><option selected>115200</option><option>200000</option><option>250000</option>
+            <option>400000</option><option>500000</option><option>666666</option>
+          </select>
+          <button id="find-btn" class="btn ghost" title="컴퓨터에 꽂힌 포트를 하나씩 확인해서 로봇(DRC-005T)이 대답하는 곳에 연결해요. 로봇은 움직이지 않아요.">🔍 로봇 찾기</button>
+          <button id="connect-btn" class="btn">연결</button>
+        </div>
+      </div>
+    </div>
+    <div id="conn-cables"></div>
+    <p id="conn-rule" class="conn-rule"></p>
+  </section>
+
+  <div id="subnav" class="subnav">
+    <nav id="subtabs" class="subtabs"></nav>
+    <button id="coach-btn" class="coach-btn">?</button>
+    <div id="studio-tools" class="studio studio-tools">
+      <label class="field">로봇
+        <select id="robot-select"></select>
+      </label>
+      <button id="drsim-folder" class="btn small ghost" title="HOVIS 로봇 모델은 DR-SIM 폴더에서 읽어요">📁 DR-SIM</button>
+      <button id="studio-conn" class="btn small ghost"></button>
+    </div>
+  </div>
+  <div id="coach" class="coach hidden" role="note"></div>
+
+  <div id="areas-body" class="areas-body">
+  <section id="area-home" class="area home hidden"></section>
+  <section id="area-play" class="area pg hidden"></section>
+  <section id="area-studio" class="area studio hidden">
   <main>
     <section id="stage" class="stage">
       <div id="viewer" class="viewer"></div>
@@ -51,6 +82,7 @@
         <label class="check"><input type="checkbox" id="live-toggle"> 진짜 로봇도 같이 움직이기</label>
       </div>
       <div id="empty-robot" class="empty hidden"></div>
+      <div id="joints-stage" class="joints-stage"></div>
       <div id="fleet-map" class="fleet-map">
         <canvas id="fleet-canvas"></canvas>
         <div class="fleet-map-tools">
@@ -143,7 +175,7 @@
       </div>
       <div class="box">
         <div class="box-head">서보 번호(ID) 표</div>
-        <p class="muted">서보마다 아래 번호를 먼저 정해 두고 조립해요. 번호는 HerkuleX 놀이터 앱이나 HerkuleX Manager 로 바꿀 수 있어요.</p>
+        <p class="muted">서보마다 아래 번호를 먼저 정해 두고 조립해요. 번호는 놀이터 → 돌보기에서 바꿀 수 있어요.</p>
         <table id="build-ids" class="id-table"></table>
       </div>
       <details class="box" id="build-basics" open>
@@ -222,11 +254,14 @@
       </div>
     </section>
 
+    <section id="tab-joints" class="panel hidden"></section>
+
     <section id="tab-fleet" class="panel hidden">
       <div class="box">
         <div class="box-head">로봇 목록 <span class="spacer"></span>
           <button id="fleet-add-toggle" class="btn small ghost">➕ 로봇 추가</button>
         </div>
+        <button id="fleet-practice" class="btn">🧪 가상 HOVIS 로 연습하기</button>
         <ul id="fleet-robots" class="fleet-robots"></ul>
         <form id="fleet-add" class="fleet-add hidden">
           <div class="row">
@@ -376,9 +411,12 @@
       <div id="frames" class="frames"></div>
     </footer>
   </main>
-  <div id="toast" class="toast hidden"></div>
-  <script type="module" src="js/app.js"></script>
-  <dialog id="update-dialog" class="update-dialog">
+  </section>
+  </div>
+
+  <div id="overlay" class="pg"><div id="toasts" aria-live="polite"></div></div>
+  <script type="module" src="js/main.js"></script>
+  <dialog id="update-dialog" class="update-dialog studio">
     <h3 id="update-title">⬆️ 새 버전이 나왔어요</h3>
     <p id="update-versions" class="muted"></p>
     <div id="update-notes" class="update-notes"></div>
@@ -391,6 +429,5 @@
       <button id="update-later" class="btn ghost">나중에</button>
     </div>
   </dialog>
-  <script type="module" src="js/update.js"></script>
 </body>
 </html>

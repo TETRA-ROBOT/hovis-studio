@@ -1,5 +1,5 @@
 // Bori, the friendly robot drawn with CSS. mood: happy | think | sad | wow
-import { h } from '../ui.js';
+import { h } from '../../common/ui.js';
 
 export function createMascot({ size = 'large', color = 'cyan' } = {}) {
   const el = h('div', { class: `mascot mascot-${size}`, 'aria-hidden': 'true' },

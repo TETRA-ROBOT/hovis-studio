@@ -1,11 +1,11 @@
 // 📚 Lesson 2 · ⚡ Voltage & current: what V and A mean, the right voltage per model, a power-budget
 // calculator, why the voltage sags while moving, temperature, and how it shows up in the Care check-up.
-import { h, attempt } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, emit, state } from '../state.js';
 import { sagChart, waterArt } from '../widgets/learn-art.js';
-import { bullets, grownUp, learnFacts, lessonCard, para, source, table, wide } from './learn.js';
+import { bullets, grownUp, intro, learnFacts, lessonCard, para, source, table, wide } from './learn.js';
 
 const fmtV = (v) => `${Number(v).toFixed(1).replace(/\.0$/, '')} V`;
 const range = ([a, b]) => (a === b ? fmtV(a) : `${fmtV(a).replace(' V', '')} – ${fmtV(b)}`);
@@ -15,13 +15,13 @@ export function mountPowerLesson(root) {
   root.append(view);
   let alive = true;
 
-  learnFacts().then((facts) => {
+  const ready = learnFacts().then((facts) => {
     if (!alive) return;
     const names = Object.keys(facts.models);
     const M = facts.models;
 
     view.append(
-      h('div', { class: 'hint-bar' }, '🧒', t('learn.p.intro')),
+      intro('learn.p.intro'),
 
       lessonCard('💧', t('learn.p.vaTitle'),
         h('div', { class: 'two-col center' },
@@ -77,10 +77,10 @@ export function mountPowerLesson(root) {
     );
   });
 
-  return { unmount() { alive = false; view.remove(); } };
+  return { ready, unmount() { alive = false; view.remove(); } };
 }
 
-/** Power-budget calculator (core/lessons.js powerBudget through IPC). */
+/** Power-budget calculator (core/servo/lessons.js powerBudget through IPC). */
 function calculator(names, M) {
   const s = state.learnPower ?? (state.learnPower = { model: 'DRS-0101', count: 4, mA: '', volts: '' });
   const out = h('div', { class: 'calc-out' });

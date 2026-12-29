@@ -1,8 +1,11 @@
 // "영점 보정": hold the robot in the 3D model's home pose, read every servo, and store how far each
 // one is off in the servo itself (HerkuleX calibration difference). Works over the USB link to the
 // DRC-005T or through a 관제 robot's hovis_node.
-import { state, on, toast, errorText, viewer, homePose, setPose } from './app.js';
+import { state, on, toast, errorText, viewer, homePose, setPose, jointLabel } from './app.js';
 import { rawToDeg } from './viewer.js';
+import { confirmBox } from './common/ui.js';
+import { onLanguage } from './common/i18n.js';
+import { tr, trReply } from './tr.js';
 
 const api = window.studio;
 const $ = (id) => document.getElementById(id);
@@ -20,11 +23,6 @@ const servoId = (axis) => {
   return Number.isInteger(id) && id >= 0 ? id : axis;
 };
 
-function jointName(axis) {
-  const m = state.robot?.motors[axis];
-  return m?.nickName || `관절 ${axis}`;
-}
-
 function axes() {
   if (!state.robot) return [];
   return state.robot.motors.map((_, i) => i).filter((i) => i < state.robot.motorCount);
@@ -38,7 +36,7 @@ function buildRows() {
     const id = servoId(axis);
     const prev = old.get(id);
     return {
-      axis, id, name: jointName(axis), target: home[axis],
+      axis, id, name: jointLabel(axis), target: home[axis],
       position: prev?.position ?? null, diff: prev?.diff ?? null, picked: prev?.picked ?? false,
       done: prev?.done ?? false, error: prev?.error ?? '',
     };
@@ -55,12 +53,12 @@ function render() {
   const body = $('calib-rows');
   body.innerHTML = '';
   for (const r of calib.rows) {
-    const tr = document.createElement('tr');
-    tr.classList.toggle('sel', r.picked);
+    const row = document.createElement('tr');
+    row.classList.toggle('sel', r.picked);
     const off = r.position === null || r.position < 0 ? null : r.position - r.target;
     const cells = [
       '', r.id, r.name, `${deg(r.axis, r.target).toFixed(1)}°`,
-      r.position === null ? '-' : r.position < 0 ? '대답 없음' : `${deg(r.axis, r.position).toFixed(1)}°`,
+      r.position === null ? '-' : r.position < 0 ? tr('대답 없음') : `${deg(r.axis, r.position).toFixed(1)}°`,
       off === null ? '-' : `${off > 0 ? '+' : ''}${(deg(r.axis, r.position) - deg(r.axis, r.target)).toFixed(1)}° (${off > 0 ? '+' : ''}${off})`,
       r.diff === null ? '-' : String(r.diff),
     ];
@@ -84,13 +82,13 @@ function render() {
         td.className = 'bad';
         const why = document.createElement('span');
         why.className = 'why';
-        why.textContent = r.error;
+        why.textContent = trReply(r.error);
         td.append(why);
       }
-      tr.append(td);
+      row.append(td);
     });
-    tr.addEventListener('click', () => viewer.highlight(r.axis));
-    body.append(tr);
+    row.addEventListener('click', () => viewer.highlight(r.axis));
+    body.append(row);
   }
   const readable = calib.rows.filter((r) => r.position !== null && r.position >= 0);
   $('calib-all').checked = readable.length > 0 && readable.every((r) => r.picked);
@@ -108,12 +106,13 @@ async function refreshSources() {
   sel.innerHTML = '';
   const usb = document.createElement('option');
   usb.value = 'usb';
-  usb.textContent = state.connection ? `USB 로 연결한 로봇 (${state.connection.virtual ? '가상 로봇' : state.connection.path})` : 'USB 로 연결한 로봇 (위쪽에서 연결해 주세요)';
+  usb.textContent = state.connection ? tr('USB 로 연결한 로봇 ({name})', { name: state.connection.virtual ? tr('가상 로봇') : state.connection.path })
+    : tr('USB 로 연결한 로봇 (위쪽에서 연결해 주세요)');
   sel.append(usb);
   for (const r of calib.fleet) {
     const o = document.createElement('option');
     o.value = r.id;
-    o.textContent = `🛰️ ${r.name} (관제)`;
+    o.textContent = tr('🛰️ {name} (관제)', { name: tr(r.name) });
     sel.append(o);
   }
   sel.value = [...sel.options].some((o) => o.value === keep) ? keep : 'usb';
@@ -122,7 +121,7 @@ async function refreshSources() {
 
 function ready() {
   if (!state.robot) {
-    toast('위쪽에서 로봇 모델을 먼저 골라 주세요.', true);
+    toast(tr('위쪽에서 로봇 모델을 먼저 골라 주세요.'), true);
     return false;
   }
   if (isUsb() && !state.connection) {
@@ -159,7 +158,7 @@ function take(result, pickOff) {
     r.error = s.error || '';
     if (pickOff) r.picked = s.position >= 0 && Math.abs(s.position - r.target) >= 2;
   }
-  $('calib-state').textContent = result.message || '';
+  $('calib-state').textContent = trReply(result.message);
 }
 
 async function torque(on) {
@@ -174,54 +173,54 @@ function setupButtons() {
     for (const r of calib.rows) Object.assign(r, { position: null, diff: null, picked: false, done: false, error: '' });
     render();
   });
-  $('calib-free').addEventListener('click', () => work('힘을 빼는 중…', async () => {
-    if (!window.confirm('힘을 빼면 서 있는 로봇은 넘어져요. 로봇을 손으로 받쳤나요?')) {
+  $('calib-free').addEventListener('click', () => work(tr('힘을 빼는 중…'), async () => {
+    if (!(await confirmBox(tr('힘을 빼면 서 있는 로봇은 넘어져요. 로봇을 손으로 받쳤나요?'), { emoji: '😴', danger: true }))) {
       $('calib-state').textContent = '';
       return;
     }
     await torque(false);
-    $('calib-state').textContent = '😴 힘을 뺐어요. 3D 로봇과 같은 자세로 잡아 주세요.';
+    $('calib-state').textContent = tr('😴 힘을 뺐어요. 3D 로봇과 같은 자세로 잡아 주세요.');
   }));
-  $('calib-hold').addEventListener('click', () => work('힘주는 중…', async () => {
+  $('calib-hold').addEventListener('click', () => work(tr('힘주는 중…'), async () => {
     await torque(true);
-    $('calib-state').textContent = '💪 힘을 줬어요. 3D 와 같은 자세인지 확인해 보세요.';
+    $('calib-state').textContent = tr('💪 힘을 줬어요. 3D 와 같은 자세인지 확인해 보세요.');
   }));
   $('calib-home').addEventListener('click', () => {
     setPose(homePose(), { fromRobot: true });
     viewer.view('front');
   });
-  $('calib-pose').addEventListener('click', () => work('기본 자세로 보내는 중…', async () => {
+  $('calib-pose').addEventListener('click', () => work(tr('기본 자세로 보내는 중…'), async () => {
     const targets = calib.rows.map((r) => ({ id: r.id, position: Math.max(0, Math.min(1023, r.target)) }));
     await api.call('torque', true);
     await api.call('livePose', targets, 1500);
-    $('calib-state').textContent = '🧍 기본 자세로 보냈어요. 3D 로봇과 똑같은지 확인해 보세요.';
+    $('calib-state').textContent = tr('🧍 기본 자세로 보냈어요. 3D 로봇과 똑같은지 확인해 보세요.');
   }));
-  $('calib-read').addEventListener('click', () => work('서보를 읽는 중…', async () => {
+  $('calib-read').addEventListener('click', () => work(tr('서보를 읽는 중…'), async () => {
     const ids = calib.rows.map((r) => r.id);
     take(await api.call('calibrationRead', source(), ids, calib.rows.map((r) => r.target)), true);
     const off = calib.rows.filter((r) => r.picked).length;
-    $('calib-state').textContent += off ? ` 틀어진 서보 ${off}개를 골랐어요.` : ' 모두 잘 맞아요 👍';
+    $('calib-state').textContent += ` ${off ? tr('틀어진 서보 {n}개를 골랐어요.', { n: off }) : tr('모두 잘 맞아요 👍')}`;
   }));
-  $('calib-apply').addEventListener('click', () => work('영점을 맞추는 중… 자세를 그대로 잡고 있어 주세요.', async () => {
+  $('calib-apply').addEventListener('click', () => work(tr('영점을 맞추는 중… 자세를 그대로 잡고 있어 주세요.'), async () => {
     const picked = calib.rows.filter((r) => r.picked);
-    if (!window.confirm(`서보 ${picked.length}개의 영점을 지금 자세에 맞춰 서보 안에 저장할까요?\n로봇을 3D 와 같은 자세로 잡고 있어야 해요.`)) {
+    if (!(await confirmBox(tr('서보 {n}개의 영점을 지금 자세에 맞춰 서보 안에 저장할까요? 로봇을 3D 와 같은 자세로 잡고 있어야 해요.', { n: picked.length }), { emoji: '🎯' }))) {
       $('calib-state').textContent = '';
       return;
     }
     const result = await api.call('calibrationApply', source(), picked.map((r) => r.id), picked.map((r) => r.target));
     take(result, false);
     for (const r of picked) if (r.done) r.picked = false;
-    toast(result.message, !result.ok);
+    toast(trReply(result.message), !result.ok);
   }));
-  $('calib-clear').addEventListener('click', () => work('보정을 지우는 중…', async () => {
+  $('calib-clear').addEventListener('click', () => work(tr('보정을 지우는 중…'), async () => {
     const picked = calib.rows.filter((r) => r.picked);
-    if (!window.confirm(`서보 ${picked.length}개의 영점 보정 값을 0 으로 되돌릴까요?`)) {
+    if (!(await confirmBox(tr('서보 {n}개의 영점 보정 값을 0 으로 되돌릴까요?', { n: picked.length }), { emoji: '↺', danger: true }))) {
       $('calib-state').textContent = '';
       return;
     }
     const result = await api.call('calibrationClear', source(), picked.map((r) => r.id));
     take(result, false);
-    toast(result.message, !result.ok);
+    toast(trReply(result.message), !result.ok);
   }));
   $('calib-all').addEventListener('change', (e) => {
     for (const r of calib.rows) if (r.position !== null && r.position >= 0) r.picked = e.target.checked;
@@ -232,6 +231,7 @@ function setupButtons() {
 export function setupCalibTab() {
   setupButtons();
   on('robot', buildRows);
+  onLanguage(() => { buildRows(); refreshSources(); });
   on('connection', refreshSources);
   on('tab', (name) => {
     if (name !== 'calib') return;

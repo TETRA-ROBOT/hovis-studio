@@ -1,8 +1,8 @@
 // 📋 Register map: every EEP / RAM register by name (HerkuleX Manager's 상세속성설정),
 // editable in place, RAM→EEP, and the status bits with a Clear button.
-import { h, attempt, confirmBox, toast } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt, confirmBox, toast } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, state } from '../state.js';
 import { servoPicker } from './lab.js';
 

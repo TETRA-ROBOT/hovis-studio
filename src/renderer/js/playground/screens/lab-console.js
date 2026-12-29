@@ -1,8 +1,8 @@
 // 🖥️ Packet console (HerkuleX Manager's Debug window): every packet sent and received,
 // filters, and sending a hand-made packet (raw hex, or ID + command + data with checksums filled in).
-import { h, attempt, toast } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt, toast } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api } from '../state.js';
 
 const MAX_LINES = 1500;

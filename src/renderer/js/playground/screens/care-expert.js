@@ -1,7 +1,7 @@
 // Expert tools (shown only after the grown-up check): baud rate, factory reset, PID, registers.
-import { h, attempt, confirmBox, toast } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt, confirmBox, toast } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, state } from '../state.js';
 
 const GAIN_LABELS = { kp: 'Kp', kd: 'Kd', ki: 'Ki', velKp: 'Velocity Kp', velKi: 'Velocity Ki' };

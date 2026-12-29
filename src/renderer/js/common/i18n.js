@@ -1,4 +1,5 @@
-// Every sentence the kids see lives here, so adding a language is one more block below.
+// Every sentence the playground shows lives here, so adding a language is one more block below.
+// The other areas keep their words next to their screens and add them with addWords().
 const ko = {
   'app.title': 'HerkuleX 놀이터',
   'nav.play': '놀기', 'nav.teach': '동작 만들기', 'nav.care': '돌보기', 'nav.settings': '설정',
@@ -115,6 +116,19 @@ const ko = {
   'scan.mixed': '친구들의 통신 속도가 서로 달라요!', 'scan.mixedDesc': '한 줄에 연결된 서보는 모두 같은 속도여야 같이 놀 수 있어요. 어른과 함께 속도를 맞춰 주세요.',
   'scan.atBaud': '{baud}bps', 'scan.matchTo': '모두 {baud}bps 로 맞추기', 'scan.playAt': '{baud}bps 친구들하고만 놀기',
   'scan.matchConfirm': '{list} 의 통신 속도를 {baud}bps 로 바꿀까요? (EEP 에 저장돼요)', 'scan.matched': '모두 {baud}bps 로 맞췄어요!',
+  // sharing the app with the Studio: one cable at a time, motions on 3D robots
+  'connect.usedByStudio': '스튜디오가 쓰는 중',
+  'connect.askStudio': '스튜디오가 이 선을 쓰고 있어요. 스튜디오 연결을 끊고 여기서 쓸까요?',
+  'err.port_in_use': '앱의 다른 화면이 이 선을 쓰고 있어요. 그쪽 연결을 먼저 끊어 주세요.',
+  'err.port_in_use_studio': '스튜디오가 이 선을 쓰고 있어요. 스튜디오 연결을 먼저 끊어 주세요.',
+  'err.port_in_use_playground': '놀이터가 이 선을 쓰고 있어요. 놀이터 연결을 먼저 끊어 주세요.',
+  'err.port_taken': '스튜디오에서 이 선을 쓰려고 놀이터 연결을 끊었어요.',
+  'err.busy_studio': '스튜디오가 로봇과 일하는 중이에요. 끝나면 다시 해 주세요.',
+  'err.virtual_only': '가상 전용으로 켜서 진짜 포트는 열 수 없어요.',
+  'err.preview_only': '미리보기에서는 파일 창을 열 수 없어요. 앱에서 해 주세요.',
+  'teach.try3d': '3D 로봇에 입혀 보기',
+  'teach.offer3d': '3D 로봇도 이 동작을 따라 할 수 있어요. 보러 갈까요?', 'teach.offerLater': '다음에 볼래요', 'teach.emoji': '그림 바꾸기',
+  'care.idTable': '로봇을 조립하고 있나요? 서보 번호 표 보기',
 };
 
 const en = {
@@ -224,10 +238,31 @@ const en = {
   'scan.mixed': 'Your friends use different speeds!', 'scan.mixedDesc': 'Servos on one cable must share a baud rate to play together. Match them with a grown-up.',
   'scan.atBaud': '{baud} bps', 'scan.matchTo': 'Set all to {baud} bps', 'scan.playAt': 'Play only with the {baud} bps friends',
   'scan.matchConfirm': 'Change {list} to {baud} bps? (Saved in EEP)', 'scan.matched': 'All set to {baud} bps!',
+  'reg.baud': 'Baud rate code: 2,000,000 ÷ (value + 1)', 'reg.ackPolicy': '0 = never answers, 1 = answers reads only, 2 = answers everything',
+  'reg.alarmLedPolicy': 'Error bits that make the LED blink', 'reg.torquePolicy': 'Error bits that switch the torque off',
+  'reg.maxTemperature': 'Hotter than this = Temp Error', 'reg.minVoltage': 'Lower than this = VIn Error', 'reg.maxVoltage': 'Higher than this = VIn Error',
+  'reg.accelRatio': 'Share of speeding up and slowing down (%)', 'reg.maxAccelTime': 'Longest time to speed up (×11.2 ms)', 'reg.deadZone': 'No torque inside this range',
+  'reg.minPosition': 'Never goes below this', 'reg.maxPosition': 'Never goes above this', 'reg.kp': 'Position proportional gain', 'reg.kd': 'Position derivative gain', 'reg.ki': 'Position integral gain',
+  'reg.inposMargin': 'This close to the goal counts as arrived (Inpos)', 'reg.calibration': 'Zero point correction',
+  'reg.statusError': 'Error bits (Status Error above)', 'reg.statusDetail': 'Detail bits', 'reg.torqueControl': '0x00 relax, 0x40 brake, 0x60 torque on',
+  'reg.ledControl': '1 green, 2 blue, 4 red (add them to mix)', 'reg.voltage': 'Input voltage (raw value)', 'reg.temperature': 'Temperature (raw value)',
+  'reg.calPosition': 'Corrected current position', 'reg.goalPosition': 'Goal position', 'reg.desiredPosition': 'Position on the way it follows now',
+  'connect.usedByStudio': 'In use by the Studio',
+  'connect.askStudio': 'The Studio is using this cable. Disconnect it there and use it here?',
+  'err.port_in_use': 'Another part of the app is using this cable. Disconnect it there first.',
+  'err.port_in_use_studio': 'The Studio is using this cable. Disconnect it in the Studio first.',
+  'err.port_in_use_playground': 'The Playground is using this cable. Disconnect it in the Playground first.',
+  'err.port_taken': 'The Playground was disconnected because the Studio needs this cable.',
+  'err.busy_studio': 'The Studio is busy with the robot. Try again when it is done.',
+  'err.virtual_only': "The app was started for virtual robots only, so it can't open a real port.",
+  'err.preview_only': "The preview can't open file windows. Please do this in the app.",
+  'teach.try3d': 'Try it on a 3D robot',
+  'teach.offer3d': 'A 3D robot can do this motion too. Want to go and see?', 'teach.offerLater': 'Maybe later', 'teach.emoji': 'Change the picture',
+  'care.idTable': 'Building a robot? See its servo number table',
 };
 
 // ─── 📚 learn tab ───────────────────────────────────────────────────────────
-// Numbers in these sentences come from the HerkuleX manuals (pages in src/core/lessons.js);
+// Numbers in these sentences come from the HerkuleX manuals (pages in src/core/servo/lessons.js);
 // the tables are filled from lessons.js so each number lives in one place.
 Object.assign(ko, {
   'nav.learn': '배우기', 'nav.connect': '처음으로', 'connect.learn': '처음이라면? 배우기부터 봐요',
@@ -363,7 +398,7 @@ Object.assign(ko, {
   'learn.k.gAckPolicy': 'r(ACK Policy, RAM 1): 0 = 대답 안 함, 1 = 읽기 명령만 대답(기본값), 2 = 모두 대답. STAT 은 항상 대답하고, 254(모두)에게 보낸 편지는 STAT 말고는 대답하지 않아요.',
   'learn.k.gReply': '모든 ACK 패킷의 마지막 2바이트는 Status Error 와 Status Detail 이에요.',
   'learn.k.builderTitle': '패킷 만들기 실험실',
-  'learn.k.builderDesc': '예제를 고르고 숫자를 바꿔 보세요. 앱이 서보에게 실제로 보내는 코드(protocol.js)로 바이트를 만들어요.',
+  'learn.k.builderDesc': '예제를 고르고 숫자를 바꿔 보세요. 앱이 서보에게 실제로 보내는 코드(herkulex.js)로 바이트를 만들어요.',
   'learn.k.ex.move': '움직이기', 'learn.k.ex.led': '불 켜기', 'learn.k.ex.torque': '힘주기', 'learn.k.ex.stat': '상태 묻기', 'learn.k.ex.reboot': '다시 시작',
   'learn.k.inId': '서보 번호 (ID)', 'learn.k.inAngle': '각도 (°)', 'learn.k.inSeconds': '시간 (초)', 'learn.k.inColor': '불빛',
   'learn.k.part.addr': '주소', 'learn.k.part.len': '길이', 'learn.k.part.torqueOn': '힘주기', 'learn.k.part.ledBits': '색',
@@ -539,7 +574,7 @@ Object.assign(en, {
   'learn.k.gAckPolicy': 'r(ACK Policy, RAM 1): 0 = never reply, 1 = reply to reads only (default), 2 = reply to all. STAT is always answered; packets to 254 (everyone) get no reply except STAT.',
   'learn.k.gReply': 'The last two bytes of every ACK packet are Status Error and Status Detail.',
   'learn.k.builderTitle': 'Packet lab',
-  'learn.k.builderDesc': 'Pick an example and change the numbers. The bytes are made by the same code (protocol.js) the app uses to talk to servos.',
+  'learn.k.builderDesc': 'Pick an example and change the numbers. The bytes are made by the same code (herkulex.js) the app uses to talk to servos.',
   'learn.k.ex.move': 'Move', 'learn.k.ex.led': 'Light', 'learn.k.ex.torque': 'Strong', 'learn.k.ex.stat': 'Status', 'learn.k.ex.reboot': 'Restart',
   'learn.k.inId': 'Servo number (ID)', 'learn.k.inAngle': 'Angle (°)', 'learn.k.inSeconds': 'Time (s)', 'learn.k.inColor': 'Light',
   'learn.k.part.addr': 'address', 'learn.k.part.len': 'length', 'learn.k.part.torqueOn': 'strong', 'learn.k.part.ledBits': 'colour',
@@ -589,25 +624,50 @@ const NAMES = {
   en: ['Pip', 'Toto', 'Bean', 'Star', 'Momo', 'Lulu', 'Barley', 'Sunny', 'Choco', 'Tofu'],
 };
 
-const DICTS = { ko, en };
-let current = 'ko';
-
+/** The dictionaries themselves (tests compare the languages). */
+export const WORDS = { ko, en };
 export const LANGUAGES = [{ code: 'ko', label: '한국어' }, { code: 'en', label: 'English' }];
-export function setLanguage(code) { current = DICTS[code] ? code : 'ko'; document.documentElement.lang = current; }
+
+let current = 'ko';
+const listeners = new Set();
+
+/** Adds another screen's words: addWords({ ko: { 'home.hello': '안녕!' }, en: { 'home.hello': 'Hi!' } }). */
+export function addWords(words) {
+  for (const [code, dict] of Object.entries(words)) Object.assign(WORDS[code], dict);
+}
+
+export function setLanguage(code) {
+  const next = WORDS[code] ? code : 'ko';
+  if (globalThis.document) document.documentElement.lang = next;
+  if (next === current) return;
+  current = next;
+  listeners.forEach((cb) => cb(current));
+}
 export function language() { return current; }
+
+/** Calls cb(code) after the language changed, so a screen can draw itself again. @returns {() => void} off */
+export function onLanguage(cb) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
 
 /** t('scan.calling', { id: 3 }) -> '3번 친구를 부르는 중...' */
 export function t(key, vars = {}) {
-  const text = DICTS[current][key] ?? ko[key] ?? key;
-  return text.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? ''));
+  const text = WORDS[current][key] ?? ko[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(vars?.[name] ?? ''));
 }
 
 export function defaultName(id) { return NAMES[current][id % NAMES[current].length]; }
 
-/** Turns an IPC error into a sentence a child can act on. */
+/**
+ * Turns an IPC error into a sentence a child can act on. A code can have a more exact sentence:
+ * err.<code>_<info.owner> (who has the port) or err.<code>_win. The details in error.info fill the {holes}.
+ * An error nobody has a sentence for shows what the computer said, so a grown-up can look it up.
+ */
 export function errorText(error) {
-  const code = error?.code || error?.message || 'unknown';
-  const platformKey = `err.${code}_${window.playground?.platform === 'win32' ? 'win' : ''}`;
-  const key = DICTS[current][platformKey] ? platformKey : `err.${code}`;
-  return DICTS[current][key] ? t(key) : t('err.unknown', { detail: error?.message ?? code });
+  const detail = (typeof error === 'string' ? error : error?.message || error?.detail) || '';
+  const code = error?.code || detail || 'unknown';
+  const windows = globalThis.window?.playground?.platform === 'win32';
+  const key = [`err.${code}_${error?.info?.owner}`, windows ? `err.${code}_win` : '', `err.${code}`].find((k) => WORDS[current][k]);
+  return key && key !== 'err.unknown' ? t(key, error?.info) : t('err.unknown', { detail: detail || code });
 }

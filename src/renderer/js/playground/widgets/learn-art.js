@@ -1,8 +1,8 @@
 // Inline SVG drawings for the 📚 Learn tab (no image files: the CSP only allows 'self' and data:).
 // Pin order and the TX/RX crossing follow the HerkuleX manuals (DRS-0101 p.17, DRS-0602 p.13):
 //   1 GND · 2 VDD · 3 TXD · 4 RXD, TXD/RXD named from the servo's side.
-import { svg } from '../ui.js';
-import { t } from '../i18n.js';
+import { svg } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
 
 export const WIRE = { GND: '#2b2d42', VDD: '#ff6b6b', TXD: '#4dabf7', RXD: '#2fb866' };
 const PIN_Y = [90, 115, 140, 165];   // pins 1..4 on every servo connector

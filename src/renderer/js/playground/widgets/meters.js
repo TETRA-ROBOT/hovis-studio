@@ -1,5 +1,5 @@
 // Small bar meters for heat / effort and a number pill for voltage.
-import { h } from '../ui.js';
+import { h } from '../../common/ui.js';
 
 export function createMeter(icon, label) {
   const fill = h('div', { class: 'meter-fill' });

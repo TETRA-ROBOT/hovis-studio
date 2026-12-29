@@ -1,10 +1,10 @@
 // 📚 Lesson 3 · 💻 Programming: the packet ("a letter to the servo"), an interactive packet builder that
-// uses the real src/core/protocol.js (IPC learnPacket), then Python / Arduino examples and the Lab console.
-import { h, attempt, toast } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+// uses the real src/core/herkulex.js (IPC learnPacket), then Python / Arduino examples and the Lab console.
+import { h, attempt, toast } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, emit, state } from '../state.js';
-import { bullets, code, grownUp, hex2, learnFacts, lessonCard, para, source, table, wide } from './learn.js';
+import { bullets, code, grownUp, hex2, intro, learnFacts, lessonCard, para, source, table, wide } from './learn.js';
 
 const EXAMPLES = [
   { kind: 'move', emoji: '🎯' }, { kind: 'led', emoji: '💡' }, { kind: 'torque', emoji: '💪' },
@@ -21,13 +21,13 @@ export function mountCodeLesson(root) {
   root.append(view);
   let alive = true;
 
-  learnFacts().then(async (facts) => {
+  const ready = learnFacts().then(async () => {
     if (!alive) return;
     // the default "move" example also feeds the code samples, so they show real bytes
     const sample = await api('learnPacket', 'move', { id: 1, angle: 30, seconds: 1, color: 'green', model: 'DRS-0101' });
     if (!alive) return;
     view.append(
-      h('div', { class: 'hint-bar' }, '🧒', t('learn.k.intro')),
+      intro('learn.k.intro'),
 
       wide(lessonCard('✉️', t('learn.k.letterTitle'),
         para('learn.k.letterDesc'),
@@ -88,7 +88,7 @@ export function mountCodeLesson(root) {
     );
   });
 
-  return { unmount() { alive = false; view.remove(); } };
+  return { ready, unmount() { alive = false; view.remove(); } };
 }
 
 /** Interactive packet builder: pick an example, change the numbers, watch every byte. */
@@ -173,7 +173,7 @@ function builder() {
     kindRow, inputs, out,
     grownUp(
       bullets(['learn.k.gJog', 'learn.k.gSet', 'learn.k.gPlaytime', 'learn.k.gTorqueFirst']),
-      source('DRS-0602 manual p.38–40 (S_JOG, SJOG_TAG, playtime 60 = 672 ms) · DRS-0101 manual p.30, p.44 (RAM_WRITE examples) · protocol.js = byte-identical to the C++ driver and herkulex_buddy (test/protocol_vectors.json)'))));
+      source('DRS-0602 manual p.38–40 (S_JOG, SJOG_TAG, playtime 60 = 672 ms) · DRS-0101 manual p.30, p.44 (RAM_WRITE examples) · herkulex.js = byte-identical to the C++ driver and herkulex_buddy (test/servo/protocol_vectors.json)'))));
 }
 
 function labCard() {

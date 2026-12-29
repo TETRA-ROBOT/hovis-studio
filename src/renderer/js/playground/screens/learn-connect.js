@@ -1,15 +1,15 @@
 // 📚 Lesson 1 · 🔌 Connecting: what you need, the cable, TX/RX crossing, chains, COM port, power-on order.
-import { h } from '../ui.js';
-import { t } from '../i18n.js';
+import { h } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
 import { wiringDiagram, connectorArt, WIRE } from '../widgets/learn-art.js';
-import { bullets, grownUp, learnFacts, lessonCard, para, source, steps, table, wide } from './learn.js';
+import { bullets, grownUp, intro, learnFacts, lessonCard, para, source, steps, table, wide } from './learn.js';
 
 export function mountConnectLesson(root) {
   const view = h('div', { class: 'learn-lesson' });
   root.append(view);
   let alive = true;
 
-  learnFacts().then((facts) => {
+  const ready = learnFacts().then((facts) => {
     if (!alive) return;
     const { wiring: w, models } = facts;
     const kbps = (b) => (b >= 1000000 ? `${b / 1000000} M` : b >= 200000 ? `${Math.round(b / 1000)} k` : b.toLocaleString('en-US'));
@@ -19,7 +19,7 @@ export function mountConnectLesson(root) {
     ];
 
     view.append(
-      h('div', { class: 'hint-bar' }, '🧒', t('learn.c.intro')),
+      intro('learn.c.intro'),
       wide(lessonCard('🧰', t('learn.c.needTitle'),
         h('div', { class: 'need-grid' }, needs.map(([emoji, key]) => h('div', { class: 'need' },
           h('span', { class: 'need-emoji' }, emoji), h('strong', {}, t(`${key}`)), h('span', { class: 'muted' }, t(`${key}Desc`))))),
@@ -82,5 +82,5 @@ export function mountConnectLesson(root) {
     );
   });
 
-  return { unmount() { alive = false; view.remove(); } };
+  return { ready, unmount() { alive = false; view.remove(); } };
 }

@@ -2,9 +2,9 @@
 // PWM, voltage and temperature of one servo over the last 10 seconds, plus a test motion
 // A → B → C → B → A to watch the servo follow.
 // One measure per chart (never two y-scales); colours are the first validated categorical slots.
-import { h, attempt } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
+import { h, attempt } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
 import { api, state } from '../state.js';
 import { servoPicker, numField } from './lab.js';
 
@@ -22,6 +22,7 @@ export function mountGraph(root) {
   /** @type {any[]} */
   let samples = [];
   let tracing = false;
+  let disposed = false;
   let paused = false;
   let hoverT = null;
   let drawQueued = false;
@@ -80,6 +81,7 @@ export function mountGraph(root) {
         ids: [id()], angles: pos.map((p) => p.get()), playMs: [0, 1, 2].map(() => play.get()),
         leds: ['random', 'random', 'random'], dwellMs: dwell.get(), cycles: 0, mode, motionOnly: true,
       }));
+      if (disposed) { api('stopAging').catch(() => undefined); return; } // left before it began
       repeating = Boolean(ok);
       if (repeating && !tracing) start();
     }
@@ -268,6 +270,7 @@ export function mountGraph(root) {
   start();
   return {
     unmount() {
+      disposed = true;
       off(); offAging();
       window.removeEventListener('resize', onResize);
       api('stopTrace').catch(() => undefined);

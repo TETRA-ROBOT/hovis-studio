@@ -1,5 +1,5 @@
 // A big round dial that looks like a servo horn. 0° is straight up, positive is clockwise.
-import { svg } from '../ui.js';
+import { svg } from '../../common/ui.js';
 
 const LIMIT = 150;
 const R = 78;

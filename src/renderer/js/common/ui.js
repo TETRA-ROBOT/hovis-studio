@@ -1,5 +1,5 @@
-// Tiny DOM helpers: h() builds elements, toast() shows a bubble, ask() opens a modal.
-import { t } from './i18n.js';
+// Tiny DOM helpers for every area: h() builds elements, toast() shows a bubble, modal() asks something.
+import { errorText, t } from './i18n.js';
 import { sound } from './sound.js';
 
 /**
@@ -42,34 +42,109 @@ function append(el, children) {
 
 export function clear(el) { while (el.firstChild) el.firstChild.remove(); return el; }
 
+// ─── the layer above every area: toasts and modals ──────────────────────────
+
+function overlay() {
+  let el = document.getElementById('overlay');
+  if (!el) document.body.append(el = h('div', { id: 'overlay' }));
+  el.classList.add('pg');
+  return el;
+}
+
+function toastBox() {
+  let box = document.getElementById('toasts');
+  if (!box) overlay().append(box = h('div', { id: 'toasts', 'aria-live': 'polite' }));
+  return box;
+}
+
 /** kind: info | ok | warn | error */
 export function toast(message, kind = 'info', emoji = '') {
   const icons = { info: '💬', ok: '🎉', warn: '⚠️', error: '😥' };
-  const box = document.getElementById('toasts');
+  const box = toastBox();
+  const text = h('span', { class: 'toast-text' }, message);
+  // The same news twice is one bubble that stays longer, not a pile.
+  for (const old of [...box.children]) if (old.querySelector('.toast-text')?.textContent === text.textContent) old.remove();
   const item = h('div', { class: `toast toast-${kind}`, role: 'status' },
-    h('span', { class: 'toast-emoji' }, emoji || icons[kind]), h('span', {}, message));
+    h('span', { class: 'toast-emoji' }, emoji || icons[kind]), text);
   box.append(item);
   if (kind === 'error') sound('error');
   setTimeout(() => item.classList.add('toast-out'), kind === 'error' ? 6500 : 3200);
   setTimeout(() => item.remove(), kind === 'error' ? 7000 : 3700);
 }
 
-/** Modal with buttons; resolves with the clicked button's value (cancel/Esc -> null). */
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+/** Open modals and how to close them; the last one in the overlay is on top. */
+const closers = new WeakMap();
+const topModal = () => [...document.querySelectorAll('#overlay .modal-backdrop')].at(-1);
+
+/** True while any question is open (also the Studio's own <dialog>s): keyboard shortcuts keep quiet. */
+export const isModalOpen = () => Boolean(topModal() || document.querySelector('dialog[open]'));
+
+/** True where keys belong to the control: text and number boxes, lists, checkboxes. Sliders and buttons don't count. */
+export function isTyping(el = document.activeElement) {
+  if (el?.tagName === 'INPUT') return !['range', 'button', 'submit', 'reset'].includes(el.type);
+  return ['TEXTAREA', 'SELECT'].includes(el?.tagName) || Boolean(el?.isContentEditable);
+}
+
+/**
+ * Modal with buttons; resolves with the clicked button's value (Escape, a click outside -> null).
+ * The promise also has close(value), for a modal that has to go away by itself.
+ * @param {{ title?: string, emoji?: string, body?: any,
+ *   buttons?: { label: string, value: any, primary?: boolean, danger?: boolean }[] }} options
+ */
 export function modal({ title, emoji = '🤖', body, buttons }) {
-  return new Promise((resolve) => {
-    const close = (value) => { backdrop.remove(); document.removeEventListener('keydown', onKey); resolve(value); };
-    const onKey = (e) => { if (e.key === 'Escape') close(null); };
-    const backdrop = h('div', { class: 'modal-backdrop', onclick: (e) => { if (e.target === backdrop) close(null); } },
-      h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' },
-        h('div', { class: 'modal-emoji' }, emoji),
-        title ? h('h2', {}, title) : null,
-        h('div', { class: 'modal-body' }, body),
-        h('div', { class: 'modal-actions' }, (buttons ?? [{ label: t('common.ok'), value: true, primary: true }])
-          .map((b) => h('button', { class: `btn ${b.primary ? 'btn-primary' : ''} ${b.danger ? 'btn-danger' : ''}`, onclick: () => close(b.value) }, b.label)))));
-    document.body.append(backdrop);
-    document.addEventListener('keydown', onKey);
-    backdrop.querySelector('.modal-actions .btn-primary, .modal-actions .btn-danger')?.focus();
-  });
+  const before = document.activeElement;
+  const actions = (buttons ?? [{ label: t('common.ok'), value: true, primary: true }]).map((b) => ({ ...b,
+    el: h('button', { class: `btn ${b.primary ? 'btn-primary' : ''} ${b.danger ? 'btn-danger' : ''}`, onclick: () => close(b.value) }, b.label) }));
+  const box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || body?.textContent || null, tabindex: -1 },
+    h('div', { class: 'modal-emoji', 'aria-hidden': 'true' }, emoji),
+    title ? h('h2', {}, title) : null,
+    h('div', { class: 'modal-body' }, body),
+    h('div', { class: 'modal-actions' }, actions.map((b) => b.el)));
+  // Only a click that starts outside closes it, not one that selects text in a box and ends outside.
+  let outside = false;
+  const backdrop = h('div', { class: 'modal-backdrop', onpointerdown: (e) => { outside = e.target === backdrop; },
+    onclick: (e) => { if (outside && e.target === backdrop) close(null); } }, box);
+
+  let resolve;
+  const answer = new Promise((r) => { resolve = r; });
+  const close = (value = null) => {
+    if (!backdrop.isConnected) return;
+    backdrop.remove();
+    if (before?.isConnected) before.focus({ preventScroll: true });
+    resolve(value);
+  };
+  closers.set(backdrop, close);
+  overlay().append(backdrop);
+  document.addEventListener('keydown', onModalKey, true);
+
+  // A dangerous question starts on the safe answer: the space bar (our "stop everything" key) must not say yes.
+  const risky = actions.some((b) => b.danger);
+  const first = box.querySelector('.modal-body [autofocus]') ?? actions.find((b) => (risky ? !b.danger : b.primary))?.el ?? box;
+  first.focus();
+  return Object.assign(answer, { close });
+}
+
+/** One listener for every modal: Escape closes the top one, Tab stays inside, Enter in a text box = the main button. */
+function onModalKey(e) {
+  const backdrop = topModal();
+  if (!backdrop || e.isComposing) return; // isComposing: this Enter only finishes a Korean syllable
+  const box = backdrop.querySelector('.modal');
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    closers.get(backdrop)?.(null);
+  } else if (e.key === 'Enter' && e.target.matches?.('.modal-body input')) {
+    e.preventDefault();
+    box.querySelector('.modal-actions .btn-primary')?.click();
+  } else if (e.key === 'Tab') {
+    const items = [...box.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length);
+    const at = items.indexOf(document.activeElement);
+    const leaving = e.shiftKey ? at <= 0 : at === -1 || at === items.length - 1;
+    if (!leaving) return;
+    e.preventDefault();
+    (items.at(e.shiftKey ? -1 : 0) ?? box).focus();
+  }
 }
 
 export function confirmBox(message, { emoji = '🤔', danger = false } = {}) {
@@ -86,7 +161,6 @@ export async function attempt(action, { ok } = {}) {
     if (ok) toast(ok, 'ok');
     return value;
   } catch (error) {
-    const { errorText } = await import('./i18n.js');
     toast(errorText(error), 'error');
     return undefined;
   }

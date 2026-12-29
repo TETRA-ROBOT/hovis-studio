@@ -1,0 +1,50 @@
+// "3D 로봇에 입혀 보기": takes a motion made in the playground to the Studio's motion editor.
+import { state, addMotion, homePose, playMotion, selectRobot, stopPlayback } from './app.js';
+import { h, modal, toast } from './common/ui.js';
+import { t } from './common/i18n.js';
+
+const { servoIds, toStudioMotion, suggestRobots } = globalThis.HovisMotionBridge;
+const SHOWN = 6;
+
+/** Asks which robot should do it. @returns {Promise<string | null>} robot id */
+async function chooseRobot(servos) {
+  const robots = suggestRobots(await window.studio.call('listRobots'), servos).slice(0, SHOWN);
+  if (!robots.length) return null;
+  let picked = robots.find((r) => r.id === state.robot?.id)?.id ?? robots[0].id;
+  const list = h('div', { class: 'bridge-robots', role: 'radiogroup' }, robots.map((r) => h('button', {
+    class: `bridge-robot ${r.id === picked ? 'active' : ''}`, role: 'radio', 'aria-checked': String(r.id === picked),
+    onclick: (e) => {
+      picked = r.id;
+      for (const b of list.children) {
+        b.classList.toggle('active', b === e.currentTarget);
+        b.setAttribute('aria-checked', String(b === e.currentTarget));
+      }
+    },
+  }, h('b', {}, r.name), h('span', {}, t('bridge.dof', { n: r.dof })))));
+  const ok = await modal({
+    emoji: '🤖', title: t('bridge.title'),
+    body: h('div', {}, h('p', {}, t('bridge.desc', { n: servos })), list, h('p', { class: 'muted small' }, t('bridge.lights'))),
+    buttons: [{ label: t('common.cancel'), value: false }, { label: t('common.ok'), value: true, primary: true }],
+  });
+  return ok ? picked : null;
+}
+
+/** @param {any} motion of the playground @param {() => void} show goes to the Studio's motion screen @returns {Promise<boolean>} false: nothing to show, or cancelled */
+export async function openInStudio(motion, show) {
+  const servos = motion?.frames ? servoIds(motion).length : 0;
+  if (!servos) {
+    toast(t('bridge.none'), 'warn');
+    return false;
+  }
+  const id = await chooseRobot(servos);
+  if (!id) return false;
+  stopPlayback();
+  if (state.robot?.id !== id) await selectRobot(id);
+  const { motion: made, clamped } = toStudioMotion(motion, state.robot, homePose());
+  addMotion(`${motion.emoji ? `${motion.emoji} ` : ''}${motion.name}`, made);
+  show();
+  toast(t('bridge.done', { name: motion.name }), 'ok', '🤖');
+  if (clamped) toast(t('bridge.clamped', { n: clamped }), 'info', '📐');
+  playMotion(made);
+  return true;
+}

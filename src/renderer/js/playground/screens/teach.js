@@ -1,15 +1,16 @@
-// Make moves: pose the servos (by hand or dial), snap frames, then play/loop/save the motion.
-import { h, svg, attempt, confirmBox, toast } from '../ui.js';
-import { t } from '../i18n.js';
-import { sound } from '../sound.js';
-import { api, isSim, on, state } from '../state.js';
+// Make moves: pose the servos (by hand or dial), snap frames, then play/loop/save the motion, or see it
+// on a 3D robot in the Studio.
+import { h, svg, attempt, clear, confirmBox, isModalOpen, isTyping, toast } from '../../common/ui.js';
+import { t } from '../../common/i18n.js';
+import { sound } from '../../common/sound.js';
+import { api, emit, isSim, on, playMotion, state } from '../state.js';
 import { createServoCard } from '../widgets/servo-card.js';
 import { LED_CSS } from '../widgets/dial.js';
 
 const EMOJIS = ['🎬', '💃', '🕺', '🤖', '🐶', '🦖', '🚀', '🌟', '🎉', '🐙'];
 const COLORS = ['keep', 'red', 'yellow', 'green', 'cyan', 'blue', 'pink', 'white', 'off'];
 
-const newDraft = () => ({ name: t('teach.defaultName'), emoji: '🎬', frames: [] });
+const newDraft = () => ({ name: t('teach.defaultName'), emoji: '🎬', frames: [], untouched: true });
 
 function miniGauge(id, angle) {
   const rad = (angle * Math.PI) / 180;
@@ -21,19 +22,22 @@ function miniGauge(id, angle) {
     h('span', {}, `${id}`));
 }
 
-export function mountTeach(root) {
-  state.draft ??= newDraft();
+export function mountTeach(root, { hooks = {} } = {}) {
+  // Nothing made yet: start over, so the name is in today's language.
+  if (!state.draft || (state.draft.untouched && !state.draft.frames.length)) state.draft = newDraft();
   const draft = state.draft;
   let loop = false;
   let speed = 1;
   let current = -1;
+  let disposed = false;
   const cards = new Map();
 
   const poseRow = h('div', { class: 'pose-row' });
   const film = h('div', { class: 'film' });
   const nameInput = h('input', { class: 'motion-name', value: draft.name, maxlength: 40, 'aria-label': t('teach.name'),
-    oninput: (e) => { draft.name = e.target.value; } });
-  const emojiBtn = h('button', { class: 'avatar small', onclick: () => {
+    oninput: (e) => { draft.name = e.target.value; draft.untouched = false; } });
+  const emojiBtn = h('button', { class: 'avatar small', title: t('teach.emoji'), onclick: () => {
+    draft.untouched = false;
     draft.emoji = EMOJIS[(EMOJIS.indexOf(draft.emoji) + 1) % EMOJIS.length];
     emojiBtn.textContent = draft.emoji;
     sound('pop');
@@ -46,13 +50,13 @@ export function mountTeach(root) {
 
   async function capture() {
     const angles = await attempt(() => api('capturePose'));
-    if (!angles || !Object.keys(angles).length) return;
+    if (disposed || !angles || !Object.keys(angles).length) return;
     sound('snap');
     flash.classList.remove('go');
     void flash.offsetWidth; // restart the CSS animation
     flash.classList.add('go');
     draft.frames.push({ seconds: 0.8, hold: 0, angles, colors: {} });
-    renderFilm();
+    renderFilm(draft.frames.length - 1);
     film.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'end' });
   }
 
@@ -94,17 +98,26 @@ export function mountTeach(root) {
         h('button', { class: 'icon-btn', title: t('teach.left'), onclick: () => move(-1) }, '◀'),
         h('button', { class: 'icon-btn', title: t('teach.right'), onclick: () => move(1) }, '▶'),
         h('button', { class: 'icon-btn', title: t('teach.dup'), onclick: () => {
-          draft.frames.splice(index + 1, 0, structuredClone(frame)); renderFilm();
+          draft.frames.splice(index + 1, 0, structuredClone(frame)); renderFilm(index + 1);
         } }, '⧉'),
         h('button', { class: 'icon-btn danger', title: t('teach.delete'), onclick: () => {
           draft.frames.splice(index, 1); sound('boop'); renderFilm();
         } }, '🗑')));
   }
 
-  function renderFilm() {
+  /** @param {number} [fresh] the frame that was just made pops in */
+  function renderFilm(fresh = -1) {
     film.replaceChildren(...(draft.frames.length
       ? draft.frames.map(frameCard)
       : [h('p', { class: 'empty' }, `📷 ${t('teach.empty')}`)]));
+    film.children[fresh]?.classList.add('fresh');
+    if (tryBtn) tryBtn.hidden = !draft.frames.length;
+  }
+
+  /** While playing only the frame moves on; drawing the film again would take a slider out of the user's hand. */
+  function markFrame(index) {
+    current = index;
+    [...film.querySelectorAll('.frame')].forEach((el, i) => el.classList.toggle('current', i === current));
   }
 
   function renderPoses() {
@@ -122,7 +135,10 @@ export function mountTeach(root) {
   async function play() {
     if (!draft.frames.length) return;
     sound('click');
-    await attempt(() => api('playMotion', { ...draft }, { loop, speed }));
+    await attempt(async () => {
+      await playMotion(motion(), 'draft', { loop, speed });
+      emit('event', 'motion-played');
+    });
   }
 
   async function startNew() {
@@ -130,23 +146,44 @@ export function mountTeach(root) {
     Object.assign(draft, newDraft());
     nameInput.value = draft.name;
     emojiBtn.textContent = draft.emoji;
+    clear(offer);
     renderFilm();
   }
 
   async function open() {
-    const motion = await attempt(() => window.playground.files('openMotion'));
-    if (!motion) return;
-    Object.assign(draft, { name: motion.name, emoji: motion.emoji || '🎬', frames: motion.frames });
+    const opened = await attempt(() => window.playground.files('openMotion'));
+    if (!opened) return;
+    Object.assign(draft, { name: opened.name, emoji: opened.emoji || '🎬', frames: opened.frames, untouched: false });
     nameInput.value = draft.name;
     emojiBtn.textContent = draft.emoji;
+    clear(offer);
     sound('success');
     renderFilm();
   }
 
   async function save() {
     if (!draft.frames.length) return;
-    const file = await attempt(() => window.playground.files('saveMotion', draft));
-    if (file) { sound('success'); toast(t('teach.saved', { file }), 'ok', '💾'); }
+    const file = await attempt(() => window.playground.files('saveMotion', motion()));
+    if (!file) return;
+    sound('success');
+    toast(t('teach.saved', { file }), 'ok', '💾');
+    emit('event', 'motion-saved');
+    offer3d();
+  }
+
+  // ─── on a 3D robot (when the app around the playground has one) ───
+  const motion = () => structuredClone({ name: draft.name, emoji: draft.emoji, frames: draft.frames });
+  const try3d = () => { sound('click'); clear(offer); hooks.openInStudio(motion()); };
+  const tryBtn = hooks.openInStudio ? h('button', { class: 'btn btn-big btn-3d', onclick: try3d }, `🤖 ${t('teach.try3d')}`) : null;
+  const offer = h('div', { class: 'offer', role: 'status' });
+
+  /** A first saved motion is a good moment to say so, once; the button next to "play" stays anyway. */
+  function offer3d() {
+    if (!hooks.openInStudio || state.offered3d) return;
+    state.offered3d = true;
+    offer.append(h('span', {}, `✨ ${t('teach.offer3d')}`),
+      h('button', { class: 'btn btn-small btn-primary', onclick: try3d }, `🤖 ${t('teach.try3d')}`),
+      h('button', { class: 'btn btn-small', onclick: () => { sound('click'); clear(offer); } }, t('teach.offerLater')));
   }
 
   const flash = h('div', { class: 'camera-flash' });
@@ -165,18 +202,20 @@ export function mountTeach(root) {
           h('button', { class: 'btn', onclick: startNew }, `🆕 ${t('teach.new')}`),
           h('button', { class: 'btn', onclick: open }, `📂 ${t('teach.open')}`),
           h('button', { class: 'btn', onclick: save }, `💾 ${t('teach.save')}`))),
+      offer,
       film,
       h('div', { class: 'playbar' },
         h('button', { class: 'btn btn-primary btn-big', onclick: play }, `▶ ${t('teach.play')}`),
+        tryBtn,
         loopBtn, speedRow,
         h('button', { class: 'btn btn-danger', onclick: () => { sound('boop'); attempt(() => api('stopMotion')); } }, `⏹ ${t('teach.stop')}`))));
   root.append(view);
 
+  // Enter = snap, so both hands can hold the servos; a focused button or text box keeps its own Enter.
   const onKey = (e) => {
-    if (e.key === 'Enter' && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement?.tagName)) {
-      e.preventDefault();
-      capture();
-    }
+    if (e.key !== 'Enter' || e.repeat || isModalOpen() || isTyping() || document.activeElement?.tagName === 'BUTTON') return;
+    e.preventDefault();
+    capture();
   };
   document.addEventListener('keydown', onKey);
 
@@ -186,8 +225,8 @@ export function mountTeach(root) {
     on('states', (states) => states.forEach((s) => cards.get(s.id)?.update(s))),
     on('ids', renderPoses),
     on('meta', (id) => cards.get(id)?.refreshMeta()),
-    window.playground.on('motion-frame', (index) => { current = index; renderFilm(); }),
-    window.playground.on('motion-end', () => { current = -1; renderFilm(); }),
+    window.playground.on('motion-frame', (index) => { if (!state.playing || state.playing === 'draft') markFrame(index); }), // not the frames of a built-in dance
+    window.playground.on('motion-end', () => markFrame(-1)),
   ];
-  return { unmount() { offs.forEach((off) => off()); document.removeEventListener('keydown', onKey); view.remove(); } };
+  return { unmount() { disposed = true; offs.forEach((off) => off()); cards.forEach((c) => c.dispose()); document.removeEventListener('keydown', onKey); view.remove(); } };
 }
