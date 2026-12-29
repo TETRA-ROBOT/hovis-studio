@@ -22,7 +22,13 @@ const SIM_FIRST = Boolean(new URLSearchParams(window.location.search).get('sim')
 let fleet = [];
 let cables = [];
 
-const toStudio = (motion) => openInStudio(motion, () => go('studio', 'motion')).then((shown) => { if (shown) finish('teach'); }, (e) => toast(errorText(e), 'error'));
+/** The dance that went to the Studio last, as it was then, and the motion it became there. */
+let brought = { dance: '', item: null };
+const toStudio = (motion) => openInStudio(motion, () => go('studio', 'motion')).then((shown) => {
+  if (!shown) return;
+  brought = { dance: JSON.stringify(motion), item: studio.motions[studio.active] };
+  finish('teach');
+}, (e) => toast(errorText(e), 'error'));
 
 const playground = createPlayground($('area-play'), {
   onChange: refresh,
@@ -52,13 +58,12 @@ function connections() {
 /** Opened files have no `own`: only what the app brought along by itself says no. */
 const isOwn = (item) => Boolean(item) && item.own !== false;
 
-/** The step from the playground to the Studio brings the dance along. Without one it is made first. */
+/** The step from the playground to the Studio brings the dance along, unless it is there already as it is now. Without one it is made first. */
 function danceOnRobot() {
   const dance = playground.dance();
-  const wasThere = isDone('motion');
-  const there = studio.motions.some(isOwn);
-  if (dance && !(wasThere && there)) return toStudio(dance);
-  if (wasThere || there) return go('studio', 'motion');
+  const isThere = JSON.stringify(dance) === brought.dance && studio.motions.includes(brought.item); // not when it waits for its own robot
+  if (dance && !isThere) return toStudio(dance);
+  if (dance || isDone('motion') || studio.motions.some(isOwn)) return go('studio', 'motion');
   toast(t('bridge.none'), 'info', '📷');
   return go('play', 'teach', { autoSim: true });
 }

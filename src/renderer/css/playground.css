@@ -267,9 +267,10 @@
   .problems p { margin: 0; font-weight: 700; color: #b42f2f; }
 
   .servo-card.compact { padding: 12px; gap: 8px; width: 200px; }
+  .servo-card.compact .card-head { gap: 6px; } /* so that "#12 · DRS-0101" fits beside the faces */
   .servo-card.compact .avatar { width: 42px; height: 42px; font-size: 22px; border-width: 3px; }
-  .servo-card.compact .name-input { font-size: 16px; }
-  .servo-card.compact .badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+  .servo-card.compact .name-input { font-size: 16px; padding-left: 3px; }
+  .servo-card.compact .badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; padding-left: 4px; }
   .servo-card.compact .mood { font-size: 28px; }
   .servo-card.compact .toggle { min-height: 40px; font-size: 15px; }
   .servo-card.compact .toggle small { font-size: 11px; }

@@ -2,7 +2,7 @@
 // robot (joints, limits, servos, poses, what is still unverified) comes from the file; there is no robot name here.
 // Without a connection only the picture moves. Connected, the green mark is where the robot says it
 // is, the blue handle where it should go.
-import { h, toast, confirmBox, isModalOpen, isTyping } from '../common/ui.js';
+import { h, toast, confirmBox, isModalOpen, takesSpace } from '../common/ui.js';
 import { t, language, errorText, onLanguage } from '../common/i18n.js';
 import { sound } from '../common/sound.js';
 import { pick } from '../words.js';
@@ -85,6 +85,7 @@ async function addFolder() {
   const n = added.robots.length;
   toast(n ? t('robots.added', { n }) : t('robots.addedNone'), n ? 'ok' : 'warn');
   render();
+  if (s.list.some((r) => r.id === s.id && r.folder === added.path)) await choose(s.id); // the user's own copy took the place of the robot on the screen
 }
 
 /** Takes a folder of the user off the list, and every robot that came with it. */
@@ -504,7 +505,7 @@ export function setupJointsTab(given) {
   window.robots.on('robot', onRobot);
   onLanguage(() => { if (s.robot) render(); });
   document.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || !s.active || isTyping() || isModalOpen()) return;
+    if (e.code !== 'Space' || !s.active || takesSpace() || isModalOpen()) return;
     e.preventDefault();
     stop();
   }, true);

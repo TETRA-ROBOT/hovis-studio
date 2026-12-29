@@ -146,6 +146,9 @@ function wayTo(here, goal, costs) {
   return way.length > 1 ? rounded(way) : [];
 }
 
+/** The place next to it with the most room. @param {Point} here somewhere with a way out */
+const roomiest = (here) => WAY_POINTS.filter((q) => gap(here, q) <= NEAR && isOpen(here, q)).reduce((a, b) => (b.price < a.price ? b : a));
+
 /** Takes the corners off: every point goes to the middle of the ones around it, the ends stay. @param {Point[]} way @returns {Point[]} */
 const rounded = (way) => way.map((_, i) => {
   const reach = Math.min(3, i, way.length - 1 - i);
@@ -340,7 +343,8 @@ class VirtualHovis {
     }
     goal.tries += 1;
     const there = gap(p, way[way.length - 1]) <= 0.12;
-    const to = way.slice(1, 6).findLast((q) => isOpen(p, q)) ?? way[1]; // a little ahead, or it would turn at every point
+    const atWall = clearance(this.truth.x, this.truth.y) < BODY + 0.02; // a step a little off the way could lead into it and is not made: first to where there is room
+    const to = atWall ? roomiest(p) : way.slice(1, 6).findLast((q) => isOpen(p, q)) ?? way[1]; // a little ahead, or it would turn at every point
     const turn = wrap((there ? goal.yaw : Math.atan2(to.y - p.y, to.x - p.x)) - p.yaw);
     if (Math.abs(turn) > (there ? 0.35 : 0.2)) return turn > 0 ? 'turn_left' : 'turn_right';
     if (!there) return 'forward';
@@ -351,7 +355,7 @@ class VirtualHovis {
 
   giveUpGoal() {
     this.endGoal('failed');
-    this.say('😥 목표점에 가지 못했어요. 길이 막혔거나 지도 밖이에요.');
+    return this.say('😥 목표점에 가지 못했어요. 길이 막혔거나 지도 밖이에요.', false);
   }
 
   /** @param {string} state */
@@ -397,8 +401,14 @@ class VirtualHovis {
     return this.say(on ? '💪 힘을 줬어요!' : '😴 힘을 뺐어요. 로봇을 손으로 받쳐 주세요!');
   }
 
+  /** Puts it somewhere else. A goal stays, but how near it has been does not count any more. @param {Pose} truth */
+  put(truth) {
+    this.truth = truth;
+    if (this.goal) Object.assign(this.goal, { best: Infinity, tries: 0 });
+  }
+
   resetPose() {
-    this.truth = { ...START };
+    this.put({ ...START });
     this.steps = 0;
     return this.say('📍 지금 자리를 출발점(0, 0)으로 정했어요.');
   }
@@ -444,6 +454,7 @@ class VirtualHovis {
     if (this.job) return this.say('😥 걸음 보정 중이에요. 끝나면 다시 해 주세요.', false);
     if (![x, y, yaw].every(Number.isFinite)) return this.say('😥 어디로 갈지 알 수 없어요. 지도를 다시 눌러 주세요.', false);
     this.goal = { x, y, yaw, state: 'moving', distance: gap(this.pose(), { x, y }), costs: costsTo({ x, y }), best: Infinity, tries: 0 };
+    if (!wayTo(this.pose(), this.goal, this.goal.costs).length) return this.giveUpGoal();
     return this.say(`🚶 (${x.toFixed(2)}, ${y.toFixed(2)}) 로 걸어가요.`);
   }
 
@@ -459,7 +470,7 @@ class VirtualHovis {
     if (!isFloor(x + START.x, y + START.y) || !Number.isFinite(yaw)) {
       return this.say('😥 거기에는 로봇이 서 있을 수 없어요. 벽과 가구가 없는 곳을 눌러 주세요.', false);
     }
-    this.truth = { x: x + START.x, y: y + START.y, yaw };
+    this.put({ x: x + START.x, y: y + START.y, yaw });
     return this.say(`📍 로봇이 (${x.toFixed(2)}, ${y.toFixed(2)}) 에 있다고 알려줬어요.`);
   }
 

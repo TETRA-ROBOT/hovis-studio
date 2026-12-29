@@ -1,6 +1,6 @@
 // Block programming: Blockly blocks for HOVIS / GENIBO and a small interpreter that runs them on the
 // 3D robot (and on the real robot when "진짜 로봇도 같이" is on). No eval: the page's CSP forbids it.
-import { state, on, emit, toast, showError, playMotion, stopMoving, stopPlayback, setPose, sendPose, homePose, jointLabel, isAway } from './app.js';
+import { state, on, emit, toast, showError, playMotion, stopMoving, stopPlayback, setPose, sendPose, homePose, jointLabel, awayMotion } from './app.js';
 import { startMotion } from './robot-tab.js';
 import { rawToDeg, degToRaw } from './viewer.js';
 import { language, onLanguage } from './common/i18n.js';
@@ -26,71 +26,86 @@ function motionOptions() {
   const gone = [...used].filter(([key]) => !motionOf(key)).map(([key, name]) => [tr('(없음) {name}', { name }), key]);
   return [...(there.length ? there : [[tr('(모션 없음)'), '-1']]), ...gone];
 }
-const jointOptions = () => {
+/** Joints that blocks ask for. One that the robot does not have stays in its block and says so, like a motion. */
+const asked = new Set();
+const jointFields = () => workspace.getAllBlocks(false).map((b) => b.getField('J')).filter(Boolean);
+
+function jointOptions() {
   const r = state.robot;
-  if (!r) return [['-', '-1']];
-  return r.motors.slice(0, r.motorCount).map((_, i) => [`${i} ${jointLabel(i)}`, String(i)]);
-};
+  const there = r ? r.motors.slice(0, r.motorCount).map((_, i) => [`${i} ${jointLabel(i)}`, String(i)]) : [['-', '-1']];
+  const gone = [...asked].filter((j) => !(Number(j) < (r?.motorCount ?? 0))).map((j) => [tr('(없음) {name}', { name: j }), j]);
+  return [...there, ...gone];
+}
 
 /** The program as it is kept. The names of its motions go along: after a restart nothing else is left of them. A blank one has nothing to remember. */
 function programOf() {
   const keys = new Set(motionBlocks().map((b) => b.getFieldValue('M')));
   for (const m of state.motions) if (keys.has(m.key) && !m.blank) used.set(m.key, m.name);
-  return { ...Blockly.serialization.workspaces.save(workspace), motions: Object.fromEntries([...used].filter(([key]) => keys.has(key))) };
+  for (const field of jointFields()) asked.add(field.getValue());
+  const named = [...used].filter(([key]) => keys.has(key) && !(motionOf(key) ?? awayMotion(key))?.blank);
+  return { ...Blockly.serialization.workspaces.save(workspace), motions: Object.fromEntries(named) };
 }
 
-/**
- * Puts a program on the table. A motion that is not there stays in its block and says so; no other one takes its place.
- * Nobody changed anything by hand, so there are no events: nothing to undo, and nothing is kept by itself.
- * @param {any} kept
- */
+/** For changes that nobody makes by hand: without events there is nothing to undo, and nothing is kept by itself. @param {() => void} change */
+function quietly(change) {
+  Blockly.Events.disable();
+  try {
+    change();
+  } finally {
+    Blockly.Events.enable();
+  }
+}
+
+/** Puts a program on the table. A motion or a joint that is not there stays in its block and says so; no other one takes its place. @param {any} kept */
 function load({ motions = {}, ...program }) {
   const keyNow = (key) => {
     if (motionOf(key)) return key;
     const name = Object.hasOwn(motions, key) ? String(motions[key]) : null;
     // Without a name it was a blank motion, or a program of an older version: that one kept the place in the list.
-    const item = isAway(key) ? null : name === null ? state.motions[Math.max(0, Number(key) || 0)] : namesake(name);
+    const item = awayMotion(key) ? null : name === null ? state.motions[Math.max(0, Number(key) || 0)] : namesake(name);
     if (!item) used.set(key, name ?? used.get(key) ?? tr('모션 {n}', { n: Number(key) + 1 || '?' }));
     return item?.key ?? key;
   };
   const visit = (part) => {
     if (!part || typeof part !== 'object') return;
     if (part.type === 'hovis_motion' && part.fields) part.fields.M = keyNow(String(part.fields.M));
+    if (part.fields?.J !== undefined) asked.add(String(part.fields.J));
     Object.values(part).forEach(visit);
   };
   visit(program);
-  Blockly.Events.disable();
-  try {
-    Blockly.serialization.workspaces.load(program, workspace);
-  } finally {
-    Blockly.Events.enable();
-  }
+  quietly(() => Blockly.serialization.workspaces.load(program, workspace));
+}
+
+/** Shows a choice with the list as it is now. */
+function choose(field, value) {
+  field.getOptions(false);
+  field.setValue(value);
+  field.forceRerender();
 }
 
 /** Motion blocks show the list as it is now: a new name, a motion that is back, or one that left with its robot. */
 function followMotions() {
   const replaced = new Set();
-  Blockly.Events.disable(); // nobody did this, so there is nothing to undo
-  try {
-    for (const block of motionBlocks()) {
-      const field = block.getField('M');
+  quietly(() => {
+    for (const field of motionBlocks().map((b) => b.getField('M'))) {
       const key = field.getValue();
       let now = key;
       if (key === '-1') now = state.motions[0]?.key ?? key; // made when there was no motion at all
       else if (!motionOf(key)) {
         if (!used.has(key)) used.set(key, field.getText()); // so far its name stands only on the block
-        if (!isAway(key)) now = namesake(used.get(key))?.key ?? key;
+        const away = awayMotion(key);
+        if (away?.blank) now = state.motions.find((m) => m.blank)?.key ?? key; // nobody has put anything into it: the blank one of this robot does as well
+        else if (!away) now = namesake(used.get(key))?.key ?? key;
       }
-      field.getOptions(false);
-      field.setValue(now);
-      field.forceRerender();
+      choose(field, now);
       if (now !== key) replaced.add(key);
     }
-  } finally {
-    Blockly.Events.enable();
-  }
+  });
   for (const key of replaced) used.delete(key);
 }
+
+/** Joint blocks name the joints of the robot that is there now. */
+const followJoints = () => quietly(() => jointFields().forEach((field) => choose(field, field.getValue())));
 
 /** Blockly's own words; index.html brings the Korean ones, the others are fetched when first needed. */
 const messages = { ko: { ...Blockly.Msg } };
@@ -407,6 +422,7 @@ export function setupBlocks() {
     } catch { /* old program from another version */ }
   };
   on('robot', restore);
+  on('robot', followJoints);
   restore();
   for (const event of ['robot', 'motions']) {
     on(event, () => {
@@ -432,6 +448,7 @@ export function setupBlocks() {
     const before = programOf();
     try {
       load(r.program);
+      workspace.clearUndo(); // it would put blocks of the old program into this one
       save();
     } catch {
       load(before); // half of the other one may be on the table

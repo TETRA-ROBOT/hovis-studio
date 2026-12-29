@@ -119,7 +119,7 @@ test('a goal ends: reached, blocked, called off or driven over', () => {
   assert.ok(hovis.pose().x > -0.48 && hovis.pose().x < -0.2, String(hovis.pose().x));
 
   for (const nowhere of [{ x: 1.1, y: 2.8 }, { x: 9, y: 0 }]) { // inside the desk, outside the room
-    hovis.goTo({ ...nowhere, yaw: 0 });
+    assert.equal(hovis.goTo({ ...nowhere, yaw: 0 }).ok, false); // it says so at once
     assert.deepEqual(hovis.plan(hovis.goal).poses, []);
     until('failed');
     assert.match(hovis.message, /길이 막혔거나/);
@@ -140,6 +140,30 @@ test('a goal ends: reached, blocked, called off or driven over', () => {
   hovis.drive(0, 0, -0.6);
   hovis.step(50);
   assert.deepEqual([hovis.goal.state, hovis.walk.name], ['canceled', 'turn_right']);
+});
+
+test('the goal is reached from the corner of a shelf, and from where somebody puts the robot on the way', () => {
+  const hovis = new VirtualHovis();
+  hovis.setMapping(true);
+  const until = (done) => { for (let ms = 0; ms < 600000 && !done(); ms += 50) hovis.step(50); };
+  const walkSteps = (walk, count) => {
+    hovis.walkSteps(walk, count);
+    until(() => !hovis.job);
+  };
+  walkSteps('turn_left', 3);
+  walkSteps('forward', 28);
+  near(hovis.pose().x, 0.87, 0.02); // the left end of the low shelf: it cannot go on from here
+  near(hovis.pose().y, 0.68, 0.02);
+  for (const [x, y] of [[0, 1.6], [0, 0.95]]) {
+    hovis.goTo({ x, y, yaw: 0 });
+    if (y === 0.95) {
+      until(() => hovis.goal.distance < 0.35);
+      assert.equal(hovis.setPose({ x: 2.05, y: -0.15, yaw: 0 }).ok, true);
+    }
+    until(() => hovis.goal.state !== 'moving');
+    assert.equal(hovis.goal.state, 'reached');
+    assert.ok(Math.hypot(hovis.pose().x - x, hovis.pose().y - y) <= 0.12);
+  }
 });
 
 test('a saved map comes back when finding the way on it', () => {

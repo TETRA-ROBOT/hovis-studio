@@ -80,11 +80,14 @@ const topModal = () => [...document.querySelectorAll('#overlay .modal-backdrop')
 /** True while any question is open (also the Studio's own <dialog>s): keyboard shortcuts keep quiet. */
 export const isModalOpen = () => Boolean(topModal() || document.querySelector('dialog[open]'));
 
-/** True where a key writes or chooses something: text and number boxes, lists. On sliders, buttons and checkboxes the space bar still means stop. */
+/** True where a key writes or chooses something: text and number boxes, lists. */
 export function isTyping(el = document.activeElement) {
   if (el?.tagName === 'INPUT') return !['range', 'button', 'submit', 'reset', 'checkbox'].includes(el.type);
   return ['TEXTAREA', 'SELECT'].includes(el?.tagName) || Boolean(el?.isContentEditable);
 }
+
+/** True where the space bar writes or chooses something. Everywhere else it means stop, also in a number box: no number has a space in it. */
+export const takesSpace = (el = document.activeElement) => isTyping(el) && el.type !== 'number';
 
 /**
  * Modal with buttons; resolves with the clicked button's value (Escape, a click outside -> null).

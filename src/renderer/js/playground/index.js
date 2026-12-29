@@ -1,6 +1,6 @@
 // 🎮 The playground area: which screen is open (connect, play, teach, care, learn, lab), its keys, and the
 // wiring of main-process events into the store. The shell around it draws the header, tabs and settings.
-import { attempt, clear, h, isModalOpen, isTyping, toast } from '../common/ui.js';
+import { attempt, clear, h, isModalOpen, takesSpace, toast } from '../common/ui.js';
 import { errorText, onLanguage, t } from '../common/i18n.js';
 import { load as loadPrefs, on as onPrefs } from '../common/prefs.js';
 import { sound } from '../common/sound.js';
@@ -209,7 +209,7 @@ export function createPlayground(root, hooks = {}) {
 
   /** Space = everybody freeze, whatever is focused (a kid hits it in a hurry), except while typing or answering. */
   function onKey(e) {
-    if (e.code !== 'Space' || !state.connection || isTyping() || isModalOpen()) return;
+    if (e.code !== 'Space' || !state.connection || takesSpace() || isModalOpen()) return;
     if (e.target.type !== 'checkbox') e.preventDefault(); // a checkbox has no other key: it is ticked as well
     if (e.repeat) return;
     if (name === 'play') emit('stop-all');

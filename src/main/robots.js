@@ -69,10 +69,10 @@ class RobotService {
 
   // ─── robots and their files ──────────────────────────────────────
 
-  /** Broken files are in the list too, with an `error` that says what to fix. A robot of the user says which folder to remove to be rid of it. */
+  /** Broken files are in the list too, by the name of their folder and with an `error` that says what to fix. A robot of the user says which folder to remove to be rid of it. */
   list() {
     return this.scan().map(({ id, source, folder, def, error }) => ({
-      ...(def ? summary(def) : { id, name: { ko: id, en: id }, summary: { ko: '', en: '' }, icon: '🤖', error: error.message }),
+      ...(def ? summary(def) : { id, name: { ko: path.basename(id), en: path.basename(id) }, summary: { ko: '', en: '' }, icon: '🤖', error: error.message }),
       source, ...(source === 'folder' && { folder }),
     }));
   }

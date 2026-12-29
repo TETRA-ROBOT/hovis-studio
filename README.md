@@ -150,13 +150,13 @@ HOVIS Studio ──Wi-Fi(rosbridge 9090)──> 로봇 컴퓨터 (Ubuntu 24.04 +
 - 지도를 그리려면 로봇에 2D 라이다가 있어야 해요 (드라이버가 `/scan`, frame `laser` 를 내면 돼요). 라이다가 없어도 조종·상태 보기·모션 실행은 돼요.
 - 길찾기(nav2)는 로봇 컴퓨터에 `sudo apt install ros-jazzy-navigation2 ros-jazzy-nav2-bringup` 이 있어야 해요. HOVIS 는 한 걸음씩 걸어서 느리고(초당 약 5cm) 제자리에서 도는 게 편해서, 이에 맞춘 설정(`config/hovis_nav2.yaml`)을 써요.
 - 걸음 보정을 하지 않으면 지도 위 자리와 길찾기가 어긋나기 쉬워요. 걷기 모션을 바꿨으면 다시 해 주세요.
-- 로봇도 ROS 도 없이 해 보려면 관제 화면의 **🧪 가상 HOVIS 로 연습하기**를 누르세요. 다른 컴퓨터에서 흉내 내려면 `node scripts/fake-hovis.js` 를 켜고 그 컴퓨터의 주소를 적어요. 가상 HOVIS 는 걸음이 설정보다 15% 짧아서 걸음 보정을 연습할 수 있어요.
+- 로봇도 ROS 도 없이 해 보려면 관제 화면의 **🧪 가상 HOVIS 로 연습하기**를 누르세요. 벽과 가구를 돌아서 목표점까지 걸어가고, 걸음이 설정보다 15% 짧아서 걸음 보정도 연습할 수 있어요. 다른 컴퓨터에서 흉내 내려면 `node scripts/fake-hovis.js` 를 켜고 그 컴퓨터의 주소를 적어요.
 
 ## 🎚️ 로봇 더하기
 
 관절 조절 화면은 로봇을 이름으로 알지 않아요. 관절, 서보, 각도 범위, 자세, 모양을 모두 **로봇 정의 파일**에서 읽어요. 원본은 `hovis_buddy` 저장소(아직 GitHub 에 없어요)의 `robots/` 에 있고, 형식과 새 로봇을 넣는 순서도 그곳의 README 에 있어요.
 
-- **써 보기만 할 때**: 관절 조절 화면의 **➕ 폴더 더하기**로 `robot.yaml` 이 든 폴더를 골라요.
+- **써 보기만 할 때**: 관절 조절 화면의 **➕ 폴더 더하기**로 `robot.yaml` 이 든 폴더를 골라요. 로봇 카드의 **×** 를 누르면 목록에서 빠져요. 파일은 그대로 남아요.
 - **앱에 넣을 때**: `hovis_buddy` 를 이 폴더 옆에 두고 `npm run robots:sync` 를 실행해요. 파일에 틀린 곳이 있으면 몇 번째 줄인지 알려 주고 아무것도 복사하지 않아요. `src/robots/` 는 이 명령이 만드는 복사본이라 손으로 고치지 않아요.
 
 진짜 로봇과는 rosbridge 로 이야기해요. 쓰는 ROS 이름은 `src/core/robot-ros.js` 한 곳에 있어요. **로봇 쪽 ROS 패키지는 아직 없어요.** 지금은 가상 로봇으로만 움직일 수 있어요.
@@ -210,6 +210,7 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.k
 - **관절 조절로 진짜 로봇 움직이기**: 로봇 쪽 ROS 패키지(hovis_buddy)가 아직 없어요. Arm S 는 서보 번호·방향·영점도 아직 정해지지 않았어요.
 - **관제의 실제 ROS 검증**: 길찾기(nav2)·지도 그리기(slam_toolbox)는 가짜 로봇과 ROS 를 흉내 낸 시험으로만 확인했어요. 실제 ROS 2 Jazzy 와 로봇에서는 아직 시험하지 못해서, nav2 설정은 로봇에 맞춰 고쳐야 할 수 있어요.
 - **실제 로봇 검증**: 다운로드 절차는 DR-SIM 을 분석해 그대로 구현했고 가상 로봇으로 시험했지만, 실제 DRC-005T 로봇에서는 아직 시험하지 못했어요. 처음 쓰실 때는 중요한 모션을 DR-SIM 으로 백업해 두세요.
+- **Windows 에서 켜 보기**: 놀이터를 합친 지금 버전은 Ubuntu 에서만 시험했어요. Windows 와 설치 파일로 만든 앱에서는 아직 확인하지 못했어요. 화면 배율이 125%, 150% 일 때의 다이얼과 카드 크기도요.
 
 ## 개발
 
@@ -217,6 +218,7 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.k
 npm install
 npm start                # 앱 실행
 npm run start:virtual    # 앱 실행, 가상 장치만: 진짜 시리얼 포트도 네트워크의 로봇도 열지 않아요
+npm run start:sim        # 앱 실행, 놀이터에서 가상 서보로 바로 시작 (진짜 포트도 쓸 수 있어요)
 npm run preview          # 브라우저로 보기, 가상 장치만
 npm test                 # 테스트 (HOVIS_DRSIM_DIR 를 DR-SIM 폴더로 두면 실제 파일 테스트도 돌아가요)
 npm run robots:sync      # ../hovis_buddy/robots 를 검사하고 src/robots 로 복사 (-- --check 는 비교만)
@@ -226,6 +228,8 @@ node scripts/walkthrough.js <폴더>   # 주요 화면을 자동으로 조작·�
 npm run dist:win         # Windows 설치 파일 (Windows 에서)
 npm run dist:linux       # Ubuntu 설치 파일 (Linux 에서)
 ```
+
+Windows 파일에 서명하려면 인증서를 `CSC_LINK`, 비밀번호를 `CSC_KEY_PASSWORD` 환경 변수에 넣고 `npm run dist:win` 을 실행해요. 아직 해 본 적은 없어요.
 
 | 폴더 | 내용 |
 |---|---|

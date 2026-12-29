@@ -1,7 +1,7 @@
 // "관제": HOVIS Lite·Fighter running herkulex_buddy (ROS 2). Robot list, live map with the robot and
 // its laser, walking by buttons or keyboard, mapping, motions and servo status.
 import { on, toast, errorText } from './app.js';
-import { confirmBox, h, isModalOpen, isTyping } from './common/ui.js';
+import { confirmBox, h, isModalOpen, isTyping, takesSpace } from './common/ui.js';
 import { onLanguage } from './common/i18n.js';
 import { tr, trReply } from './tr.js';
 
@@ -737,8 +737,8 @@ function setupDriving() {
   // the key itself, not what it writes: with Korean input on, W writes ㅈ
   const keyOf = (e) => (e.code === 'Space' ? ' ' : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : e.key).toLowerCase();
   window.addEventListener('keydown', (e) => {
-    if (!fleet.active || isTyping(e.target) || isModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
     const key = keyOf(e);
+    if (!fleet.active || (key === ' ' ? takesSpace : isTyping)(e.target) || isModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (key === 'escape' && fleet.mode !== 'view') {
       setMode('view');
       return;

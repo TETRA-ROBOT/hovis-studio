@@ -140,6 +140,7 @@ test('a broken copy of a bundled robot does not hide the good one', (t) => {
   const list = service.list();
   assert.equal(list.length, 2);
   assert.equal(new Set(list.map((r) => r.id)).size, 2, 'every card has its own id');
+  assert.equal(list[1].name.ko, 'duck', 'the name of its folder, not the whole path');
   assert.equal(service.load('duck').source, 'app');
   assert.match(list[1].error, /dir/);
   settings.set('robotFolders', 'nonsense');

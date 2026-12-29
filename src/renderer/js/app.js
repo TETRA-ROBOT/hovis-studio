@@ -1,7 +1,7 @@
 // The Studio area: robot choice, pose editing, motion timeline, playback, connection to the DRC-005T.
 // The header, the tabs and the other areas are in shell.js; main.js puts everything together.
 import { Viewer, rawToDeg, degToRaw, initPoseRaw } from './viewer.js';
-import { toast as bubble, confirmBox, isModalOpen, isTyping } from './common/ui.js';
+import { toast as bubble, confirmBox, isModalOpen, takesSpace } from './common/ui.js';
 import { errorText as commonErrorText, onLanguage, t } from './common/i18n.js';
 import { pickText, tr, translatePage } from './tr.js';
 import { setupBlocks } from './blocks.js';
@@ -152,8 +152,8 @@ function demoPoses(robot) {
 /** Motions for robots with another number of joints. They come back with such a robot: nothing the user made is dropped. */
 const shelf = new Map(); // joints -> motions
 const shelved = () => [...shelf.values()].flat();
-/** Away with its robot, not gone. @param {string} key */
-export const isAway = (key) => shelved().some((item) => item.key === key);
+/** A motion that is away with its robot, not gone. @param {string} key */
+export const awayMotion = (key) => shelved().find((item) => item.key === key);
 
 function takeMotionsFor(axes) {
   for (const item of state.motions) if (item.motion.axes !== axes) shelf.set(item.motion.axes, [...(shelf.get(item.motion.axes) ?? []), item]);
@@ -516,15 +516,18 @@ export function playMotion(motion, opts = {}) {
   stopPlayback();
   clearTimeout(liveTimer); // a pose still on its way out would cut the first frame short
   return new Promise((resolve) => {
-    const total = T.duration(motion.frames);
-    const start = performance.now();
+    let start = performance.now();
     const startPose = state.pose.slice();
     let sent = -1;
     state.playing = { motion, resolve, raf: 0, onlyShow: opts.onlyShow };
     const tick = () => {
       if (!state.playing || state.playing.motion !== motion) return resolve();
+      const total = T.duration(motion.frames); // each time: times are tuned while a loop plays
       let t = performance.now() - start;
-      if (opts.loop && total > 0) t %= total;
+      if (opts.loop && total > 0 && t >= total) {
+        start += t - (t % total);
+        t %= total;
+      }
       const pose = state.pose.slice();
       T.poseAt(motion.frames, t, motion.frames.length ? startPose.slice(0, motion.axes) : startPose).forEach((p, k) => { pose[k] = p; });
       viewer.setPose(pose);
@@ -736,7 +739,7 @@ $('pause-btn').addEventListener('click', () => stopMoving(true));
 let stopPress = false; // this press of the space bar was a stop: however long it lasts, it must not press the button that has the focus
 document.addEventListener('keydown', (e) => { // the space bar means stop, as in every area
   if (e.code !== 'Space') return;
-  if (!e.repeat) stopPress = Boolean(state.playing || state.running || state.stored.size) && !isTyping() && !isModalOpen();
+  if (!e.repeat) stopPress = Boolean(state.playing || state.running || state.stored.size) && !takesSpace() && !isModalOpen();
   if (!stopPress) return;
   e.preventDefault();
   if (!e.repeat) stopMoving(true);

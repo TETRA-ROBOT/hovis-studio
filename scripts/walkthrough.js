@@ -1,9 +1,12 @@
 // Dev only: goes through the whole app the way a beginner would, headless and with virtual devices,
 // checks what should happen and takes a picture of every main screen.
-//   node scripts/walkthrough.js <folder> [1440x900]      every part at the same time, each in an app of its own
+//   node scripts/walkthrough.js <folder> [1440x900]      every part in an app of its own, five at a time
 //   WALK=joints node scripts/shots.js <folder> scripts/walkthrough.js      one part (without WALK: one after the other)
 const { spawn } = require('node:child_process');
 const path = require('node:path');
+
+/** The 3D pictures are drawn by the processor here: more apps than this would only wait for each other. */
+const AT_ONCE = 5;
 
 /** Helpers for one running app. @param {{ js: (code: string) => Promise<any>, wait: (ms: number) => Promise<void> }} app */
 function helpers({ js, wait }) {
@@ -25,21 +28,26 @@ function helpers({ js, wait }) {
     /** Clicks the first visible button whose text contains this. */
     press: (label, inside = 'body') => js(`(() => { const e = [...document.querySelectorAll(${text(`${inside} button`)})].find((b) => b.offsetParent && b.textContent.includes(${text(label)}));
       if (!e) throw new Error('no button: ' + ${text(label)}); e.click(); })()`),
-    /** Answers the open question with its main (last) button. */
+    /** Answers the open question (the top one) with its main (last) button. */
     yes: async () => {
-      if (await until('a question is open', "document.querySelector('#overlay .modal-actions .btn:last-child')")) await js("document.querySelector('#overlay .modal-actions .btn:last-child').click()");
+      if (await until('a question is open', "document.querySelector('#overlay .modal-actions .btn:last-child')")) await js("[...document.querySelectorAll('#overlay .modal-actions .btn:last-child')].at(-1).click()");
     },
     quiet: async () => {
       if (!(await until('messages go away', "!document.querySelector('.toast')", 20000))) console.log(`     still there: ${await js("[...document.querySelectorAll('.toast')].map((e) => e.textContent).join(' | ')")}`);
     },
     go: async (area, tab) => { await js(`window.__app.go(${text(area)}, ${text(tab ?? null)} ?? undefined)`); await wait(450); },
     key: (code, key) => js(`document.dispatchEvent(new KeyboardEvent('keydown', { code: ${text(code)}, key: ${text(key)}, bubbles: true, cancelable: true }))`),
+    /** Puts a value into a field, as typing does; `nth` when there are several. */
+    type: (selector, value, nth = 0) => js(`(() => { const e = document.querySelectorAll(${text(selector)})[${nth}]; if (!e) throw new Error('nothing to type into: ' + ${text(selector)});
+      e.value = ${text(String(value))}; for (const what of ['input', 'change']) e.dispatchEvent(new Event(what, { bubbles: true })); })()`),
+    /** Waits until a message says this. */
+    told: (what, words, ms) => until(what, `document.getElementById('toasts').textContent.includes(${text(words)})`, ms),
   };
 }
 
 const PARTS = {
   /** Home, then playing with virtual servos, then their dance on a 3D robot. */
-  async play({ js, shot, wait, until, check, click, press, go, quiet }) {
+  async play({ js, shot, wait, until, check, click, press, go, quiet, type }) {
     await until('home is open', "document.body.dataset.area === 'home' && document.querySelectorAll('.home-step').length === 6");
     await shot('01-home');
     await click('.home-main');
@@ -50,6 +58,19 @@ const PARTS = {
     await wait(900);
     await shot('02-play');
     await press('멈춰', '#area-play');
+    const [one, angle] = ['#area-play .servo-card[data-id="1"]', (deg) => `document.querySelector('#area-play .servo-card[data-id="1"] .dial-label').textContent === '${deg}°'`];
+    await press('+90°', one);
+    await until('a servo turns to 90°', angle(90));
+    await click(`${one} .color-dot[data-color="red"]`);
+    await until('and shines red', `document.querySelector('${one} .color-dot.active')?.dataset.color === 'red'`);
+    await press('바퀴', one);
+    await type(`${one} .wheel-slider`, 600);
+    await until('as a wheel it goes on turning', `!(${angle(90)}) && !(${angle(0)})`);
+    await press('멈춤', one);
+    await wait(400);
+    const rest = await js(`document.querySelector('${one} .dial-label').textContent`);
+    await wait(400);
+    check('and stops when it is told to', (await js(`document.querySelector('${one} .dial-label').textContent`)) === rest, rest);
     await go('play', 'teach');
     for (const pose of [[1, 40, 2, -30, 3, 60], [1, -40, 2, 30, 3, -20], [1, 30, 2, 30, 3, 30], [1, 0, 2, 0, 3, 0]]) {
       await js(`window.playground.call('moveMany', [${[0, 2, 4].map((i) => `{ id: ${pose[i]}, angle: ${pose[i + 1]} }`).join(',')}], 250)`);
@@ -66,7 +87,7 @@ const PARTS = {
     await go('play', 'teach');
     await wait(500);
     const inSight = (selector) => `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })()`;
-    check('the servos and the play buttons are in sight together', (await js(inSight('#area-play .playbar'))) && (await js(inSight('#area-play .dial'))));
+    await until('the servos and the play buttons are in sight together', `${inSight('#area-play .playbar')} && ${inSight('#area-play .dial')}`);
     await shot('03-teach');
     await press('3D 로봇', '#area-play');
     await until('robot question', "document.querySelector('.bridge-robots')");
@@ -90,35 +111,6 @@ const PARTS = {
     check('the steps that were done are ticked', ['play', 'motion'].every((x) => done.includes(x)), done.join(', '));
   },
 
-  /** The other playground screens. */
-  async care({ js, shot, wait, until, check, click, go }) {
-    await click('.home-step[data-step="motion"]');
-    await until('without a dance, putting it on a robot begins with making one', "window.__app.place().tab === 'teach' && document.querySelector('.btn-snap')", 20000);
-    check('and says so', await js("/찰칵/.test(document.getElementById('toasts').textContent)"));
-    await go('home');
-    await click('.home-second');
-    await until('for the own servos a cable can be chosen', "window.__app.place().tab === 'connect' && document.querySelector('#area-play .choice-real') && !window.__app.playground.connection()");
-    await go('home');
-    await click('.home-main');
-    await until('servo cards', "document.querySelectorAll('#area-play .servo-card').length >= 3", 20000);
-    await go('play', 'care');
-    await wait(500);
-    await shot('08-care');
-    await go('play', 'learn');
-    await wait(400);
-    await shot('09-learn');
-    await js("window.__app.expert(true)");
-    await go('play', 'lab');
-    await wait(900);
-    await shot('10-lab');
-    await click('#lang-btn');
-    await wait(500);
-    await shot('11-lab-english');
-    await go('play', 'play');
-    await wait(500);
-    await shot('12-play-english');
-  },
-
   /** The Studio: building, motions, blocks, loading a DRC-005T, zero calibration. */
   async studio({ js, shot, wait, until, check, click, go, quiet, yes, key }) {
     await js("window.__studio.selectRobot('kit:humanoid-20')");
@@ -134,18 +126,27 @@ const PARTS = {
     check('there is room for the list of joints', list >= 200, `${Math.round(list)} px`);
     await shot('14-motion');
     await go('studio', 'blocks');
-    const blockText = "window.__blocks.workspace.getBlocksByType('hovis_motion')[0]?.getField('M').getText()";
-    await js(`(() => { const ws = window.__blocks.workspace; ws.clear();
-      Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'hovis_motion', x: 60, y: 50, fields: { M: window.__studio.state.motions.at(-1).key } }] } }, ws); })()`);
-    const name = await js(blockText);
+    const blockTexts = "window.__blocks.workspace.getAllBlocks(true).map((b) => (b.getField('M') ?? b.getField('J'))?.getText()).filter(Boolean).join(' | ')";
+    /** A program that plays a motion of the list, and then what comes `next`. */
+    const programWithMotion = (nth, next) => js(`(() => { const ws = window.__blocks.workspace; ws.clear();
+      Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'hovis_motion', x: 60, y: 50, fields: { M: window.__studio.state.motions.at(${nth}).key }, next: ${JSON.stringify(next)} }] } }, ws); })()`);
+    await programWithMotion(-1, { block: { type: 'hovis_joint', fields: { J: '15', MS: 300 } } });
+    const wanted = await js(blockTexts);
+    const name = await js('window.__studio.state.motions.at(-1).name');
     await click('#prog-run');
     await until('the motion block plays', 'window.__studio.state.playing');
     await click('#prog-stop');
     await until('a program that was stopped says so', "document.getElementById('prog-state').textContent === '멈췄어요'");
     await js("window.__studio.selectRobot('kit:3dof-gripper')");
-    await until('a motion that another robot has not is marked in its block', `${blockText} === '(없음) ${name}'`);
+    await until('blocks keep the motion and the joint that another robot has not', `${blockTexts} === '(없음) ${name} | (없음) 15'`);
     await js("window.__studio.selectRobot('kit:humanoid-20')");
-    await until('the block has its motion back', `${blockText} === ${JSON.stringify(name)}`);
+    await until('and have them back with their own robot', `${blockTexts} === ${JSON.stringify(wanted)}`);
+    await programWithMotion(0);
+    await js("window.__studio.selectRobot('kit:3dof-gripper')");
+    await until('a motion nobody has touched is as good as the one of the other robot', `${blockTexts} === '새 모션 1'`);
+    await click('#prog-run');
+    await until('and the program runs there', "document.getElementById('prog-state').textContent === '끝났어요'");
+    await js("window.__studio.selectRobot('kit:humanoid-20')");
     await click('#motion-list li:last-child');
     await js(`(() => { const ws = window.__blocks.workspace; ws.clear(); const num = (n) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
       Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'controls_repeat_ext', x: 60, y: 50,
@@ -229,6 +230,7 @@ const PARTS = {
     await press('힘주기', '#tab-joints');
     await until('holding', `${s}.status.torque === true`);
     await js('window.__app.joints.move({ base_yaw: 90 }, { least: 3 })');
+    await js("document.querySelector('.joint-row[data-joint=\"base_yaw\"] input[type=number]').focus()"); // in a number box, too
     await wait(900);
     await key('Space', ' ');
     await wait(400);
@@ -280,13 +282,173 @@ const PARTS = {
     await wait(500);
     await shot('29-fleet-english');
   },
+
+  /** The rest of the fleet screen: measuring a step, and finding the way on a map that was saved. */
+  async maps({ js, win, wait, until, check, click, go, yes, type, told }) {
+    const st = 'window.__fleet.status.get(window.__fleet.selected)';
+    await go('robot', 'fleet');
+    await click('#fleet-practice');
+    await until('practice HOVIS is connected', st, 10000);
+    await click('#fleet-mapping'); // only with a map the lidar can tell how far it went
+    await until('there is a map', `${st}?.mapping && ${st}.pose_frame === 'map' && window.__fleet.map`, 10000);
+    const forward = `${st}.walks.find((w) => w.walk === 'forward')`;
+    const before = await js(`${forward}.dx`);
+    await type('#walk-cal-count', 3);
+    await click('#walk-cal-run');
+    await until('three steps are measured with the lidar', "Number(document.getElementById('walk-cal-dx').value) > 5 && !window.__fleet.walkCal?.running", 15000);
+    await click('#walk-cal-save');
+    await yes();
+    await until('the robot keeps how far a step really goes', `${forward}.dx < ${before} - 0.004`);
+    check('the walking step is corrected', true, `${(before * 100).toFixed(1)} → ${((await js(`${forward}.dx`)) * 100).toFixed(1)} cm`);
+
+    await type('#fleet-map-name', '우리집 거실');
+    await click('#fleet-save-map');
+    await until('the robot keeps the map', "[...document.getElementById('fleet-nav-map').options].some((o) => o.value === '우리집 거실')");
+    await type('#fleet-nav-map', '우리집 거실');
+    await click('#fleet-nav-start');
+    await yes();
+    await told('finding the way on the saved map', '지도로 길찾기를 켰어요');
+    await click('#fleet-fit');
+    await wait(500);
+    /** Clicks a place on the map with the real mouse. */
+    const tap = async (x, y) => {
+      const at = await js(`(() => { const r = document.getElementById('fleet-canvas').getBoundingClientRect(); const v = window.__fleet.view;
+        return { x: Math.round(r.left + r.width / 2 + (${x} - v.cx) * v.scale), y: Math.round(r.top + r.height / 2 - (${y} - v.cy) * v.scale) }; })()`);
+      for (const event of ['mouseMove', 'mouseDown', 'mouseUp']) win.webContents.sendInputEvent({ type: event, ...at, button: 'left', clickCount: 1 });
+      await wait(200);
+    };
+    const near = (x, y, m) => `Math.hypot(${st}.x - (${x}), ${st}.y - (${y})) < ${m}`;
+    await click('#fleet-pose-mode');
+    await tap(1.6, 0);
+    await until('the robot is told where it stands', near(1.6, 0, 0.1));
+    await click('#fleet-goal-mode');
+    await tap(1.3, 0);
+    await until('and walks to the goal picked on the map', `${st}.goal_state === 'reached' && ${near(1.3, 0, 0.15)}`, 30000);
+    await click('#fleet-nav-stop');
+    await until('finding the way is off again', `!${st}.navigation`);
+  },
+
+  /** Home without a dance, then looking after servos and learning about them. */
+  async care({ js, shot, wait, until, check, click, press, go, yes, type, told, quiet }) {
+    await click('.home-step[data-step="motion"]');
+    await until('without a dance, putting it on a robot begins with making one', "window.__app.place().tab === 'teach' && document.querySelector('.btn-snap')", 20000);
+    check('and says so', await js("/찰칵/.test(document.getElementById('toasts').textContent)"));
+    await go('home');
+    await click('.home-second');
+    await until('for the own servos a cable can be chosen', "window.__app.place().tab === 'connect' && document.querySelector('#area-play .choice-real') && !window.__app.playground.connection()");
+    await go('home');
+    await click('.home-main');
+    await until('servo cards', "document.querySelectorAll('#area-play .servo-card').length >= 3", 20000);
+    await go('play', 'care');
+    await until('the check-up shows model and voltage', "/DRS-\\d{4}.*\\d V/s.test(document.querySelector('.care .health').textContent)");
+    await shot('08-care');
+    await js("document.querySelectorAll('.care .pick')[2].click()");
+    await type('.care .num-input.big', 7);
+    await press('바꾸기', '.care .care-card');
+    await yes();
+    await told('a servo gets another number', '3번 친구가 이제 7번이에요');
+    await press('다시 시작하기', '.care');
+    await told('and starts again', '다시 시작했어요');
+    await press('다시 찾기', '.care');
+    await told('looking for servos finds all three', '3명 찾았어요', 30000);
+    check('the changed one by its new number', await js("/#7/.test(document.querySelector('.care .picker').textContent) && !/#3/.test(document.querySelector('.care .picker').textContent)"));
+    await click('#settings-btn');
+    await js("[...document.querySelectorAll('.settings .switch')].at(-1).click()");
+    await until('expert mode asks a grown-up first', "document.querySelector('#overlay .num-input.big')");
+    await js("(() => { const e = document.querySelector('#overlay .num-input.big'); const [, a, b] = /(\\d+) × (\\d+)/.exec(e.closest('.modal').textContent); e.value = a * b; })()");
+    await yes();
+    await until('and is on after the right answer', "[...document.querySelectorAll('.settings .switch')].at(-1).classList.contains('on')");
+    await yes();
+    const gain = "document.querySelector('.gain-grid input')?.value";
+    await until('the tools for experts read the gains', gain);
+    const before = await js(gain);
+    await type('.gain-grid input', 555);
+    await press('쓰기', '.care-card:has(.gain-grid)');
+    await told('and write them', '썼어요!');
+    await press('읽기', '.care-card:has(.gain-grid)');
+    await until('the servo has the new one', `${gain} === '555'`);
+    await press('공장 초기화', '.care');
+    await yes();
+    await told('a factory reset', '처음 상태로 돌아갔어요');
+    await press('읽기', '.care-card:has(.gain-grid)');
+    await until('brings the old one back', `${gain} === '${before}'`);
+
+    await go('play', 'learn');
+    await quiet();
+    await shot('09-learn');
+    await press('전압', '.learn-nav');
+    const sum = "document.querySelector('.calc-out')?.textContent ?? ''";
+    await until('the calculator starts with four servos', `(${sum}).includes('서보 4개')`);
+    await type('.calc-inputs input', 10);
+    await until('and works out the power for ten', `(${sum}).includes('서보 10개')`);
+    await press('프로그래밍', '.learn-nav');
+    await until('a packet is there to look at', "document.querySelector('.packet-hex')");
+    await press('불 켜기', '.learn');
+    await until('one that switches a light on', "/RAM_WRITE/.test(document.querySelector('.packet-out').textContent)");
+    await press('이 패킷 보내기', '.learn');
+    await until('the servo shines green', "window.playground.call('readMemory', 1, 'ram').then((r) => r.values.ledControl === 1)");
+    // our own observer hears of it right after the one of the lesson
+    await js(`new Promise((seen) => { const end = document.querySelector('.learn-end'); end.scrollIntoView();
+      new IntersectionObserver((list, self) => { if (list.some((e) => e.isIntersecting)) { self.disconnect(); seen(); } }).observe(end); })`);
+    await go('home');
+    check('a lesson read to its end is ticked at home', await js(`document.querySelector('.home-step[data-step="learn"]').classList.contains('done')`));
+  },
+
+  /** The laboratory for experts: registers, graph, check-up by repetition, packets. */
+  async lab({ js, shot, wait, until, check, click, press, go, yes, type, told, quiet }) {
+    await click('.home-main');
+    await until('servo cards', "document.querySelectorAll('#area-play .servo-card').length >= 3", 20000);
+    await press('모두 힘주기', '#area-play');
+    await js('window.__app.expert(true)');
+    await go('play', 'lab');
+    await until('the table of registers', "document.querySelectorAll('.reg-table tbody tr').length > 30");
+    await shot('10-lab');
+    const led = '.reg-input[data-key="ledControl"]';
+    await type(led, 2);
+    await js(`document.querySelector('${led}').closest('tr').querySelector('button').click()`);
+    await told('a register is written', '= 2');
+    await until('the table shows its new value', `document.querySelector('${led}').closest('tr').children[2].textContent === '2'`);
+    await press('RAM → EEP', '.lab');
+    await yes();
+    await told('RAM is kept in EEP', 'EEP 에 저장했어요');
+
+    await press('그래프', '.lab-nav');
+    const pos = "Number(/pos (\\d+)/.exec(document.querySelector('.readout').textContent)?.[1] ?? NaN)";
+    await until('the graph draws what comes in', `${pos} > 0`);
+    await press('▶ A', '.lab');
+    await until('and shows the servo turn to one side', `${pos} < 400`);
+    await press('▶ C', '.lab');
+    await until('and to the other', `${pos} > 600`);
+
+    await press('반복 점검', '.lab-nav');
+    for (const nth of [1, 3, 5]) await type('.aging-grid input', 200, nth);
+    await type('.lab-side > .inline input', 50, 1);
+    await type('.lab-side > .inline input', 1, 2);
+    await press('점검 시작', '.lab');
+    await until('a check-up of one round ends well', "/모두 목표에 잘 도착했어요/.test(document.querySelector('.verdict').textContent) && /점검 시작/.test(document.querySelector('.lab-side .btn-primary').textContent)", 20000);
+
+    await press('패킷 창', '.lab-nav');
+    await wait(300);
+    await type('.send-row .num-input', 2);
+    await js("[...document.querySelectorAll('.send-row button')].at(-1).click()");
+    await told('a servo answers a packet made by hand', '대답 1개를 받았어요');
+    await until('and the window shows question and answer', "document.querySelector('.console-log .pkt.tx') && document.querySelector('.console-log .pkt.rx')");
+
+    await press('레지스터', '.lab-nav');
+    await click('#lang-btn');
+    await quiet();
+    await shot('11-lab-english');
+    await go('play', 'play');
+    await wait(500);
+    await shot('12-play-english');
+  },
 };
 
 module.exports = async (app) => {
   const size = /^(\d+)x(\d+)$/.exec(process.env.WALK_SIZE ?? '');
   if (size) app.win.setContentSize(Number(size[1]), Number(size[2]));
   const tools = helpers(app);
-  const shot = async (name) => { await app.wait(400); await app.shot(name); }; // five apps at once: the last change takes a moment to reach the screen
+  const shot = async (name) => { await app.wait(400); await app.shot(name); }; // several apps at once: the last change takes a moment to reach the screen
   for (const name of process.env.WALK ? [process.env.WALK] : Object.keys(PARTS)) {
     await app.js("window.__app.go('home'); if (document.documentElement.lang !== 'ko') document.getElementById('lang-btn').click()");
     await app.wait(300);
@@ -295,19 +457,22 @@ module.exports = async (app) => {
   if (tools.failures.length) process.exitCode = 1;
 };
 
-/** Every part in an app of its own, all at once. */
+/** Every part in an app of its own, a few at a time. */
 async function runAll(folder, size = '1440x900') {
-  const runs = Object.keys(PARTS).map((name) => new Promise((resolve) => {
+  const waiting = Object.keys(PARTS);
+  const run = (name) => new Promise((resolve) => {
     let out = '';
     const child = spawn(process.execPath, [path.join(__dirname, 'shots.js'), folder, __filename], { env: { ...process.env, WALK: name, WALK_SIZE: size } });
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (d) => { out += d; });
     child.on('close', (code) => {
       const bad = code !== 0 || /^FAIL|\[renderer/m.test(out);
       console.log(`── ${name}: ${bad ? 'PROBLEMS' : 'everything worked'}\n${out.split('\n').filter((line) => line && !line.startsWith('saved')).join('\n')}\n`);
-      resolve(!bad);
+      if (bad) process.exitCode = 1;
+      resolve();
     });
-  }));
-  if (!(await Promise.all(runs)).every(Boolean)) process.exitCode = 1;
+  });
+  const worker = async () => { while (waiting.length) await run(waiting.shift()); };
+  await Promise.all(Array.from({ length: AT_ONCE }, worker));
 }
 
 if (require.main === module) runAll(path.resolve(process.argv[2] ?? 'screenshots'), process.argv[3]);
