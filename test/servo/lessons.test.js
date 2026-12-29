@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const L = require('../src/core/lessons');
-const P = require('../src/core/protocol');
+const L = require('../../src/core/servo/lessons');
+const P = require('../../src/core/herkulex');
 
 // Packets printed in the official manuals must come out byte for byte.
 test('RAM_WRITE examples match the DRS-0101 manual p.44', () => {

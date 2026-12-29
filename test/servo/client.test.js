@@ -1,10 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const P = require('../src/core/protocol');
-const { SimBus } = require('../src/core/sim-bus');
-const { ServoClient } = require('../src/core/servo-client');
-const { MotionPlayer, builtinMotion, validateMotion, BUILTIN_EMOJI } = require('../src/core/motion');
+const P = require('../../src/core/herkulex');
+const { SimBus } = require('../../src/core/servo/sim-bus');
+const { ServoClient } = require('../../src/core/servo/servo-client');
+const { MotionPlayer, builtinMotion, validateMotion, BUILTIN_EMOJI } = require('../../src/core/servo/motion');
 
 function world() {
   const clock = { now: 100 };

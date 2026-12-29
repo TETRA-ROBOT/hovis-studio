@@ -4,7 +4,7 @@
  * High-level servo operations on top of a bus (SerialBus or SimBus). Same vocabulary as the
  * Python `Buddy` class so kids who move from the app to Python code recognise the words.
  */
-const P = require('./protocol');
+const P = require('../herkulex');
 const M = require('./models');
 const S = require('./status');
 const R = require('./registers');

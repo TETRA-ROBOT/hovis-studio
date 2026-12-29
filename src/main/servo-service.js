@@ -4,17 +4,17 @@
  * Owns the bus, the ServoClient, status polling and motion playback for the window.
  * The renderer reaches it only through the whitelisted method names in METHODS.
  */
-const { SerialBus, BusError } = require('../core/serial-bus');
-const { SimBus } = require('../core/sim-bus');
-const { ServoClient, sleep } = require('../core/servo-client');
-const { MotionPlayer, builtinMotion, validateMotion, BUILTIN_EMOJI } = require('../core/motion');
-const { AgingTest } = require('../core/aging');
-const { MODELS, SAFE_ANGLE, getSpec } = require('../core/models');
-const P = require('../core/protocol');
+const { SerialBus, BusError } = require('../core/servo/serial-bus');
+const { SimBus } = require('../core/servo/sim-bus');
+const { ServoClient, sleep } = require('../core/servo/servo-client');
+const { MotionPlayer, builtinMotion, validateMotion, BUILTIN_EMOJI } = require('../core/servo/motion');
+const { AgingTest } = require('../core/servo/aging');
+const { MODELS, SAFE_ANGLE, getSpec } = require('../core/servo/models');
+const P = require('../core/herkulex');
 const { BAUD_CODES, MAX_ID } = P;
-const R = require('../core/registers');
-const S = require('../core/status');
-const L = require('../core/lessons');
+const R = require('../core/servo/registers');
+const S = require('../core/servo/status');
+const L = require('../core/servo/lessons');
 
 const POLL_INTERVAL_MS = 100;
 const QUICK_IDS = [...Array.from({ length: 21 }, (_, i) => i), 219, 253];

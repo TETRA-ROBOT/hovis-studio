@@ -16,7 +16,7 @@
  * The PDFs use a font whose code points are shifted by +29; the text was decoded before reading.
  * Numbers a manual does not give are left null on purpose (e.g. stall current) — never guessed.
  */
-const P = require('./protocol');
+const P = require('../herkulex');
 const { getSpec, angleToPosition } = require('./models');
 const { COLOR_BITS } = require('./status');
 

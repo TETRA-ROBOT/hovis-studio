@@ -12,7 +12,7 @@
  * simple turn-then-walk toward the goal along a straight line. The real steps are a bit shorter
  * than the robot thinks (TRUE_STEP), so 걸음 보정 has something to fix.
  */
-const { startFakeRosbridge } = require('./fake-rosbridge');
+const { startFakeRosbridge } = require('../src/sim/rosbridge-server');
 
 const ROOM = (() => {
   /** @type {[number, number, number, number][]} */

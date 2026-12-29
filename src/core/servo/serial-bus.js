@@ -6,7 +6,7 @@
  * interleave on the wire. Emits 'packet' ({ dir: 'tx' | 'rx', bytes }) for the packet console.
  */
 const { EventEmitter } = require('node:events');
-const P = require('./protocol');
+const P = require('../herkulex');
 
 class BusError extends Error {
   /** @param {string} code permission | not_found | busy | unknown @param {string} detail */

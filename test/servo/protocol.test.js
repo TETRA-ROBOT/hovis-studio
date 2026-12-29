@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const P = require('../src/core/protocol');
-const M = require('../src/core/models');
+const P = require('../../src/core/herkulex');
+const M = require('../../src/core/servo/models');
 const { vectors } = require('./protocol_vectors.json');
 
 const CALLS = {

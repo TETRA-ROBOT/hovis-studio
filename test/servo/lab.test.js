@@ -3,12 +3,12 @@
 // console helpers, status flags and the aging check-up.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const P = require('../src/core/protocol');
-const R = require('../src/core/registers');
-const S = require('../src/core/status');
-const { SimBus } = require('../src/core/sim-bus');
-const { ServoClient } = require('../src/core/servo-client');
-const { AgingTest, normalizeConfig } = require('../src/core/aging');
+const P = require('../../src/core/herkulex');
+const R = require('../../src/core/servo/registers');
+const S = require('../../src/core/servo/status');
+const { SimBus } = require('../../src/core/servo/sim-bus');
+const { ServoClient } = require('../../src/core/servo/servo-client');
+const { AgingTest, normalizeConfig } = require('../../src/core/servo/aging');
 
 async function world() {
   const clock = { now: 100 };

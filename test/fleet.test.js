@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { RosbridgeClient, normalizeUrl } = require('../src/core/rosbridge');
 const G = require('../src/core/gridmap');
 const { Fleet, plainMap, plainPath, answer } = require('../src/main/fleet');
-const { startFakeRosbridge, frame, readFrames } = require('../scripts/fake-rosbridge');
+const { startFakeRosbridge, frame, readFrames } = require('../src/sim/rosbridge-server');
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 2000) {

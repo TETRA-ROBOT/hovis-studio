@@ -6,7 +6,7 @@
  * Mirrors herkulex_buddy/sim_bus.py.
  */
 const { EventEmitter } = require('node:events');
-const P = require('./protocol');
+const P = require('../herkulex');
 const { getSpec } = require('./models');
 
 const EEP_SIZE = 54;

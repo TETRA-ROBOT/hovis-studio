@@ -7,7 +7,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { app, dialog } = require('electron');
-const { validateMotion } = require('../core/motion');
+const { validateMotion } = require('../core/servo/motion');
 
 const METHODS = ['loadSettings', 'saveSettings', 'saveMotion', 'openMotion', 'saveText'];
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
