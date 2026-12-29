@@ -69,10 +69,23 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
       h('button', { class: 'btn learn-link', onclick: () => { sound('click'); emit('go', 'learn'); } }, `📚 ${t('connect.learn')}`));
   }
 
+  const simButton = () => h('button', { class: 'btn btn-primary btn-big', onclick: once(() => connect({ kind: 'sim' })) }, `🎮 ${t('connect.sim.title')}`);
+
+  /** Real ports stay closed in this mode, so asking for a cable would only send the user looking for one. */
+  function showVirtualOnly() {
+    clear(view).append(
+      hero('think', t('connect.virtualOnly')),
+      h('section', { class: 'panel' },
+        h('p', {}, t('connect.virtualOnlyDesc')),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn', onclick: () => { sound('click'); showChoice(); } }, `← ${t('connect.back')}`), simButton())));
+  }
+
   async function showSerial(showAll = false) {
     state.search = null;
-    const allPorts = (await attempt(() => api('listPorts'))) ?? [];
+    const [mode, allPorts] = await Promise.all([window.ports.call('info').catch(() => null), attempt(() => api('listPorts')).then((list) => list ?? [])]);
     if (disposed) return;
+    if (mode?.virtualOnly) { showVirtualOnly(); return; }
     // Built-in /dev/ttyS* (Linux) or COM1 (Windows) are never the servo cable; hide them unless asked.
     const usbPorts = allPorts.filter((p) => p.isUsb);
     const ports = showAll || !usbPorts.length ? allPorts : usbPorts;
@@ -213,7 +226,7 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
         h('div', { class: 'actions' },
           h('button', { class: 'btn', onclick: once(goBack) }, `← ${t('connect.back')}`),
           h('button', { class: 'btn', onclick: once(again) }, `🔭 ${t('scan.retry')}`),
-          h('button', { class: 'btn btn-primary', onclick: once(() => connect({ kind: 'sim' })) }, `🎮 ${t('connect.sim.title')}`))));
+          simButton())));
   }
 
   // ─── every baud rate (servos on one chain set to different speeds) ───

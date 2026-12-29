@@ -118,6 +118,8 @@ const ko = {
   'scan.matchConfirm': '{list} 의 통신 속도를 {baud}bps 로 바꿀까요? (EEP 에 저장돼요)', 'scan.matched': '모두 {baud}bps 로 맞췄어요!',
   // sharing the app with the Studio: one cable at a time, motions on 3D robots
   'connect.usedByStudio': '스튜디오가 쓰는 중',
+  'connect.virtualOnly': '지금은 화면 속 서보하고만 놀 수 있어요.',
+  'connect.virtualOnlyDesc': '미리보기나 가상 전용으로 켜면 진짜 선은 열지 않아요. 진짜 서보와 놀려면 컴퓨터에서 HOVIS Studio 앱을 켜 주세요.',
   'connect.askStudio': '스튜디오가 이 선을 쓰고 있어요. 스튜디오 연결을 끊고 여기서 쓸까요?',
   'err.port_in_use': '앱의 다른 화면이 이 선을 쓰고 있어요. 그쪽 연결을 먼저 끊어 주세요.',
   'err.port_in_use_studio': '스튜디오가 이 선을 쓰고 있어요. 스튜디오 연결을 먼저 끊어 주세요.',
@@ -248,6 +250,8 @@ const en = {
   'reg.ledControl': '1 green, 2 blue, 4 red (add them to mix)', 'reg.voltage': 'Input voltage (raw value)', 'reg.temperature': 'Temperature (raw value)',
   'reg.calPosition': 'Corrected current position', 'reg.goalPosition': 'Goal position', 'reg.desiredPosition': 'Position on the way it follows now',
   'connect.usedByStudio': 'In use by the Studio',
+  'connect.virtualOnly': 'Right now we can only play with the servos on screen.',
+  'connect.virtualOnlyDesc': 'The preview and the virtual-only mode never open a real cable. To play with real servos, start the HOVIS Studio app on your computer.',
   'connect.askStudio': 'The Studio is using this cable. Disconnect it there and use it here?',
   'err.port_in_use': 'Another part of the app is using this cable. Disconnect it there first.',
   'err.port_in_use_studio': 'The Studio is using this cable. Disconnect it in the Studio first.',

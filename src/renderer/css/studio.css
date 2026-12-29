@@ -48,7 +48,7 @@
   .joint { display: grid; grid-template-columns: 28px 92px 1fr 58px; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 8px; }
   .joint.selected { background: var(--accent-soft); }
   .joint .id { color: var(--muted); font-size: 12px; text-align: right; }
-  .joint .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .joint .name { font-size: 12.5px; line-height: 1.25; word-break: keep-all; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .joint input[type=range] { width: 100%; }
   .joint input[type=number] { width: 58px; padding: 3px 4px; font-size: 12px; }
   .group-title { font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
@@ -149,7 +149,8 @@
 
   /* 영점 보정 */
   &[data-tab='calib'] .timeline { display: none; }
-  .calib-box { flex: 1; min-height: 200px; }
+  &[data-tab='calib'] main { grid-template-columns: minmax(0, 1fr) clamp(380px, 32vw, 470px); }
+  .calib-box { flex: 1 0 290px; min-height: 0; }
   .calib-scroll { overflow: auto; min-height: 0; flex: 1; }
   .calib-table td, .calib-table th { padding: 3px 6px; font-variant-numeric: tabular-nums; }
   .calib-table td, .calib-table th { white-space: nowrap; }

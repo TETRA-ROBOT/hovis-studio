@@ -58,6 +58,7 @@ const PARTS = {
       await wait(120);
     }
     await until('four poses', "document.querySelectorAll('#area-play .film .frame').length === 4");
+    await wait(900); // the flash of the last snap
     await shot('03-teach');
     await press('3D 로봇', '#area-play');
     await until('robot question', "document.querySelector('.bridge-robots')");

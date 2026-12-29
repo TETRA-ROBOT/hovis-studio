@@ -1,13 +1,24 @@
 # HOVIS Studio
 
-HOVIS 휴머노이드(Lite·Fighter)와 HerkuleX 서보로 만든 로봇의 모션을 **3D 로 만들고, 시뮬레이션하고, 블록으로 프로그래밍해서 로봇(DRC-005T)에 바로 넣는** 데스크톱 앱이에요. 로봇이 없어도 1자유도부터 20자유도까지 내장 가상 로봇으로 조립 과정과 동작을 연습할 수 있어요. Windows 와 Ubuntu 에서 돌아가요.
+**서보 하나부터 로봇 한 대까지** 한 앱에서 해요. HerkuleX 서보를 화면 속에서 돌려 보고, 춤을 만들어 3D 로봇에 입히고, 블록으로 프로그래밍하고, HOVIS 휴머노이드(Lite·Fighter)와 로봇팔을 움직여요. 서보도 로봇도 없어도 **가상 서보와 가상 로봇**으로 모두 연습할 수 있어요. 한국어와 영어로 볼 수 있고, Windows 와 Ubuntu 에서 돌아가요.
 
-![HOVIS Studio 모션 탭: 3D 휴머노이드와 관절 슬라이더, 아래쪽에 프레임 타임라인](docs/images/motion.png)
+![처음 화면: 서보 하나에서 로봇 한 대까지 여섯 단계가 한 줄에 꽂힌 서보로 그려져 있어요](docs/images/home.png)
 
 **[⬇️ 최신 버전 내려받기](../../releases/latest)** · 설치한 다음부터는 앱이 새 버전을 알려 주고 바로 업데이트해요.
 
+위쪽 메뉴는 왼쪽에서 오른쪽으로 갈수록 어려워져요.
+
+| 메뉴 | 하는 일 |
+|---|---|
+| 🏠 **처음** | 다음에 무엇을 해 볼지 여섯 단계로 알려 줘요. 해 본 단계에는 표시가 남아요. |
+| 🎮 **놀이터** | 서보와 친해지는 곳. 놀기, 동작 만들기, 돌보기, 배우기, 그리고 전문가용 연구실이 있어요. ([자세히](docs/playground.md)) |
+| 🛠️ **스튜디오** | 3D 로봇의 모션을 만들고 로봇(DRC-005T)에 넣어요. 조립하기, 모션, 블록 코딩, 로봇에 넣기, 영점 보정. |
+| 🦾 **로봇** | 로봇 한 대를 통째로 움직여요. 관절 조절(HOVIS Lite, Arm S)과 HOVIS 관제. |
+
 | 기능 | 설명 |
 |---|---|
+| 🎮 놀이터 | 다이얼을 돌리면 서보가 따라 돌아요. LED 색, 바퀴 모드, 자세를 찰칵 찍어 춤 만들기, 건강 검진, 번호 바꾸기, 그림으로 배우기까지 있어요. 가상 서보로 똑같이 연습할 수 있어요. |
+| 🤖 3D 로봇에 입히기 | 놀이터에서 만든 춤을 스튜디오의 3D 로봇이 춰요. 서보 수가 맞는 로봇을 골라 주고, 관절이 못 가는 자세는 갈 수 있는 데까지만 가게 고쳐 줘요. |
 | 🔧 조립하기 | 내장 가상 로봇을 단계별 3D 조립 순서로 보여줘요. 새로 붙는 부품이 파랗게 빛나고, 서보 ID 표와 초보자 안내, 시범 동작이 있어요. "이 동작으로 모션 만들기"로 시범 동작을 바로 고쳐 볼 수 있어요. |
 | 🎬 모션 만들기 | 3D 로봇의 관절을 슬라이더나 마우스로 움직여 자세를 만들고, 프레임(자세 + 시간)을 이어 모션을 만들어요. 재생·반복·스크럽·좌우 대칭·기본 자세를 지원해요. |
 | 📂 DR-SIM 호환 | DR-SIM 의 로봇 파일(`.dhf`)과 3D 부품(`.dat`)을 그대로 읽고, 모션 파일(`.dmt`)을 읽고 써요. DR-SIM 이 만든 `.dmt` 를 열었다 저장하면 바이트까지 똑같아요. |
@@ -17,11 +28,19 @@ HOVIS 휴머노이드(Lite·Fighter)와 HerkuleX 서보로 만든 로봇의 모�
 | 🔍 로봇 찾기 | 컴퓨터에 꽂힌 포트를 하나씩 확인해서 로봇(DRC-005T)이 대답하는 포트와 통신 속도로 바로 연결해요. 상태만 물어봐서 로봇은 움직이지 않아요. |
 | 🤖 진짜 로봇으로 자세 만들기 | 모션 탭의 순서 안내를 따라 연결 → 힘빼기 → 손으로 자세 잡기 → 📥 현재 자세 읽기(바로 프레임 추가) → 힘주기 를 버튼으로 해요. 읽기는 DR-SIM 의 로봇 자세 캡처와 같은 방식이에요. |
 | 🧪 가상 로봇 | 로봇이 없어도 "가상 로봇"으로 연결해 다운로드 과정을 연습할 수 있어요. |
+| 🎚️ 관절 조절 | 로봇 정의 파일이 있는 로봇이면 무엇이든 3D 로 보여 주고 관절을 하나씩 또는 한꺼번에 움직여요. 각도 범위를 넘는 명령은 보내지 않아요. 서보 두 개가 함께 움직이는 관절(Arm S 어깨)도 서보마다 상태를 보여 줘요. |
 | 🛰️ 관제 | ROS 2 패키지 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy) 를 켠 HOVIS Lite·Fighter 여러 대를 Wi-Fi 로 연결해서 걷기 조종, 지도 그리기(SLAM), 지도에서 목표점을 찍어 걸어가기(nav2), 걸음 보정, 배터리·서보 상태 보기, 모션 실행을 해요. |
 | 🎯 영점 보정 | 혼을 끼울 때 톱니 하나만큼 틀어진 관절을 고쳐요. 로봇을 3D 와 같은 자세로 잡고 읽으면 서보마다 틀어진 만큼을 서보 안(EEP)에 저장해요. USB 로 연결한 로봇이나 관제에 연결한 로봇 모두 돼요. |
 | ⬆️ 업데이트 | 앱을 켜면 GitHub 릴리즈에서 새 버전을 확인하고, 바뀐 점을 보여 준 다음 버튼 하나로 내려받아 설치해요. |
 
 ## 화면 둘러보기
+
+### 🎮 놀이터
+**가상 서보로 바로 시작**을 누르면 화면 속 서보 셋이 나와요. 다이얼을 돌리고, 불을 켜고, 자세를 찰칵 찍어 춤을 만들어요. 진짜 서보는 USB 선으로 이어요. 모든 화면과 단축키는 [docs/playground.md](docs/playground.md) 에 있어요.
+
+![놀이터의 놀기 화면: 가상 서보 토토, 콩이, 별이의 다이얼과 LED 색 단추](docs/images/play.png)
+
+춤을 만들었으면 **🤖 3D 로봇에 입혀 보기**를 눌러 보세요. 스튜디오의 모션이 돼서 프레임마다 고칠 수 있어요.
 
 ### 🔧 조립하기
 가상 로봇을 한 단계씩 조립해요. 이번 단계에 붙는 부품은 파랗게 빛나고, 오른쪽에 무엇을 어떤 순서로 붙이는지 쓰여 있어요.
@@ -45,6 +64,15 @@ USB 로 연결한 로봇(DRC-005T)에 고른 모션을 0번부터 넣어요. 넣
 로봇을 3D 와 같은 자세로 잡고 읽으면, 틀어진 서보가 주황색으로 골라져요. ✅ 맞추기를 누르면 차이가 0 이 되고 보정 값이 서보 안에 저장돼요.
 
 ![영점 보정 탭: 서보 13개의 영점을 맞춰서 차이가 모두 0.0° 가 됐어요](docs/images/calib.png)
+
+### 🎚️ 관절 조절
+로봇을 고르고 **🧪 가상 로봇으로 연습**을 누른 다음 슬라이더를 움직이면 로봇이 따라와요. 파란 손잡이는 가야 할 곳, 초록 표시는 지금 있는 곳이에요. 스페이스바를 누르면 바로 멈춰요.
+
+![관절 조절 화면: 서보 두 개가 어깨를 함께 움직이는 로봇팔 Arm S](docs/images/joints-arm.png)
+
+![관절 조절 화면: 관절 20개짜리 HOVIS Lite](docs/images/joints-lite.png)
+
+아직 아무도 확인하지 못한 값(Arm S 의 서보 번호, 방향, 영점)은 **미확인**이라고 보여 줘요.
 
 ### 🛰️ 관제
 여러 대의 HOVIS 를 지도 위에서 보고 조종해요. 🎯 목표점을 찍으면 nav2 가 찾은 길(초록 점선)을 따라 걸어가요.
@@ -120,7 +148,27 @@ HOVIS Studio ──Wi-Fi(rosbridge 9090)──> 로봇 컴퓨터 (Ubuntu 24.04 +
 - 지도를 그리려면 로봇에 2D 라이다가 있어야 해요 (드라이버가 `/scan`, frame `laser` 를 내면 돼요). 라이다가 없어도 조종·상태 보기·모션 실행은 돼요.
 - 길찾기(nav2)는 로봇 컴퓨터에 `sudo apt install ros-jazzy-navigation2 ros-jazzy-nav2-bringup` 이 있어야 해요. HOVIS 는 한 걸음씩 걸어서 느리고(초당 약 5cm) 제자리에서 도는 게 편해서, 이에 맞춘 설정(`config/hovis_nav2.yaml`)을 써요.
 - 걸음 보정을 하지 않으면 지도 위 자리와 길찾기가 어긋나기 쉬워요. 걷기 모션을 바꿨으면 다시 해 주세요.
-- 앱만 확인하려면 ROS 없이 `node scripts/fake-hovis.js` 를 켜고 주소에 `localhost` 를 적어요 (개발용 가짜 로봇). 가짜 로봇은 걸음이 설정보다 15% 짧아서 걸음 보정을 연습할 수 있어요.
+- 로봇도 ROS 도 없이 해 보려면 관제 화면의 **🧪 가상 HOVIS 로 연습하기**를 누르세요. 다른 컴퓨터에서 흉내 내려면 `node scripts/fake-hovis.js` 를 켜고 그 컴퓨터의 주소를 적어요. 가상 HOVIS 는 걸음이 설정보다 15% 짧아서 걸음 보정을 연습할 수 있어요.
+
+## 🎚️ 로봇 더하기
+
+관절 조절 화면은 로봇을 이름으로 알지 않아요. 관절, 서보, 각도 범위, 자세, 모양을 모두 **로봇 정의 파일**에서 읽어요. 원본은 `hovis_buddy` 저장소(아직 GitHub 에 없어요)의 `robots/` 에 있고, 형식과 새 로봇을 넣는 순서도 그곳의 README 에 있어요.
+
+- **써 보기만 할 때**: 관절 조절 화면의 **➕ 폴더 더하기**로 `robot.yaml` 이 든 폴더를 골라요.
+- **앱에 넣을 때**: `hovis_buddy` 를 이 폴더 옆에 두고 `npm run robots:sync` 를 실행해요. 파일에 틀린 곳이 있으면 몇 번째 줄인지 알려 주고 아무것도 복사하지 않아요. `src/robots/` 는 이 명령이 만드는 복사본이라 손으로 고치지 않아요.
+
+진짜 로봇과는 rosbridge 로 이야기해요. 쓰는 ROS 이름은 `src/core/robot-ros.js` 한 곳에 있어요. **로봇 쪽 ROS 패키지는 아직 없어요.** 지금은 가상 로봇으로만 움직일 수 있어요.
+
+## 🌐 브라우저로 보기
+
+VS Code Remote-SSH 처럼 다른 컴퓨터에서 개발하면 앱 창이 그 컴퓨터 화면에 떠요. 그럴 때는 브라우저로 볼 수 있어요.
+
+```bash
+npm run preview          # http://localhost:4273 (쓰는 중이면 다음 번호)
+npm run preview -- 4300  # 번호 고르기
+```
+
+VS Code 가 이 번호를 내 컴퓨터로 이어 줘요(포트 탭). 미리보기는 **가상 서보와 가상 로봇만** 쓰고, 켠 컴퓨터에서만 열려요. 파일 열기와 저장은 앱에서만 돼요.
 
 ## DR-SIM 폴더 (HOVIS 3D 모델)
 
@@ -157,6 +205,7 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.k
 ## 아직 안 되는 것
 
 - **태스크(DR-Visual Logic 프로그램) 다운로드**: 로봇에 있는 태스크를 실행·정지하는 것만 돼요. 블록 프로그램은 앱 안에서(3D 로봇 또는 "진짜 로봇도 같이 움직이기") 실행돼요.
+- **관절 조절로 진짜 로봇 움직이기**: 로봇 쪽 ROS 패키지(hovis_buddy)가 아직 없어요. Arm S 는 서보 번호·방향·영점도 아직 정해지지 않았어요.
 - **관제의 실제 ROS 검증**: 길찾기(nav2)·지도 그리기(slam_toolbox)는 가짜 로봇과 ROS 를 흉내 낸 시험으로만 확인했어요. 실제 ROS 2 Jazzy 와 로봇에서는 아직 시험하지 못해서, nav2 설정은 로봇에 맞춰 고쳐야 할 수 있어요.
 - **실제 로봇 검증**: 다운로드 절차는 DR-SIM 을 분석해 그대로 구현했고 가상 로봇으로 시험했지만, 실제 DRC-005T 로봇에서는 아직 시험하지 못했어요. 처음 쓰실 때는 중요한 모션을 DR-SIM 으로 백업해 두세요.
 
@@ -164,21 +213,31 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.k
 
 ```bash
 npm install
-npm start          # 앱 실행
-npm test           # 테스트 (HOVIS_DRSIM_DIR 를 DR-SIM 폴더로 두면 실제 파일 테스트도 돌아가요)
-npm run dist:win   # Windows 설치 파일 (Windows 에서)
-npm run dist:linux # Ubuntu 설치 파일 (Linux 에서)
+npm start                # 앱 실행
+npm run start:virtual    # 앱 실행, 진짜 시리얼 포트는 열지 않아요
+npm run preview          # 브라우저로 보기, 가상 장치만
+npm test                 # 테스트 (HOVIS_DRSIM_DIR 를 DR-SIM 폴더로 두면 실제 파일 테스트도 돌아가요)
+npm run robots:sync      # ../hovis_buddy/robots 를 검사하고 src/robots 로 복사 (-- --check 는 비교만)
+npm run fake-robot       # 관절 조절용 가짜 로봇 컴퓨터 (127.0.0.1:9191)
+npm run fake-hovis       # 관제용 가짜 HOVIS
+node scripts/walkthrough.js <폴더>   # 모든 화면을 차례로 눌러 검사하고 사진 저장
+npm run dist:win         # Windows 설치 파일 (Windows 에서)
+npm run dist:linux       # Ubuntu 설치 파일 (Linux 에서)
 ```
 
 | 폴더 | 내용 |
 |---|---|
-| `src/core/` | 파일 형식(`dhf.js`, `dat.js`, `dmt.js`), 기구학(`design.js`), 타임라인, DRC 명령(`drc.js`), 부트로더(`bootloader.js`), 가상 로봇 키트 변환(`kit.js`), rosbridge 클라이언트(`rosbridge.js`), 지도 그리기(`gridmap.js`), 영점 보정(`calibration.js`), 업데이트 판단(`update.js`) |
-| `src/main/` | Electron 메인 프로세스, 시리얼 연결(`drc-link.js`), DR-SIM 폴더 찾기(`library.js`), 관제(`fleet.js`), 업데이트(`updater.js`) |
-| `scripts/` | 개발용: 가짜 rosbridge·HOVIS 로봇(`fake-hovis.js`), 가짜 릴리즈(`fake-release.js`, 업데이트 시험) |
+| `src/core/` | 화면과 상관없는 계산: 파일 형식(`dhf.js`, `dat.js`, `dmt.js`), 기구학(`design.js`), 타임라인, **HerkuleX 프로토콜(`herkulex.js`, 앱 전체에 하나)**, DRC 명령(`drc.js`), 부트로더(`bootloader.js`), 조립 키트(`kit.js`), rosbridge 클라이언트(`rosbridge.js`), 지도(`gridmap.js`), 영점 보정(`calibration.js`), 업데이트 판단(`update.js`), 놀이터 동작 → 모션(`motion-bridge.js`) |
+| `src/core/servo/` | 서보 하나하나: 모델, 레지스터, 명령(`servo-client.js`), 가상 서보(`sim-bus.js`), 동작 재생, 반복 점검, 수업 내용 |
+| `src/core/robot-*.js` | 로봇 정의 파일 읽기와 규칙 검사(`robot-def.js`), 관절 각도 → 3D 자리(`robot-fk.js`), ROS 이름과 단위(`robot-ros.js`) |
+| `src/main/` | 메인 프로세스. 서비스를 모두 만드는 `backend.js`, 시리얼 포트마다 주인을 하나로 지키는 `port-owner.js`, 놀이터 서보(`servo-service.js`), 스튜디오(`studio-service.js`, `drc-link.js`), 관절 조절(`robots.js`), 관제(`fleet.js`), 업데이트(`updater.js`) |
+| `src/sim/` | 가상 로봇, 가상 HOVIS, 둘이 쓰는 작은 rosbridge 서버 |
+| `src/robots/` | 로봇 정의 파일의 복사본 (`npm run robots:sync` 가 만들어요) |
 | `src/kits/` | 내장 가상 로봇 (JSON: 링크 트리, 조립 단계, 시범 동작) |
-| `src/renderer/` | 화면: 3D 뷰어(three.js), 조립하기, 모션 편집, 블록(Blockly), 로봇에 넣기, 관제 |
+| `src/renderer/` | 화면. 틀과 처음 화면(`js/shell.js`, `js/home.js`), 놀이터(`js/playground/`), 스튜디오(`js/app.js` 와 `*-tab.js`), 관절 조절(`js/robots/`). 스튜디오의 영어는 `js/studio-en.js` 에 한국어 문장을 열쇠로 적어요 |
+| `scripts/` | 개발용: 미리보기, 가짜 로봇, 화면 검사, 가짜 릴리즈 |
 
-관련 프로젝트: 서보 하나를 다루는 [HerkuleX Playground](https://github.com/TETRA-ROBOT/herkulex-playground), ROS 2 드라이버 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy).
+관련 프로젝트: 이 앱의 놀이터가 된 [HerkuleX Playground](https://github.com/TETRA-ROBOT/herkulex-playground), ROS 2 드라이버 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy).
 
 ## 라이선스
 

@@ -231,7 +231,11 @@ function setupButtons() {
 export function setupCalibTab() {
   setupButtons();
   on('robot', buildRows);
-  onLanguage(() => { buildRows(); refreshSources(); });
+  onLanguage(() => {
+    if (!calib.busy) $('calib-state').textContent = ''; // it was written in the other language
+    buildRows();
+    refreshSources();
+  });
   on('connection', refreshSources);
   on('tab', (name) => {
     if (name !== 'calib') return;
