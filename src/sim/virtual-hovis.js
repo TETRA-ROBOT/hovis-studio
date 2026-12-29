@@ -12,8 +12,9 @@
  *
  * It walks around the same virtual room as herkulex_buddy's sim_world.py and sees it with a virtual
  * lidar. Two things are simpler than the real robot: there is no SLAM (the map is drawn from the
- * true pose), and "nav2" turns toward the goal and walks there in a straight line. The real steps
- * are a bit shorter than the robot thinks (TRUE_STEP), so 걸음 보정 has something to fix.
+ * true pose), and "nav2" knows the whole room from the start, so it never has to change its mind on
+ * the way. The real steps are a bit shorter than the robot thinks (TRUE_STEP), so 걸음 보정 has
+ * something to fix.
  */
 const { startFakeRosbridge } = require('./rosbridge-server');
 const { getSpec, positionToAngle } = require('../core/servo/models');
@@ -74,6 +75,84 @@ function isFloor(x, y) {
   const inside = (/** @type {number[]} */ [bx, by, w, h]) => x > bx && x < bx + w && y > by && y < by + h;
   return inside([0, 0, ROOM.w, ROOM.h]) && !FURNITURE.some(inside);
 }
+
+/* ---------- finding the way ---------- */
+
+/** @typedef {{ x: number, y: number }} Point seen from START, like the robot's pose */
+
+const WAY = 0.1; // a way goes over points this far apart
+const NEAR = 0.25; // it begins and ends at one of the points this close
+const WAY_COLS = Math.round(ROOM.w / WAY) + 1;
+/** Near a wall a way costs more: it keeps off where it can and still goes through a door. Too near is no way at all. */
+const WAY_POINTS = Array.from({ length: WAY_COLS * (Math.round(ROOM.h / WAY) + 1) }, (_, i) => {
+  const x = (i % WAY_COLS) * WAY;
+  const y = Math.floor(i / WAY_COLS) * WAY;
+  const room = isFloor(x, y) ? clearance(x, y) : 0;
+  return { x: x - START.x, y: y - START.y, price: room < BODY + 0.02 ? Infinity : 1 + 10 * Math.max(0, 0.4 - room) };
+});
+const gap = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** @param {number} k a way point @returns {number[]} the ones around it */
+function around(k) {
+  const col = k % WAY_COLS;
+  const cols = [col - 1, col, col + 1].filter((c) => c >= 0 && c < WAY_COLS);
+  return [-1, 0, 1].flatMap((row) => cols.map((c) => k + row * WAY_COLS + c - col)).filter((n) => n !== k && WAY_POINTS[n]);
+}
+
+/** Can it walk straight from a to b? No closer to a wall than is good for it, or than it stands already. @param {Point} a @param {Point} b */
+function isOpen(a, b) {
+  const room = (/** @type {number} */ part) => clearance(a.x + (b.x - a.x) * part + START.x, a.y + (b.y - a.y) * part + START.y);
+  const least = Math.min(BODY + 0.03, room(0));
+  const n = Math.ceil(gap(a, b) / 0.02);
+  for (let i = 1; i <= n; i += 1) if (room(i / n) < least) return false;
+  return true;
+}
+
+/** @param {number[]} points @param {(k: number) => number} cost @returns {number} -1 when there is none */
+const cheapest = (points, cost) => points.reduce((a, b) => (a < 0 || cost(b) < cost(a) ? b : a), -1);
+
+/** What the way to a goal costs from every way point, Infinity where there is none (Dijkstra). @param {Point} goal */
+function costsTo(goal) {
+  const costs = WAY_POINTS.map((p) => (p.price < Infinity && gap(p, goal) <= NEAR && isOpen(goal, p) ? gap(p, goal) : Infinity));
+  const open = new Set(costs.flatMap((cost, k) => (cost < Infinity ? [k] : [])));
+  while (open.size) {
+    const at = cheapest([...open], (k) => costs[k]);
+    open.delete(at);
+    for (const k of around(at)) {
+      const cost = costs[at] + gap(WAY_POINTS[at], WAY_POINTS[k]) * WAY_POINTS[k].price;
+      if (cost < costs[k]) {
+        costs[k] = cost;
+        open.add(k);
+      }
+    }
+  }
+  return costs;
+}
+
+/**
+ * From here to the goal, or to the last place in front of it where the robot can stand when it was set right at a wall.
+ * @param {Point} here @param {Point} goal @param {number[]} costs costsTo(goal) @returns {Point[]} [] when there is no way
+ */
+function wayTo(here, goal, costs) {
+  const near = WAY_POINTS.flatMap((p, k) => (costs[k] < Infinity && gap(here, p) <= NEAR && isOpen(here, p) ? [k] : []));
+  const way = [here];
+  let next = cheapest(near, (k) => costs[k] + 2 * gap(here, WAY_POINTS[k]));
+  while (next >= 0) {
+    const at = next;
+    way.push(WAY_POINTS[at]);
+    next = cheapest(around(at).filter((k) => costs[k] < costs[at]), (k) => costs[k] + gap(WAY_POINTS[at], WAY_POINTS[k]) * WAY_POINTS[at].price);
+  }
+  if (way.length > 1 && isOpen(way[way.length - 1], goal)) way.push(goal);
+  return way.length > 1 ? rounded(way) : [];
+}
+
+/** Takes the corners off: every point goes to the middle of the ones around it, the ends stay. @param {Point[]} way @returns {Point[]} */
+const rounded = (way) => way.map((_, i) => {
+  const reach = Math.min(3, i, way.length - 1 - i);
+  const part = way.slice(i - reach, i + reach + 1);
+  const middle = (/** @type {'x' | 'y'} */ axis) => part.reduce((sum, p) => sum + p[axis], 0) / part.length;
+  return { x: middle('x'), y: middle('y') };
+});
 
 /* ---------- lidar and map ---------- */
 
@@ -153,7 +232,6 @@ class VirtualHovis {
     this.cmd = [0, 0, 0];
     /** @type {{ name: string, left: number } | null} the step being walked and its ms to go */
     this.walk = null;
-    this.bumped = false;
     this.steps = 0;
     /** @type {{ walk: string, left: number } | null} 걸음 보정 */
     this.job = null;
@@ -168,7 +246,7 @@ class VirtualHovis {
     this.maps = new Map();
     this.nav = false;
     this.navMap = '';
-    /** @type {(Pose & { state: string, distance: number }) | null} */
+    /** @type {(Pose & { state: string, distance: number, costs: number[], best: number, tries: number }) | null} distance: still to walk; best: the least it ever was, `tries` choices ago */
     this.goal = null;
     /** @type {Map<number, { abs: number, diff: number }>} where a servo's horn sits, and its calibration difference */
     this.servos = new Map();
@@ -213,7 +291,6 @@ class VirtualHovis {
     const room = clearance(x, y);
     // closer to a wall is only allowed on the way out, or a robot put down at a wall could never leave
     if (room >= BODY || room > clearance(this.truth.x, this.truth.y)) Object.assign(this.truth, { x, y });
-    else if (w.dx || w.dy) this.bumped = true;
     this.truth.yaw = wrap(this.truth.yaw + turn);
     walk.left -= ms;
     if (walk.left <= 0) this.walk = null;
@@ -243,7 +320,6 @@ class VirtualHovis {
   /** @param {string} name */
   startWalk(name) {
     this.walk = { name, left: this.body.walks[name].seconds * 1000 };
-    this.bumped = false;
     this.steps += 1;
   }
 
@@ -252,27 +328,30 @@ class VirtualHovis {
     return Object.hasOwn(this.walks, walk) && this.walks[walk].motion >= 0;
   }
 
-  /** One choice of a very simple nav2: turn, walk, and at the goal turn to the wanted heading. @param {NonNullable<VirtualHovis['goal']>} goal */
+  /** One choice of a very simple nav2: turn toward the way, walk along it, and at the goal turn to the wanted heading. @param {NonNullable<VirtualHovis['goal']>} goal */
   towardGoal(goal) {
     const p = this.pose();
-    goal.distance = Math.hypot(goal.x - p.x, goal.y - p.y);
-    const there = goal.distance <= 0.12;
-    const turn = wrap((there ? goal.yaw : Math.atan2(goal.y - p.y, goal.x - p.x)) - p.yaw);
-    if (Math.abs(turn) > (there ? 0.35 : 0.2)) return turn > 0 ? 'turn_left' : 'turn_right';
-    if (there) {
-      Object.assign(goal, { state: 'reached', distance: 0 });
-      this.say('🎯 목표점에 도착했어요!');
+    const way = wayTo(p, goal, goal.costs);
+    goal.distance = way.slice(1).reduce((sum, to, i) => sum + gap(way[i], to), 0);
+    if (goal.distance < goal.best - 0.03) Object.assign(goal, { best: goal.distance, tries: 0 });
+    if (!way.length || goal.tries > 40) { // turning all the way round takes 28
+      this.giveUpGoal();
       return null;
     }
-    const ahead = { x: this.truth.x + 0.15 * Math.cos(p.yaw), y: this.truth.y + 0.15 * Math.sin(p.yaw) };
-    if (!this.bumped && clearance(ahead.x, ahead.y) >= 0.1) return 'forward';
-    this.giveUpGoal();
+    goal.tries += 1;
+    const there = gap(p, way[way.length - 1]) <= 0.12;
+    const to = way.slice(1, 6).findLast((q) => isOpen(p, q)) ?? way[1]; // a little ahead, or it would turn at every point
+    const turn = wrap((there ? goal.yaw : Math.atan2(to.y - p.y, to.x - p.x)) - p.yaw);
+    if (Math.abs(turn) > (there ? 0.35 : 0.2)) return turn > 0 ? 'turn_left' : 'turn_right';
+    if (!there) return 'forward';
+    Object.assign(goal, { state: 'reached', distance: 0 });
+    this.say('🎯 목표점에 도착했어요!');
     return null;
   }
 
   giveUpGoal() {
     this.endGoal('failed');
-    this.say('😥 목표점에 가지 못했어요. 길이 막혔거나 지도 밖이에요. (가상 HOVIS 는 똑바로만 걸어가요)');
+    this.say('😥 목표점에 가지 못했어요. 길이 막혔거나 지도 밖이에요.');
   }
 
   /** @param {string} state */
@@ -364,9 +443,7 @@ class VirtualHovis {
     if (!this.nav) return this.say('😥 길찾기가 꺼져 있어요. 지도 그리기를 시작하거나 저장한 지도로 길찾기를 켜 주세요.', false);
     if (this.job) return this.say('😥 걸음 보정 중이에요. 끝나면 다시 해 주세요.', false);
     if (![x, y, yaw].every(Number.isFinite)) return this.say('😥 어디로 갈지 알 수 없어요. 지도를 다시 눌러 주세요.', false);
-    const p = this.pose();
-    this.bumped = false;
-    this.goal = { x, y, yaw, state: 'moving', distance: Math.hypot(x - p.x, y - p.y) };
+    this.goal = { x, y, yaw, state: 'moving', distance: gap(this.pose(), { x, y }), costs: costsTo({ x, y }), best: Infinity, tries: 0 };
     return this.say(`🚶 (${x.toFixed(2)}, ${y.toFixed(2)}) 로 걸어가요.`);
   }
 
@@ -540,12 +617,10 @@ class VirtualHovis {
     };
   }
 
-  /** nav_msgs/msg/Path: a straight line from here to the goal. @param {Pose} goal */
+  /** nav_msgs/msg/Path: the way from here to the goal. @param {NonNullable<VirtualHovis['goal']>} goal */
   plan(goal) {
-    const p = this.pose();
     const header = { stamp: this.stamp(), frame_id: 'map' };
-    const at = (/** @type {number} */ k) => ({ x: p.x + (goal.x - p.x) * k, y: p.y + (goal.y - p.y) * k, z: 0 });
-    return { header, poses: Array.from({ length: 21 }, (_, i) => ({ header, pose: { position: at(i / 20) } })) };
+    return { header, poses: wayTo(this.pose(), goal, goal.costs).map(({ x, y }) => ({ header, pose: { position: { x, y, z: 0 } } })) };
   }
 }
 

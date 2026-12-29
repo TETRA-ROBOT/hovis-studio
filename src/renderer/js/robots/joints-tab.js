@@ -56,7 +56,7 @@ async function loadList() {
 }
 
 async function choose(id) {
-  if (s.link) await call('disconnect').catch(() => undefined);
+  if (s.link || s.busy) await call('disconnect').catch(() => undefined); // also a connection that is still on its way
   try {
     s.robot = await call('load', id);
   } catch (e) {
@@ -85,6 +85,22 @@ async function addFolder() {
   const n = added.robots.length;
   toast(n ? t('robots.added', { n }) : t('robots.addedNone'), n ? 'ok' : 'warn');
   render();
+}
+
+/** Takes a folder of the user off the list, and every robot that came with it. */
+async function removeFolder(folder) {
+  const gone = s.list.filter((r) => r.folder === folder);
+  if (!(await confirmBox(t('robots.removeAsk', { n: gone.length, folder }), { emoji: '📁' }))) return;
+  if (!(await attempt(() => call('removeFolder', folder)))) return;
+  await loadList();
+  if (gone.some((r) => r.id === s.id)) await choose(toShow().id); // it was on the screen. The app may have one of that name itself
+  else render();
+}
+
+/** The robot that was shown last, or else the first one. */
+function toShow() {
+  const good = s.list.filter((r) => !r.error);
+  return good.find((r) => r.id === s.id) ?? good[0];
 }
 
 /* ---------- moving ---------- */
@@ -275,12 +291,15 @@ function renderStage() {
 
 function robotCard(r) {
   const on = r.id === s.id;
-  return h('button', { class: `robot-card ${on ? 'active' : ''} ${r.error ? 'broken' : ''}`, dataset: { robot: r.id }, 'aria-pressed': String(on),
+  const card = h('button', { class: `robot-card ${on ? 'active' : ''} ${r.error ? 'broken' : ''}`, dataset: { robot: r.id }, 'aria-pressed': String(on),
     title: r.error ? r.error : say(r.summary), onclick: () => { if (r.error) toast(`${t('robots.broken')}: ${r.error}`, 'error'); else if (!on) { sound('click'); choose(r.id); } } },
   h('span', { class: 'robot-icon', 'aria-hidden': 'true' }, r.icon || '🤖'),
   h('b', {}, say(r.name) || r.id),
   h('span', {}, r.error ? t('robots.broken') : t('robots.count', { joints: r.joints, servos: r.servos })),
-  r.source === 'folder' ? h('span', { class: 'robot-mine' }, t('robots.fromFolder')) : null);
+  r.folder ? h('span', { class: 'robot-mine' }, t('robots.fromFolder')) : null);
+  if (!r.folder) return card;
+  return h('div', { class: 'robot-own' }, card,
+    h('button', { class: 'x', title: t('robots.remove'), 'aria-label': `${say(r.name) || r.id}: ${t('robots.remove')}`, onclick: () => removeFolder(r.folder) }, '×'));
 }
 
 function linkBox() {
@@ -504,8 +523,7 @@ export async function showJoints(on) {
   if (!on || s.robot) return;
   try {
     await loadList();
-    const good = s.list.filter((r) => !r.error);
-    const first = good.find((r) => r.id === s.id) ?? good[0];
+    const first = toShow();
     s.link = null; // or choose() would hang up instead of taking it over
     if (first) await choose(first.id);
     else render();

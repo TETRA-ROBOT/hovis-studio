@@ -67,6 +67,7 @@ function remember() {
 /** Something inside the playground changed (its screen, its tabs or its connection). */
 export function refresh() {
   if (shell.area === 'play') remember();
+  if (shell.area === 'home') shell.parts.renderHome(); // its big button says whose servos it opens
   render();
 }
 

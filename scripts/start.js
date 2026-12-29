@@ -3,6 +3,7 @@
 // context-isolated and CSP-locked either way.
 //   --virtual   no real port is opened, only virtual ones (npm run start:virtual). As an option
 //               instead of VAR=1 in package.json, because that does not work in the Windows shell.
+//   --sim       begins in the playground with virtual servos (npm run start:sim); real ports still work
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const electron = require('electron');

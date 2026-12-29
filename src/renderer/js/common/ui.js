@@ -80,9 +80,9 @@ const topModal = () => [...document.querySelectorAll('#overlay .modal-backdrop')
 /** True while any question is open (also the Studio's own <dialog>s): keyboard shortcuts keep quiet. */
 export const isModalOpen = () => Boolean(topModal() || document.querySelector('dialog[open]'));
 
-/** True where keys belong to the control: text and number boxes, lists, checkboxes. Sliders and buttons don't count. */
+/** True where a key writes or chooses something: text and number boxes, lists. On sliders, buttons and checkboxes the space bar still means stop. */
 export function isTyping(el = document.activeElement) {
-  if (el?.tagName === 'INPUT') return !['range', 'button', 'submit', 'reset'].includes(el.type);
+  if (el?.tagName === 'INPUT') return !['range', 'button', 'submit', 'reset', 'checkbox'].includes(el.type);
   return ['TEXTAREA', 'SELECT'].includes(el?.tagName) || Boolean(el?.isContentEditable);
 }
 

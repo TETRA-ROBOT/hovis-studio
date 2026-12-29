@@ -5,7 +5,7 @@ import { prefs, load as loadPrefs, save as savePrefs } from './common/prefs.js';
 import { errorText, t } from './common/i18n.js';
 import { toast } from './common/ui.js';
 import { startShell, go, areaOf, place, placeName, refresh, renderConnections, toggleCenter } from './shell.js';
-import { renderHome, finish } from './home.js';
+import { renderHome, finish, isDone } from './home.js';
 import { createPlayground } from './playground/index.js';
 import { state as studio, on as onStudio, showTab, refreshPorts, errorText as studioErrorText } from './app.js';
 import { openInStudio } from './bridge.js';
@@ -16,12 +16,17 @@ const $ = (id) => document.getElementById(id);
 /** Events of the playground that finish a step on the home screen. */
 const PLAY_STEPS = { moved: 'play', 'motion-played': 'teach', 'motion-saved': 'teach', 'lesson-read': 'learn' };
 
+/** The page was opened to begin with the virtual servos at once (npm run start:sim). */
+const SIM_FIRST = Boolean(new URLSearchParams(window.location.search).get('sim'));
+
 let fleet = [];
 let cables = [];
 
+const toStudio = (motion) => openInStudio(motion, () => go('studio', 'motion')).then((shown) => { if (shown) finish('teach'); }, (e) => toast(errorText(e), 'error'));
+
 const playground = createPlayground($('area-play'), {
   onChange: refresh,
-  openInStudio: (motion) => openInStudio(motion, () => go('studio', 'motion')).then((shown) => { if (shown) finish('teach'); }, (e) => toast(errorText(e), 'error')),
+  openInStudio: toStudio,
   goTo: go,
   onEvent: (name) => { if (PLAY_STEPS[name]) finish(PLAY_STEPS[name]); },
 });
@@ -44,17 +49,36 @@ function connections() {
   ];
 }
 
+/** Opened files have no `own`: only what the app brought along by itself says no. */
+const isOwn = (item) => Boolean(item) && item.own !== false;
+
+/** The step from the playground to the Studio brings the dance along. Without one it is made first. */
+function danceOnRobot() {
+  const dance = playground.dance();
+  const wasThere = isDone('motion');
+  const there = studio.motions.some(isOwn);
+  if (dance && !(wasThere && there)) return toStudio(dance);
+  if (wasThere || there) return go('studio', 'motion');
+  toast(t('bridge.none'), 'info', '📷');
+  return go('play', 'teach', { autoSim: true });
+}
+
 const homeOptions = {
   go, placeName,
   start: () => go('play', playground.connection() ? 'play' : 'connect', { autoSim: true }),
-  real: () => go('play', 'connect'),
+  dance: danceOnRobot,
+  async real() {
+    if (playground.connection()?.kind === 'sim') await playground.disconnect(); // cables are offered when nobody is connected
+    go('play', 'connect');
+  },
+  hasServos: () => playground.connection()?.kind === 'serial',
 };
 
 const joints = setupJointsTab({ onChange: renderConnections, onMoved: () => finish('joints') });
 onStudio('tab', (name) => showJoints(name === 'joints'));
 onStudio('connection', renderConnections);
 onStudio('need-robot', () => toggleCenter(true));
-onStudio('played', () => { if ($('area-studio').dataset.tab === 'motion') finish('motion'); });
+onStudio('played', (motion) => { if ($('area-studio').dataset.tab === 'motion' && isOwn(studio.motions.find((m) => m.motion === motion))) finish('motion'); });
 onStudio('program-done', () => finish('blocks'));
 
 async function readFleet() {
@@ -76,10 +100,10 @@ async function start() {
     renderHome: () => renderHome($('area-home'), homeOptions),
     onCenterOpen: () => { refreshPorts(); readCables(); },
   });
-  await playground.start();
+  await playground.start({ autoSim: SIM_FIRST });
   await Promise.all([readFleet(), readCables(), rejoinJoints()]);
   const asked = /^#(\w+)(?:\/(\w+))?$/.exec(window.location.hash); // e.g. #robot/joints, for the preview and screenshots
-  go(asked?.[1] ?? 'home', asked?.[2]);
+  go(asked?.[1] ?? (SIM_FIRST ? 'play' : 'home'), asked?.[2]);
 }
 
 window.__studio.setTab = (name) => go(areaOf(name), name);

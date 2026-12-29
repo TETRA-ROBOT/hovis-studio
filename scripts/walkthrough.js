@@ -58,7 +58,13 @@ const PARTS = {
       await wait(120);
     }
     await until('four poses', "document.querySelectorAll('#area-play .film .frame').length === 4");
-    await wait(900); // the flash of the last snap
+    await go('home');
+    await click('.home-step[data-step="motion"]');
+    await until('the next step at home brings the dance to the Studio', "document.querySelector('.bridge-robots')");
+    check('every robot with enough joints is offered', (await js("document.querySelectorAll('.bridge-robot').length")) > 10);
+    await press('취소', '#overlay');
+    await go('play', 'teach');
+    await wait(500);
     const inSight = (selector) => `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })()`;
     check('the servos and the play buttons are in sight together', (await js(inSight('#area-play .playbar'))) && (await js(inSight('#area-play .dial'))));
     await shot('03-teach');
@@ -85,7 +91,14 @@ const PARTS = {
   },
 
   /** The other playground screens. */
-  async care({ js, shot, wait, until, click, go }) {
+  async care({ js, shot, wait, until, check, click, go }) {
+    await click('.home-step[data-step="motion"]');
+    await until('without a dance, putting it on a robot begins with making one', "window.__app.place().tab === 'teach' && document.querySelector('.btn-snap')", 20000);
+    check('and says so', await js("/찰칵/.test(document.getElementById('toasts').textContent)"));
+    await go('home');
+    await click('.home-second');
+    await until('for the own servos a cable can be chosen', "window.__app.place().tab === 'connect' && document.querySelector('#area-play .choice-real') && !window.__app.playground.connection()");
+    await go('home');
     await click('.home-main');
     await until('servo cards', "document.querySelectorAll('#area-play .servo-card').length >= 3", 20000);
     await go('play', 'care');
@@ -152,6 +165,7 @@ const PARTS = {
     await shot('16-load-robot');
     await click('#play-motion');
     await until('the robot plays a motion from its memory', "window.__studio.state.stored.has('motion') && window.__studio.state.playing");
+    await js("document.getElementById('live-toggle').focus()"); // on a box, too
     await key('Space', ' ');
     await until('the space bar stops the robot', "/멈추라고/.test(document.getElementById('toasts').textContent) && !window.__studio.state.stored.size && !window.__studio.state.playing");
     await quiet();
@@ -257,6 +271,8 @@ const PARTS = {
     const from = await js(`(({ x, y }) => ({ x, y }))(${st})`);
     await js(`window.studio.call('fleetGoto', window.__fleet.selected, ${from.x} + 0.3, ${from.y}, 0)`);
     await until('it reaches a goal by itself', `${st}.goal_state === 'reached'`, 40000);
+    await js("window.studio.call('fleetGoto', window.__fleet.selected, 3.4, 0, 0)");
+    await until('it finds the way through the door to a place behind a wall', "window.__fleet.plan.some(([x, y]) => x > 2.4 && y > 1.7)");
     await click('#fleet-fit');
     await quiet();
     await shot('28-fleet');

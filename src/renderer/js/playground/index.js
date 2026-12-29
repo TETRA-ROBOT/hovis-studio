@@ -7,7 +7,7 @@ import { sound } from '../common/sound.js';
 import { api, emit, on, state } from './state.js';
 import { mountConnect } from './screens/connect.js';
 import { mountPlay } from './screens/play.js';
-import { mountTeach } from './screens/teach.js';
+import { lastDance, mountTeach } from './screens/teach.js';
 import { mountCare } from './screens/care.js';
 import { mountLab } from './screens/lab.js';
 import { mountLearn } from './screens/learn.js';
@@ -20,9 +20,9 @@ const TABS = [
   { name: 'learn', emoji: '📚', mount: mountLearn, offline: true },
   { name: 'lab', emoji: '🔬', mount: mountLab, friends: true, expert: true },
 ];
-const START = { name: 'connect', emoji: '🏠' };
+const START = { name: 'connect', emoji: '🔌' };
 
-/** Before connecting only the lessons (and a way back to the start screen) make sense. */
+/** Before connecting only the lessons (and a way back to the choice of servos) make sense. */
 const visibleTabs = () => (state.connection
   ? TABS.filter((tab) => !tab.expert || state.settings.expert)
   : [START, ...TABS.filter((tab) => tab.offline)]);
@@ -210,7 +210,7 @@ export function createPlayground(root, hooks = {}) {
   /** Space = everybody freeze, whatever is focused (a kid hits it in a hurry), except while typing or answering. */
   function onKey(e) {
     if (e.code !== 'Space' || !state.connection || isTyping() || isModalOpen()) return;
-    e.preventDefault();
+    if (e.target.type !== 'checkbox') e.preventDefault(); // a checkbox has no other key: it is ticked as well
     if (e.repeat) return;
     if (name === 'play') emit('stop-all');
     else api('stop').catch(() => undefined);
@@ -223,6 +223,7 @@ export function createPlayground(root, hooks = {}) {
       name: tab.name, emoji: tab.emoji, label: t(`nav.${tab.name}`), enabled: !tab.friends || state.ids.length > 0 })),
     current: () => name,
     connection: () => state.connection,
+    dance: lastDance,
     isActive: () => active,
   };
 }

@@ -79,7 +79,7 @@ async function download() {
     $('download-state').textContent = tr('다 넣었어요. 아래 "모션 실행" 으로 확인해 보세요.');
   } catch (e) {
     showError(e);
-    const cut = ['unplugged', 'no_reply', 'io_error'].includes(e?.code);
+    const cut = ['unplugged', 'no_reply', 'io_error', 'bad_reply', 'verify_failed'].includes(e?.code);
     if (cut) inside.clear(); // else it was refused before anything was written
     $('download-state').textContent = cut ? tr('모션이 다 들어가지 않았어요. 로봇을 다시 연결하고 한 번 더 넣어 주세요.') : '';
   } finally {
@@ -114,6 +114,17 @@ async function startStored(what, ...command) {
   }
 }
 
+/** Has the robot end it. A robot that was too busy to listen still does it: then the next stop asks again. @param {'motion' | 'task'} what */
+async function stopStored(what, ...command) {
+  const ran = state.stored.delete(what);
+  try {
+    await api.call(...command);
+  } catch (e) {
+    if (ran && state.connection) state.stored.add(what);
+    throw e;
+  }
+}
+
 /** @param {number} n @param {boolean} [ready] only its first pose */
 export const startMotion = (n, ready = false) => startStored('motion', 'playMotion', n, ready);
 
@@ -125,6 +136,7 @@ async function playStored(ready) {
   if (state.connection?.virtual && inside.size && !own) return toast(tr('가상 로봇에는 {n}번 모션이 없어요.', { n }), true);
   stopMoving(); // first: what still runs here ends with a pose for the robot, and that must not come after the start
   await startMotion(n, ready);
+  if (!state.stored.has('motion')) return; // stopped before the robot had answered: the picture does not start, either
   if (!own?.motion.frames.length || own.motion.axes !== state.robot?.motorCount) {
     return toast(tr('로봇에 {n}번 모션을 하라고 했어요. 3D 로봇은 이 앱에서 방금 넣은 모션만 따라 해요.', { n }));
   }
@@ -135,9 +147,8 @@ async function playStored(ready) {
 }
 
 async function stopMotion() {
-  state.stored.delete('motion');
   stopPlayback();
-  await api.call('stopMotion');
+  await stopStored('motion', 'stopMotion');
   toast(tr('로봇에 모션을 멈추라고 했어요.'));
 }
 
@@ -147,8 +158,7 @@ async function task(start) {
     stopMoving(); // as above
     await startStored('task', 'playTask', 0);
   } else {
-    state.stored.delete('task');
-    await api.call('playTask', 254);
+    await stopStored('task', 'playTask', 254);
   }
   toast(start ? tr('로봇에 태스크를 시작하라고 했어요.') : tr('로봇에 태스크를 멈추라고 했어요.'));
 }
@@ -198,7 +208,10 @@ export function setupRobotTab() {
   const press = (id, action) => $(id).addEventListener('click', () => action().catch(showError));
   press('play-motion', () => playStored(false));
   press('play-ready', () => playStored(true));
-  press('stop-motion', stopMotion);
+  press('stop-motion', () => {
+    stopMoving(); // a block program, too, or it would start the next motion at once
+    return stopMotion();
+  });
   press('task-run', () => task(true));
   press('task-stop', () => task(false));
   press('torque-on', () => torque(true));

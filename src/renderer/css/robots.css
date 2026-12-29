@@ -16,7 +16,7 @@
 
   /* robots */
   .robot-shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .robot-card { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; padding: 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
+  .robot-card { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; align-items: center; align-content: center; text-align: left; padding: 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
   .robot-card:hover { border-color: #b7c3da; }
   .robot-card.active { border-color: var(--accent); background: var(--accent-soft); }
   .robot-card.broken { border-style: dashed; color: var(--muted); }
@@ -24,6 +24,10 @@
   .robot-card b { font-size: 15px; line-height: 1.3; }
   .robot-card span:not(.robot-icon) { font-size: 12px; color: var(--muted); }
   .robot-card .robot-mine { grid-column: 2; }
+  .robot-own { position: relative; display: grid; }
+  .robot-own b { padding-right: 16px; } /* room for the × */
+  .robot-own .x { position: absolute; top: 4px; right: 4px; border: 0; background: none; font-size: 17px; line-height: 1; color: var(--muted); padding: 3px 7px; border-radius: 7px; cursor: pointer; }
+  .robot-own .x:hover { background: #eef2f8; }
   .robot-summary { margin: 0; }
 
   /* connection and commands */
@@ -96,7 +100,7 @@
 }
 
 /* choosing a robot for a playground motion (in the shared dialog) */
-#overlay .bridge-robots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+#overlay .bridge-robots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; max-height: 44vh; overflow-y: auto; }
 #overlay .bridge-robot { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 14px; border: 2px solid #dfe5f2; border-radius: 14px; background: #fff; font-size: 15px; cursor: pointer; }
 #overlay .bridge-robot span { font-size: 13px; color: #6b6f8a; }
 #overlay .bridge-robot.active { border-color: #7c6cf2; background: #efeaff; }

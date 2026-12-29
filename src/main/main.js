@@ -10,6 +10,8 @@ const { electronHost } = require('./host');
 const SHOTS = process.env.STUDIO_SCREENSHOT_DIR;
 /** No real serial port is opened: HOVIS_VIRTUAL_ONLY=1, or --virtual on the command line. */
 const VIRTUAL_ONLY = !['', '0'].includes(process.env.HOVIS_VIRTUAL_ONLY ?? '') || process.argv.includes('--virtual');
+/** Begins in the playground with its virtual servos connected: --sim, as in the old playground app. */
+const SIM_FIRST = process.argv.includes('--sim');
 /** How long closing may take: a robot that does not answer must not keep the app from quitting. */
 const CLOSE_MS = 2000;
 /** Asked before the window closes; the first button stays. Half a download leaves the robot's motions broken. */
@@ -66,7 +68,7 @@ function createWindow(host) {
     openOutside(url);
   });
   askBeforeLeaving(win);
-  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'), { query: { shot: SHOTS ? '1' : '' } });
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'), { query: { shot: SHOTS ? '1' : '', sim: SIM_FIRST ? '1' : '' } });
   return win;
 }
 

@@ -59,8 +59,10 @@ function cable() {
 }
 
 /**
+ * start: play, with the servos that are connected or else with virtual ones · dance: takes the user's dance to a
+ * 3D robot · real: choose a cable · hasServos: real servos are connected, and the big button must not call them virtual
  * @param {HTMLElement} root
- * @param {{ go: (area: string, tab?: string) => void, start: () => void, real: () => void, placeName: (p: any) => string, focus?: boolean }} o
+ * @param {{ go: (area: string, tab?: string) => void, start: () => void, dance: () => void, real: () => void, hasServos: () => boolean, placeName: (p: any) => string }} o
  */
 export function renderHome(root, o) {
   const done = STEPS.filter((s) => isDone(s.name)).length;
@@ -68,7 +70,12 @@ export function renderHome(root, o) {
   const bori = createMascot({ size: 'large' });
   bori.setMood(done === STEPS.length ? 'wow' : 'happy');
   const says = !done ? t('home.bori.hello') : next ? t('home.bori.next', { n: done, step: t(`home.step.${next.name}`) }) : t('home.bori.all');
-  const open = (step) => { sound('click'); if (step.name === 'play') o.start(); else o.go(...step.to); };
+  const open = (step) => {
+    sound('click');
+    if (step.name === 'play') o.start();
+    else if (step.name === 'motion') o.dance();
+    else o.go(...step.to);
+  };
 
   const last = prefs.lastPlace;
   root.replaceChildren(h('div', { class: 'home-in' },
@@ -80,7 +87,7 @@ export function renderHome(root, o) {
         h('div', { class: 'home-actions' },
           done && next
             ? h('button', { class: 'home-main', onclick: () => open(next) }, `${next.emoji} ${t('home.continue', { step: t(`home.step.${next.name}`) })}`)
-            : h('button', { class: 'home-main', onclick: () => open(STEPS[0]) }, `🎮 ${t('home.start')}`),
+            : h('button', { class: 'home-main', onclick: () => open(STEPS[0]) }, `🎮 ${o.hasServos() ? t('home.startMine') : t('home.start')}`),
           h('button', { class: 'home-second', onclick: () => { sound('click'); o.real(); } }, `🔌 ${t('home.real')}`)))),
 
     h('section', { class: 'home-path', 'aria-label': t('home.path') },

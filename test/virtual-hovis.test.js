@@ -109,12 +109,25 @@ test('a goal ends: reached, blocked, called off or driven over', () => {
   const { x, y, yaw } = hovis.pose();
   assert.ok(Math.hypot(x - 0.6, y - 1.8) <= 0.12 && Math.abs(yaw - Math.PI / 2) <= 0.35);
 
-  hovis.goTo({ x: 4.5, y: 0, yaw: 0 }); // behind the partition
+  hovis.goTo({ x: 3.4, y: 0, yaw: 0 }); // behind the partition: the way leads through its doorway
+  const door = hovis.plan(hovis.goal).poses.map((p) => p.pose.position).find((p) => p.x > 2.4);
+  assert.ok(door.y > 1.75 && door.y < 2.45, `through the wall at ${door.y}`);
+  until('reached');
+  assert.ok(Math.hypot(hovis.pose().x - 3.4, hovis.pose().y) <= 0.12);
+  hovis.goTo({ x: -0.52, y: 1.5, yaw: 0 }); // right at a wall: it stops in front
+  until('reached');
+  assert.ok(hovis.pose().x > -0.48 && hovis.pose().x < -0.2, String(hovis.pose().x));
+
+  for (const nowhere of [{ x: 1.1, y: 2.8 }, { x: 9, y: 0 }]) { // inside the desk, outside the room
+    hovis.goTo({ ...nowhere, yaw: 0 });
+    assert.deepEqual(hovis.plan(hovis.goal).poses, []);
+    until('failed');
+    assert.match(hovis.message, /길이 막혔거나/);
+  }
+  hovis.advance = () => { hovis.walk = null; }; // the feet slip: it must not walk on the spot for ever
+  hovis.goTo({ x: 1, y: 0, yaw: 0 });
   until('failed');
-  assert.match(hovis.message, /길이 막혔거나/);
-  assert.equal(hovis.setPose({ x: -0.3, y: 0.1, yaw: 1.7 }).ok, true);
-  hovis.goTo({ x: -0.52, y: 3, yaw: 0 }); // along a wall, too close to it: must not walk on the spot for ever
-  until('failed');
+  delete hovis.advance;
   hovis.setWalk({ walk: 'forward', motion: -1, dx: 0.06, dy: 0, turn: 0, seconds: 1.2 }); // a walk that is switched off
   hovis.resetPose();
   hovis.goTo({ x: 1, y: 0, yaw: 0 });

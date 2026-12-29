@@ -14,10 +14,12 @@ const newDraft = () => ({ name: t('teach.defaultName'), emoji: '🎬', frames: [
 
 /** The dance on the table stays on this computer until a new one is begun, so a reload does not lose it. */
 const KEPT = 'dance';
+let mine = false; // the kept dance is the one of this page. Else another tab made it, and an empty table here must not take it away
 function keep({ name, emoji, frames }) {
   try {
     if (frames.length) localStorage.setItem(KEPT, JSON.stringify({ name, emoji, frames }));
-    else localStorage.removeItem(KEPT);
+    else if (mine) localStorage.removeItem(KEPT);
+    mine = frames.length > 0;
   } catch { /* no room left: it lives as long as the page */ }
 }
 function keptDraft() {
@@ -28,6 +30,12 @@ function keptDraft() {
   } catch {
     return null; // nothing there yet
   }
+}
+
+/** What the user made last: on the table now, or kept from an earlier visit. @returns {{ name: string, emoji: string, frames: any[] } | null} */
+export function lastDance() {
+  const dance = state.draft?.frames.length ? state.draft : keptDraft();
+  return dance && structuredClone({ name: dance.name, emoji: dance.emoji, frames: dance.frames });
 }
 
 function miniGauge(id, angle) {
@@ -42,7 +50,11 @@ function miniGauge(id, angle) {
 
 export function mountTeach(root, { hooks = {} } = {}) {
   // Nothing made yet: start over, so the name is in today's language.
-  if (!state.draft || (state.draft.untouched && !state.draft.frames.length)) state.draft = keptDraft() ?? newDraft();
+  if (!state.draft || (state.draft.untouched && !state.draft.frames.length)) {
+    const kept = keptDraft();
+    mine = Boolean(kept);
+    state.draft = kept ?? newDraft();
+  }
   const draft = state.draft;
   let loop = false;
   let speed = 1;

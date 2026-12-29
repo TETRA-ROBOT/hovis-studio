@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node scripts/start.js",
     "start:virtual": "node scripts/start.js --virtual",
+    "start:sim": "node scripts/start.js --sim",
     "preview": "node scripts/preview.js",
     "test": "node --test \"test/**/*.test.js\"",
     "robots:sync": "node scripts/sync-robots.js",

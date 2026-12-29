@@ -57,7 +57,7 @@ function openDialog() {
   $('update-install').textContent = installText(info.kind);
   $('update-install').disabled = false;
   $('update-progress').classList.add('hidden');
-  $('update-state').textContent = info.kind === 'win-setup' ? tr('설치 프로그램이 켜지면 앱은 저절로 닫혀요. 만들던 모션은 먼저 저장해 주세요.') : '';
+  $('update-state').textContent = info.kind === 'win-setup' ? tr('앱이 저절로 닫히고 설치 프로그램이 켜져요. 만들던 모션은 먼저 저장해 주세요.') : '';
   $('update-auto').checked = info.auto !== false;
   if (!dialog.open) dialog.showModal();
 }

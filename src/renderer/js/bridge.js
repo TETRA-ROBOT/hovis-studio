@@ -4,17 +4,13 @@ import { h, modal, toast } from './common/ui.js';
 import { t } from './common/i18n.js';
 
 const { servoIds, toStudioMotion, suggestRobots } = globalThis.HovisMotionBridge;
-const SHOWN = 6;
 let asking = false;
 
-/** Asks which robot should do it. @returns {Promise<string | null>} robot id */
+/** Asks which robot should do it, the closest ones first. The one that is open in the Studio is chosen already. @returns {Promise<string | null>} robot id */
 async function chooseRobot(servos) {
-  const fitting = suggestRobots(await window.studio.call('listRobots'), servos);
-  if (!fitting.length) return null;
-  const robots = fitting.slice(0, SHOWN);
-  const open = fitting.find((r) => r.id === state.robot?.id); // the one the user works with is always there, and chosen
-  if (open && !robots.includes(open)) robots[robots.length - 1] = open;
-  let picked = (open ?? robots[0]).id;
+  const robots = suggestRobots(await window.studio.call('listRobots'), servos);
+  if (!robots.length) return null;
+  let picked = (robots.find((r) => r.id === state.robot?.id) ?? robots[0]).id;
   const list = h('div', { class: 'bridge-robots', role: 'radiogroup' }, robots.map((r) => h('button', {
     class: `bridge-robot ${r.id === picked ? 'active' : ''}`, role: 'radio', 'aria-checked': String(r.id === picked),
     onclick: (e) => {
@@ -25,12 +21,21 @@ async function chooseRobot(servos) {
       }
     },
   }, h('b', {}, robotName(r)), h('span', {}, t('bridge.dof', { n: r.dof })))));
-  const ok = await modal({
+  const answer = modal({
     emoji: '🤖', title: t('bridge.title'),
     body: h('div', {}, h('p', {}, t('bridge.desc', { n: servos })), list, h('p', { class: 'muted small' }, t('bridge.lights'))),
     buttons: [{ label: t('common.cancel'), value: false }, { label: t('common.ok'), value: true, primary: true }],
   });
-  return ok ? picked : null;
+  list.querySelector('.active').scrollIntoView({ block: 'nearest' });
+  return (await answer) ? picked : null;
+}
+
+/** "번개춤", then "번개춤 2": two of the same name could not be told apart in the list and in blocks. @param {string} name */
+function freeName(name) {
+  const taken = new Set(state.motions.map((m) => m.name));
+  let free = name;
+  for (let n = 2; taken.has(free); n += 1) free = `${name} ${n}`;
+  return free;
 }
 
 /** @param {any} motion of the playground @param {() => void} show goes to the Studio's motion screen @returns {Promise<boolean>} false: nothing to show, or cancelled */
@@ -47,9 +52,10 @@ export async function openInStudio(motion, show) {
   stopMoving();
   if (state.robot?.id !== id) await selectRobot(id);
   const { motion: made, clamped } = toStudioMotion(motion, state.robot, homePose());
-  addMotion(`${motion.emoji ? `${motion.emoji} ` : ''}${motion.name}`, made, { own: true });
+  const name = freeName(`${motion.emoji ? `${motion.emoji} ` : ''}${motion.name}`);
+  addMotion(name, made, { own: true });
   show();
-  toast(t('bridge.done', { name: motion.name }), 'ok', '🤖');
+  toast(t('bridge.done', { name }), 'ok', '🤖');
   if (clamped) toast(t('bridge.clamped', { n: clamped }), 'info', '📐');
   playMotion(made);
   return true;

@@ -36,7 +36,8 @@ const MAX_SECONDS = 60;
 
 /**
  * @typedef {import('../core/robot-def').RobotDef} RobotDef
- * @typedef {{ id: string, dir: string, source: 'app' | 'folder', def: RobotDef | null, error: any }} Found
+ * @typedef {{ id: string, dir: string, source: 'app' | 'folder', def: RobotDef | null, error: any }} Robot
+ * @typedef {Robot & { folder: string }} Found folder: the one it was found in, as the user added it
  * @typedef {{ id: string, kind: 'virtual' | 'ros', address: string }} Connection
  * @typedef {{ public: Connection, def: RobotDef, client: RosbridgeClient | null, virtual: ReturnType<typeof startVirtualRobot> | null,
  *   live: boolean, other: string | null, deg: Record<string, number>, timer: any, quiet: any, waiting: { status: any, hello: () => void, giveUp: (err: Error) => void } | null }} Link
@@ -68,11 +69,12 @@ class RobotService {
 
   // ─── robots and their files ──────────────────────────────────────
 
-  /** Broken files are in the list too, with an `error` that says what to fix. */
+  /** Broken files are in the list too, with an `error` that says what to fix. A robot of the user says which folder to remove to be rid of it. */
   list() {
-    return this.scan().map(({ id, source, def, error }) => (def
-      ? { ...summary(def), source }
-      : { id, name: { ko: id, en: id }, summary: { ko: '', en: '' }, icon: '🤖', source, error: error.message }));
+    return this.scan().map(({ id, source, folder, def, error }) => ({
+      ...(def ? summary(def) : { id, name: { ko: id, en: id }, summary: { ko: '', en: '' }, icon: '🤖', error: error.message }),
+      source, ...(source === 'folder' && { folder }),
+    }));
   }
 
   /** @returns {{ path: string, robots: string[] }[]} */
@@ -350,19 +352,21 @@ class RobotService {
 
 // ─── robot folders ───────────────────────────────────────────────
 
-/** The robots of a folder: itself, or the folders in it. A folder that is gone (an unplugged USB stick) has none. @param {string} dir @param {'app' | 'folder'} source @returns {Found[]} */
-function robotsIn(dir, source) {
-  if (fs.existsSync(path.join(dir, DEF_FILE))) return [readRobot(dir, source)];
-  let names;
-  try {
-    names = fs.readdirSync(dir).sort();
-  } catch {
-    return [];
+/** The robots of a folder: itself, or the folders in it. A folder that is gone (an unplugged USB stick) has none. @param {string} folder @param {'app' | 'folder'} source @returns {Found[]} */
+function robotsIn(folder, source) {
+  const isRobot = (/** @type {string} */ dir) => fs.existsSync(path.join(dir, DEF_FILE));
+  let dirs = [folder];
+  if (!isRobot(folder)) {
+    try {
+      dirs = fs.readdirSync(folder).sort().map((n) => path.join(folder, n)).filter(isRobot);
+    } catch {
+      return [];
+    }
   }
-  return names.map((n) => path.join(dir, n)).filter((d) => fs.existsSync(path.join(d, DEF_FILE))).map((d) => readRobot(d, source));
+  return dirs.map((dir) => ({ ...readRobot(dir, source), folder }));
 }
 
-/** Never throws: a broken file must not hide the other robots. @param {string} dir @param {'app' | 'folder'} source @returns {Found} */
+/** Never throws: a broken file must not hide the other robots. @param {string} dir @param {'app' | 'folder'} source @returns {Robot} */
 function readRobot(dir, source) {
   try {
     const def = parseRobot(fs.readFileSync(path.join(dir, DEF_FILE), 'utf8'));

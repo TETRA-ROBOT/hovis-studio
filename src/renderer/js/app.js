@@ -20,7 +20,7 @@ export const state = {
   robots: [],
   robot: null,
   pose: [],          // raw positions indexed by motor ID
-  motions: [],       // { name, file, motion, dirty, own }, all for the present robot; own: there is work of the user in it
+  motions: [],       // { name, file, motion, dirty, own, blank }, all for the present robot; own: there is work of the user in it; blank: just made, nobody has put anything into it
   active: -1,
   frame: -1,         // selected frame
   selectedJoint: -1,
@@ -151,6 +151,9 @@ function demoPoses(robot) {
 
 /** Motions for robots with another number of joints. They come back with such a robot: nothing the user made is dropped. */
 const shelf = new Map(); // joints -> motions
+const shelved = () => [...shelf.values()].flat();
+/** Away with its robot, not gone. @param {string} key */
+export const isAway = (key) => shelved().some((item) => item.key === key);
 
 function takeMotionsFor(axes) {
   for (const item of state.motions) if (item.motion.axes !== axes) shelf.set(item.motion.axes, [...(shelf.get(item.motion.axes) ?? []), item]);
@@ -311,7 +314,7 @@ function newMotion() {
     name: '', axes: n, kind: 2, header: new Array(41).fill(0), trailer: [70, 69],
     sourceFrames: 1, frames: [{ flag: 1, positions: state.pose.slice(0, n), time: 1000, delay: 0, extra: new Array(30).fill(0) }],
   };
-  state.motions.push({ key: newKey(), name: tr('새 모션 {n}', { n: state.motions.length + 1 }), file: '', motion, dirty: true, own: false });
+  state.motions.push({ key: newKey(), name: tr('새 모션 {n}', { n: state.motions.length + 1 }), file: '', motion, dirty: true, own: false, blank: true });
   state.active = state.motions.length - 1;
   state.frame = 0;
   renderMotions();
@@ -345,9 +348,7 @@ async function saveMotion(as) {
   item.motion.name = item.name;
   const r = await api.call('saveMotion', item.motion, as ? undefined : item.file || undefined);
   if (!r) return;
-  item.file = r.file;
-  item.name = r.name;
-  item.dirty = false;
+  Object.assign(item, { file: r.file, name: r.name, dirty: false, blank: false });
   renderMotions();
   emit('motions');
   toast(tr('저장했어요.'));
@@ -355,14 +356,14 @@ async function saveMotion(as) {
 
 function markDirty() {
   const item = state.motions[state.active];
-  if (item) Object.assign(item, { dirty: true, own: true });
+  if (item) Object.assign(item, { dirty: true, own: true, blank: false });
   renderMotions();
 }
 
 const isUnsaved = (item) => item.dirty && item.own;
 /** Work that is nowhere but here would be gone: then browsers, and the app's window (main.js), ask first. */
 window.addEventListener('beforeunload', (e) => {
-  if ([...state.motions, ...[...shelf.values()].flat()].some(isUnsaved)) e.preventDefault();
+  if ([...state.motions, ...shelved()].some(isUnsaved)) e.preventDefault();
 });
 
 function renderMotions() {
@@ -385,7 +386,7 @@ function renderMotions() {
     list.append(li);
   });
   $('motion-name').value = state.motions[state.active]?.name || '';
-  const away = [...shelf.values()].flat().filter((item) => item.own || item.file).length;
+  const away = shelved().filter((item) => item.own || item.file).length;
   $('motion-shelf').textContent = away ? tr('관절 수가 다른 로봇의 모션 {n}개는 그 로봇을 고르면 다시 나와요.', { n: away }) : '';
 }
 
@@ -421,7 +422,8 @@ function renderFrames() {
     edit(time, 'time', 0);
     edit(delay, 'delay', -5000);
     el.addEventListener('click', (e) => {
-      if (e.target.tagName === 'INPUT' && i === state.frame) return; // a pose on its way into this card stays
+      // Into a number: a pose on its way into this card stays, and what plays goes on, so times can be tuned while watching.
+      if (e.target.tagName === 'INPUT' && (i === state.frame || state.playing)) return;
       selectFrame(i);
     });
     host.append(el);
@@ -480,6 +482,7 @@ function deleteFrame() {
   state.frame = Math.min(state.frame, m.frames.length - 1);
   markDirty();
   renderFrames();
+  selectFrame(state.frame); // the robot shows the card that is chosen now, or saving would put the deleted pose into it
 }
 
 /* ---------- playback ---------- */
@@ -541,7 +544,7 @@ export function playMotion(motion, opts = {}) {
         state.playing = null;
         updateJointInputs();
         for (const el of $('frames').children) el.classList.remove('playing');
-        emit('played');
+        emit('played', motion);
         return resolve();
       }
       state.playing.raf = requestAnimationFrame(tick);
@@ -730,10 +733,13 @@ $('play-btn').addEventListener('click', () => {
   playMotion(m, { loop: $('loop-toggle').checked });
 });
 $('pause-btn').addEventListener('click', () => stopMoving(true));
+let stopPress = false; // this press of the space bar was a stop: however long it lasts, it must not press the button that has the focus
 document.addEventListener('keydown', (e) => { // the space bar means stop, as in every area
-  if (e.code !== 'Space' || !(state.playing || state.running || state.stored.size) || isTyping() || isModalOpen()) return;
+  if (e.code !== 'Space') return;
+  if (!e.repeat) stopPress = Boolean(state.playing || state.running || state.stored.size) && !isTyping() && !isModalOpen();
+  if (!stopPress) return;
   e.preventDefault();
-  stopMoving(true);
+  if (!e.repeat) stopMoving(true);
 }, true);
 // A clicked button would keep the space bar for itself, and start again what has just ended.
 for (const id of ['play-btn', 'prog-run', 'build-demo', 'play-motion', 'play-ready', 'task-run']) $(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });

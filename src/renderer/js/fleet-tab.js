@@ -744,7 +744,7 @@ function setupDriving() {
       return;
     }
     if (key === ' ') {
-      e.preventDefault();
+      if (e.target.type !== 'checkbox') e.preventDefault(); // on a checkbox it stops the robot and ticks the box too
       if (!e.repeat) emergencyStop();
     } else if (KEYS[key]) {
       e.preventDefault();

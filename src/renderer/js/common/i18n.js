@@ -271,7 +271,7 @@ const en = {
 // Numbers in these sentences come from the HerkuleX manuals (pages in src/core/servo/lessons.js);
 // the tables are filled from lessons.js so each number lives in one place.
 Object.assign(ko, {
-  'nav.learn': '배우기', 'nav.connect': '처음으로', 'connect.learn': '처음이라면? 배우기부터 봐요',
+  'nav.learn': '배우기', 'nav.connect': '서보 고르기', 'connect.learn': '처음이라면? 배우기부터 봐요',
   'learn.title': '배우기', 'learn.subtitle': '연결하는 법부터 전기, 프로그래밍까지! 🧑‍🔧 표시는 어른과 함께 보는 자세한 설명이에요.',
   'learn.connect': '연결하기', 'learn.power': '전압과 전류', 'learn.code': '프로그래밍',
   'learn.grownUp': '어른용 자세히', 'learn.source': '출처',
@@ -450,7 +450,7 @@ Object.assign(ko, {
 });
 
 Object.assign(en, {
-  'nav.learn': 'Learn', 'nav.connect': 'Start', 'connect.learn': 'New here? Start with Learn',
+  'nav.learn': 'Learn', 'nav.connect': 'Choose servos', 'connect.learn': 'New here? Start with Learn',
   'learn.title': 'Learn', 'learn.subtitle': 'From plugging in to electricity and programming! 🧑‍🔧 parts are details to read with a grown-up.',
   'learn.connect': 'Connecting', 'learn.power': 'Voltage & current', 'learn.code': 'Programming',
   'learn.grownUp': 'For grown-ups', 'learn.source': 'Source',

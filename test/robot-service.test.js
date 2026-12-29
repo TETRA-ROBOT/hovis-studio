@@ -115,6 +115,7 @@ test('folders: a user robot replaces the bundled one, a broken one is reported a
   assert.deepEqual(list.map((r) => [r.id, r.source, !!r.error]), [
     ['duck', 'folder', false], ['goose', 'folder', false], ['swan', 'folder', false],
     ['broken', 'folder', true], ['not_yaml', 'folder', true], ['odd', 'folder', true]]);
+  assert.deepEqual(list.map((r) => r.folder), [mine, mine, single, mine, mine, mine], 'every one says which folder to take off the list, also a broken one');
   assert.equal(list[0].name.ko, '내 오리');
   assert.match(list[3].error, /neck\(목\).*limit/);
   assert.equal(service.load('duck').def.joints[0].limit[1], 40);
@@ -124,6 +125,7 @@ test('folders: a user robot replaces the bundled one, a broken one is reported a
 
   assert.deepEqual(service.removeFolder(mine).map((f) => f.path), [single]);
   assert.equal(service.load('duck').def.name.ko, '뒤뚱 오리');
+  assert.equal(service.list()[0].folder, undefined, 'the one of the app cannot be taken off');
   assert.ok(fs.existsSync(path.join(mine, 'goose', 'robot.yaml')), 'the files stay');
   fs.rmSync(single, { recursive: true });
   assert.deepEqual(service.list().map((r) => r.id), ['duck'], 'a folder that is gone does no harm');
