@@ -145,8 +145,9 @@ function startFakeRosbridge(opts = {}) {
     }
     if (!msg || typeof msg !== 'object') return;
     remember(received, msg, text.length);
-    if (msg.op === 'subscribe') client.subs.set(msg.id, msg.topic);
-    else if (msg.op === 'unsubscribe') client.subs.delete(msg.id);
+    const sub = msg.id ?? `topic ${msg.topic}`; // the id is optional; without one every topic counts by itself
+    if (msg.op === 'subscribe') client.subs.set(sub, msg.topic);
+    else if (msg.op === 'unsubscribe') client.subs.delete(sub);
     else if (msg.op === 'publish') {
       remember(published, { topic: msg.topic, msg: msg.msg }, text.length);
       try {

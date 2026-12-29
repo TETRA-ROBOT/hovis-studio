@@ -245,6 +245,28 @@ test('a web page that finds the port cannot connect, and long messages are not k
   assert.deepEqual([server.published.map((p) => p.msg.data), server.received.length], [['short', 'last'], 3], 'advertise and the two short ones');
 });
 
+test('a program that subscribes without ids gets every topic it asked for, until it takes one back', async (t) => {
+  const server = await startFakeRosbridge();
+  t.after(() => server.close());
+  const socket = new WebSocket(server.url);
+  t.after(() => socket.close());
+  await new Promise((r) => { socket.onopen = r; });
+  const got = [];
+  socket.onmessage = (m) => got.push(JSON.parse(m.data).topic);
+  const say = (op, topic) => socket.send(JSON.stringify({ op, topic }));
+  const until = async (fine) => { while (!fine()) await new Promise((r) => { setTimeout(r, 5); }); };
+  say('subscribe', '/joint_states');
+  say('subscribe', '/robot/status');
+  await until(() => server.subscribed('/robot/status'));
+  for (const topic of ['/joint_states', '/robot/status']) server.publish(topic, {});
+  await until(() => got.length === 2);
+  say('unsubscribe', '/robot/status');
+  await until(() => !server.subscribed('/robot/status'));
+  for (const topic of ['/robot/status', '/joint_states']) server.publish(topic, {});
+  await until(() => got.length === 3);
+  assert.deepEqual(got, ['/joint_states', '/robot/status', '/joint_states']);
+});
+
 test('scripts/fake-robot.js: starts on this computer only, and explains what is wrong', async (t) => {
   const started = await script(t, ['arm_s', '0'], (o) => /앱에서:.*\n/.test(o));
   assert.match(started.out, /Arm S.*127\.0\.0\.1:\d+/);
