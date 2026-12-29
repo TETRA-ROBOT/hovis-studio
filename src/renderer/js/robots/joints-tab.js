@@ -2,7 +2,7 @@
 // robot (joints, limits, servos, poses, what is still unverified) comes from the file; there is no robot name here.
 // Without a connection only the picture moves. Connected, the green mark is where the robot says it
 // is, the blue handle where it should go.
-import { h, toast, confirmBox, isModalOpen, takesSpace } from '../common/ui.js';
+import { h, toast, confirmBox, forgetTyped, isModalOpen, takesSpace } from '../common/ui.js';
 import { t, language, errorText, onLanguage } from '../common/i18n.js';
 import { sound } from '../common/sound.js';
 import { pick } from '../words.js';
@@ -507,6 +507,7 @@ export function setupJointsTab(given) {
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || !s.active || takesSpace() || isModalOpen()) return;
     e.preventDefault();
+    forgetTyped();
     stop();
   }, true);
   return { s, view, select, move, choose }; // for the walk-through scripts

@@ -413,6 +413,7 @@ export const EN = {
   '관절 %1 의 각도': 'angle of joint %1',
   '🔁 계속 반복 %1': '🔁 repeat forever %1',
   '진짜 로봇': 'Real robot', 흐름: 'Flow', 논리: 'Logic', 숫자: 'Numbers', 변수: 'Variables',
+  '이 로봇에는 {n}번 관절이 없어요. 블록에서 다른 관절을 골라 주세요.': 'This robot has no joint {n}. Choose another joint in the block.',
   '실행할 모션이 없어요. 🎬 모션 탭에서 모션을 먼저 만들거나 열어 주세요.': 'There is no motion to play. Make or open one in the 🎬 Motion tab first.',
   '실행할 블록이 없어요. 왼쪽에서 블록을 끌어다 놓아 주세요.': 'There is nothing to run. Drag some blocks in from the left.',
   '실행 중 (진짜 로봇도 같이)': 'Running (real robot too)',

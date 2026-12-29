@@ -7,7 +7,7 @@ import { toast } from './common/ui.js';
 import { startShell, go, areaOf, place, placeName, refresh, renderConnections, toggleCenter } from './shell.js';
 import { renderHome, finish, isDone } from './home.js';
 import { createPlayground } from './playground/index.js';
-import { state as studio, on as onStudio, showTab, refreshPorts, errorText as studioErrorText } from './app.js';
+import { state as studio, on as onStudio, showMotion, showTab, refreshPorts, errorText as studioErrorText } from './app.js';
 import { openInStudio } from './bridge.js';
 import { setupJointsTab, showJoints, rejoin as rejoinJoints, connection as jointsLink } from './robots/joints-tab.js';
 import './update.js';
@@ -61,8 +61,10 @@ const isOwn = (item) => Boolean(item) && item.own !== false;
 /** The step from the playground to the Studio brings the dance along, unless it is there already as it is now. Without one it is made first. */
 function danceOnRobot() {
   const dance = playground.dance();
-  const isThere = JSON.stringify(dance) === brought.dance && studio.motions.includes(brought.item); // not when it waits for its own robot
+  const at = studio.motions.indexOf(brought.item); // -1 also while it waits for its own robot
+  const isThere = JSON.stringify(dance) === brought.dance && at >= 0;
   if (dance && !isThere) return toStudio(dance);
+  if (isThere && at !== studio.active) showMotion(at);
   if (dance || isDone('motion') || studio.motions.some(isOwn)) return go('studio', 'motion');
   toast(t('bridge.none'), 'info', '📷');
   return go('play', 'teach', { autoSim: true });

@@ -157,7 +157,7 @@ test('everything the page loads is served with the right type', async (t) => {
     if (kind === 'html') links = [...r.text.matchAll(/<(?:script|link|img)[^>]*\s(?:src|href)="([^"]+)"/g)];
     // Only our own files and three.js are modules; the big Blockly files import nothing.
     const code = r.text.replace(/\/\*[\s\S]*?\*\//g, ''); // types in comments also say import()
-    if (kind === 'js' && !address.includes('/blockly/')) links = [...code.matchAll(/(?:^|[;\n}])\s*(?:import|export)\b[^;'"]*?(?:from\s*)?['"](\.[^'"]+)['"]|\bimport\(\s*['"](\.[^'"]+)['"]/g)];
+    if (kind === 'js' && !address.includes('/blockly/')) links = [...code.matchAll(/(?:^|[;\n}])\s*(?:import|export)\b[^;'"]*?(?:from\s*)?['"](\.\.?\/[^'"]+)['"]|\bimport\(\s*['"](\.\.?\/[^'"]+)['"]/g)];
     if (kind === 'css') links = [...r.text.matchAll(/url\(\s*['"]?(?!data:|#)([^'")]+)/g)];
     for (const m of links) todo.push(new URL(m[1] ?? m[2], `http://x${address}`).pathname);
   }

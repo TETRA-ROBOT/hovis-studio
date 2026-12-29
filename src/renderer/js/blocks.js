@@ -56,6 +56,17 @@ function quietly(change) {
   }
 }
 
+/** A program came while the screen was away. */
+let unseen = false;
+/** Shows the program from its first block. While the screen is away Blockly does not know how big it is, and pushes all blocks into the corner. */
+function showStart() {
+  unseen = !$('blockly').offsetParent;
+  if (unseen) return;
+  Blockly.svgResize(workspace);
+  const { left, top } = workspace.getBlocksBoundingBox();
+  workspace.scroll(24 - left * workspace.scale, 24 - top * workspace.scale);
+}
+
 /** Puts a program on the table. A motion or a joint that is not there stays in its block and says so; no other one takes its place. @param {any} kept */
 function load({ motions = {}, ...program }) {
   const keyNow = (key) => {
@@ -74,6 +85,7 @@ function load({ motions = {}, ...program }) {
   };
   visit(program);
   quietly(() => Blockly.serialization.workspaces.load(program, workspace));
+  showStart();
 }
 
 /** Shows a choice with the list as it is now. */
@@ -235,6 +247,14 @@ function endProgram() {
   if (run.moving) setPose(state.pose, { fromPlayback: true });
 }
 
+/** The joint of a block. One that this robot does not have stops the program and says so, like a motion. */
+function jointFor(b) {
+  const id = Number(b.getFieldValue('J'));
+  const motor = state.robot?.motors[id];
+  if (!motor) throw new Error(tr('이 로봇에는 {n}번 관절이 없어요. 블록에서 다른 관절을 골라 주세요.', { n: id }));
+  return { id, motor };
+}
+
 async function value(block, name, fallback = 0) {
   const b = block.getInputTargetBlock(name);
   return b ? evaluate(b) : fallback;
@@ -264,8 +284,8 @@ async function evaluate(b) {
     case 'logic_negate': return !(await value(b, 'BOOL', false));
     case 'variables_get': return vars.get(b.getFieldValue('VAR')) ?? 0;
     case 'hovis_joint_angle': {
-      const id = Number(b.getFieldValue('J'));
-      return state.robot?.motors[id] ? Math.round(rawToDeg(state.robot.motors[id], state.pose[id]) * 10) / 10 : 0;
+      const { id, motor } = jointFor(b);
+      return Math.round(rawToDeg(motor, state.pose[id]) * 10) / 10;
     }
     default: return 0;
   }
@@ -293,9 +313,7 @@ async function step(b) {
       return;
     }
     case 'hovis_joint': {
-      const id = Number(b.getFieldValue('J'));
-      const m = state.robot?.motors[id];
-      if (!m) return;
+      const { id, motor: m } = jointFor(b);
       const deg = await value(b, 'DEG');
       const lo = Math.min(m.limitDown, m.limitUp); const hi = Math.max(m.limitDown, m.limitUp);
       const target = state.pose.slice();
@@ -431,8 +449,10 @@ export function setupBlocks() {
       if (localStorage.getItem('program') === known) save(); // nobody changed the program here
     });
   }
-  on('tab', (name) => { if (name === 'blocks') setTimeout(() => Blockly.svgResize(workspace), 0); });
+  on('tab', (name) => { if (name === 'blocks') setTimeout(() => (unseen ? showStart() : Blockly.svgResize(workspace)), 0); });
   on('stop', endProgram);
+  // Blockly's number boxes are text boxes: a space would make the number 0. Here it writes nothing, as in every other number box.
+  document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.matches?.('.blocklyHtmlInput')) e.preventDefault(); }, true);
   $('prog-run').addEventListener('click', runProgram);
   $('prog-stop').addEventListener('click', () => stopMoving(true));
   $('prog-save').addEventListener('click', async () => {

@@ -86,8 +86,15 @@ export function isTyping(el = document.activeElement) {
   return ['TEXTAREA', 'SELECT'].includes(el?.tagName) || Boolean(el?.isContentEditable);
 }
 
-/** True where the space bar writes or chooses something. Everywhere else it means stop, also in a number box: no number has a space in it. */
-export const takesSpace = (el = document.activeElement) => isTyping(el) && el.type !== 'number';
+/** True where the space bar writes or chooses something. Everywhere else it means stop, also in a number box: no number has a space in it. (Those of the blocks are of type text.) */
+export const takesSpace = (el = document.activeElement) => isTyping(el) && el.type !== 'number' && !el.classList.contains('blocklyHtmlInput');
+
+/** For a stop: a joint's angle that was typed but not entered is dropped, or the next click anywhere would enter it. */
+export function forgetTyped(el = document.activeElement) {
+  if (!el?.matches('.joint input[type=number], .joint-row input[type=number]')) return;
+  el.value = '';
+  el.blur();
+}
 
 /**
  * Modal with buttons; resolves with the clicked button's value (Escape, a click outside -> null).

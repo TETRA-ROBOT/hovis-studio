@@ -1,7 +1,7 @@
 // Dev only: goes through the whole app the way a beginner would, headless and with virtual devices,
 // checks what should happen and takes a picture of every main screen.
 //   node scripts/walkthrough.js <folder> [1440x900]      every part in an app of its own, five at a time
-//   WALK=joints node scripts/shots.js <folder> scripts/walkthrough.js      one part (without WALK: one after the other)
+//   WALK=joints node scripts/shots.js <folder> scripts/walkthrough.js      only one part
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 
@@ -36,7 +36,9 @@ function helpers({ js, wait }) {
       if (!(await until('messages go away', "!document.querySelector('.toast')", 20000))) console.log(`     still there: ${await js("[...document.querySelectorAll('.toast')].map((e) => e.textContent).join(' | ')")}`);
     },
     go: async (area, tab) => { await js(`window.__app.go(${text(area)}, ${text(tab ?? null)} ?? undefined)`); await wait(450); },
-    key: (code, key) => js(`document.dispatchEvent(new KeyboardEvent('keydown', { code: ${text(code)}, key: ${text(key)}, bubbles: true, cancelable: true }))`),
+    /** Presses a key where the cursor is; the letter is written unless the page says no, as with a real keyboard. */
+    key: (code, key) => js(`(() => { const e = document.activeElement ?? document.body;
+      if (e.dispatchEvent(new KeyboardEvent('keydown', { code: ${text(code)}, key: ${text(key)}, bubbles: true, cancelable: true })) && ${text(key)}.length === 1) document.execCommand('insertText', false, ${text(key)}); })()`),
     /** Puts a value into a field, as typing does; `nth` when there are several. */
     type: (selector, value, nth = 0) => js(`(() => { const e = document.querySelectorAll(${text(selector)})[${nth}]; if (!e) throw new Error('nothing to type into: ' + ${text(selector)});
       e.value = ${text(String(value))}; for (const what of ['input', 'change']) e.dispatchEvent(new Event(what, { bubbles: true })); })()`),
@@ -109,10 +111,13 @@ const PARTS = {
     await shot('07-home-progress');
     const done = await js("[...document.querySelectorAll('.home-step.done')].map((e) => e.dataset.step)");
     check('the steps that were done are ticked', ['play', 'motion'].every((x) => done.includes(x)), done.join(', '));
+    await click('#motion-list li'); // another motion than the dance
+    await click('.home-step[data-step="motion"]');
+    await until('the step opens the dance that is there already', "document.body.dataset.area === 'studio' && window.__studio.state.motions.length === 2 && window.__studio.state.active === 1");
   },
 
   /** The Studio: building, motions, blocks, loading a DRC-005T, zero calibration. */
-  async studio({ js, shot, wait, until, check, click, go, quiet, yes, key }) {
+  async studio({ js, shot, wait, until, check, click, go, quiet, yes, key, told }) {
     await js("window.__studio.selectRobot('kit:humanoid-20')");
     await go('studio', 'build');
     await js("document.querySelectorAll('#build-steps li')[4]?.click()");
@@ -141,12 +146,22 @@ const PARTS = {
     await until('blocks keep the motion and the joint that another robot has not', `${blockTexts} === '(없음) ${name} | (없음) 15'`);
     await js("window.__studio.selectRobot('kit:humanoid-20')");
     await until('and have them back with their own robot', `${blockTexts} === ${JSON.stringify(wanted)}`);
-    await programWithMotion(0);
+    await programWithMotion(0, { block: { type: 'hovis_joint', fields: { J: '15', MS: 300 } } });
     await js("window.__studio.selectRobot('kit:3dof-gripper')");
-    await until('a motion nobody has touched is as good as the one of the other robot', `${blockTexts} === '새 모션 1'`);
+    await until('a motion nobody has touched is as good as the one of the other robot', `${blockTexts} === '새 모션 1 | (없음) 15'`);
     await click('#prog-run');
-    await until('and the program runs there', "document.getElementById('prog-state').textContent === '끝났어요'");
+    await told('and the program runs there, up to the joint that is missing', '15번 관절이 없어요');
     await js("window.__studio.selectRobot('kit:humanoid-20')");
+    await js(`(() => { const ws = window.__blocks.workspace; ws.clear();
+      Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'hovis_joint', x: 60, y: 50, fields: { J: '4', MS: 5000 } }] } }, ws); })()`);
+    await click('#prog-run');
+    await js("window.__blocks.workspace.getTopBlocks()[0].getField('MS').showEditor()");
+    await until('a number of a block is open', "document.activeElement.classList.contains('blocklyHtmlInput')");
+    await key('Space', ' ');
+    await key('Space', ' ');
+    await until('the space bar stops the program there, too', '!window.__studio.state.running');
+    await js('Blockly.WidgetDiv.hide()');
+    check('and leaves the number alone', (await js("window.__blocks.workspace.getTopBlocks()[0].getFieldValue('MS')")) === 5000);
     await click('#motion-list li:last-child');
     await js(`(() => { const ws = window.__blocks.workspace; ws.clear(); const num = (n) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
       Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'controls_repeat_ext', x: 60, y: 50,
@@ -169,6 +184,7 @@ const PARTS = {
     await js("document.getElementById('live-toggle').focus()"); // on a box, too
     await key('Space', ' ');
     await until('the space bar stops the robot', "/멈추라고/.test(document.getElementById('toasts').textContent) && !window.__studio.state.stored.size && !window.__studio.state.playing");
+    await js('document.activeElement.blur()');
     await quiet();
     await go('studio', 'calib');
     await click('#calib-read');
@@ -186,6 +202,9 @@ const PARTS = {
       await shot(name);
     }
     check('the block program survived the change of language', (await js('window.__blocks.workspace.getAllBlocks().length')) >= 4);
+    await go('studio', 'blocks');
+    const gap = await js("(() => { const top = (e) => e.getBoundingClientRect().top; return top(window.__blocks.workspace.getTopBlocks(true)[0].getSvgRoot()) - top(document.getElementById('blockly')); })()");
+    check('and is not pushed into the corner', gap > 10, `${Math.round(gap)} px below the edge`);
   },
 
   /** Joint control of both robots, which the app only knows from their definition files. */
@@ -230,13 +249,17 @@ const PARTS = {
     await press('힘주기', '#tab-joints');
     await until('holding', `${s}.status.torque === true`);
     await js('window.__app.joints.move({ base_yaw: 90 }, { least: 3 })');
-    await js("document.querySelector('.joint-row[data-joint=\"base_yaw\"] input[type=number]').focus()"); // in a number box, too
+    await js("(() => { const e = document.querySelector('.joint-row[data-joint=\"shoulder\"] input[type=number]'); e.focus(); e.select(); document.execCommand('insertText', false, '30'); })()"); // in a number box, too
+    const held = await js(`${s}.now.shoulder`);
     await wait(900);
     await key('Space', ' ');
     await wait(400);
     const stopped = await js(`${s}.now.base_yaw`);
     await wait(500);
     check('the space bar stops it on the way', stopped > 0 && stopped < 89 && Math.abs((await js(`${s}.now.base_yaw`)) - stopped) < 0.5, `${Number(stopped).toFixed(1)}°`);
+    await js('document.activeElement.blur()');
+    await wait(400);
+    check('and the angle that was only typed is dropped', Math.abs((await js(`${s}.now.shoulder`)) - held) < 0.5);
     await quiet();
     await js("document.getElementById('joints-unverified')?.setAttribute('open', ''); document.getElementById('joints-unverified')?.scrollIntoView()");
     await wait(200);
@@ -325,7 +348,7 @@ const PARTS = {
     await tap(1.3, 0);
     await until('and walks to the goal picked on the map', `${st}.goal_state === 'reached' && ${near(1.3, 0, 0.15)}`, 30000);
     await click('#fleet-nav-stop');
-    await until('finding the way is off again', `!${st}.navigation`);
+    await until('finding the way is off again', `!${st}.navigating`);
   },
 
   /** Home without a dance, then looking after servos and learning about them. */
@@ -445,15 +468,15 @@ const PARTS = {
 };
 
 module.exports = async (app) => {
+  const name = process.env.WALK;
+  if (!PARTS[name]) throw new Error(`WALK is one of ${Object.keys(PARTS).join(', ')}`);
   const size = /^(\d+)x(\d+)$/.exec(process.env.WALK_SIZE ?? '');
   if (size) app.win.setContentSize(Number(size[1]), Number(size[2]));
   const tools = helpers(app);
   const shot = async (name) => { await app.wait(400); await app.shot(name); }; // several apps at once: the last change takes a moment to reach the screen
-  for (const name of process.env.WALK ? [process.env.WALK] : Object.keys(PARTS)) {
-    await app.js("window.__app.go('home'); if (document.documentElement.lang !== 'ko') document.getElementById('lang-btn').click()");
-    await app.wait(300);
-    await PARTS[name]({ ...app, ...tools, shot }).catch((e) => tools.check(`${name} went through`, false, e.message));
-  }
+  await app.js("window.__app.go('home'); if (document.documentElement.lang !== 'ko') document.getElementById('lang-btn').click()");
+  await app.wait(300);
+  await PARTS[name]({ ...app, ...tools, shot }).catch((e) => tools.check(`${name} went through`, false, e.message));
   if (tools.failures.length) process.exitCode = 1;
 };
 

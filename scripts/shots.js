@@ -14,5 +14,5 @@ else if (!Object.keys(env).some((k) => /^STUDIO_(README|FLEET|KIT|CALIB|UPDATE_U
 const result = spawnSync(electron, args, { cwd: path.join(__dirname, '..'), env, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: 180000 });
 // Headless Chromium grumbles about D-Bus and GPUs that are not there; keep only what the app says.
 const noise = /dbus|gpu|vaapi|viz|angle|egl|gl_|Failed to connect to the bus|DevTools/i;
-for (const line of `${result.stdout}\n${result.stderr}`.split('\n')) if (line.trim() && !noise.test(line)) console.log(line);
+for (const line of `${result.stdout}\n${result.stderr}`.split('\n')) if (line.trim() && (/^(ok  |FAIL) /.test(line) || !noise.test(line))) console.log(line);
 process.exit(result.status ?? 1);

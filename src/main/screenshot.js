@@ -336,7 +336,9 @@ async function run(win, dir) {
     await shot('10-robot-downloaded');
   } catch (err) {
     console.error(err);
+    process.exitCode = 1;
   } finally {
+    app.once('quit', () => app.exit(process.exitCode ?? 0)); // quit() alone always ends with 0
     app.quit();
   }
 }

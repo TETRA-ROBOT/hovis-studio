@@ -1,7 +1,7 @@
 // The Studio area: robot choice, pose editing, motion timeline, playback, connection to the DRC-005T.
 // The header, the tabs and the other areas are in shell.js; main.js puts everything together.
 import { Viewer, rawToDeg, degToRaw, initPoseRaw } from './viewer.js';
-import { toast as bubble, confirmBox, isModalOpen, takesSpace } from './common/ui.js';
+import { toast as bubble, confirmBox, forgetTyped, isModalOpen, takesSpace } from './common/ui.js';
 import { errorText as commonErrorText, onLanguage, t } from './common/i18n.js';
 import { pickText, tr, translatePage } from './tr.js';
 import { setupBlocks } from './blocks.js';
@@ -366,6 +366,16 @@ window.addEventListener('beforeunload', (e) => {
   if ([...state.motions, ...shelved()].some(isUnsaved)) e.preventDefault();
 });
 
+/** Opens a motion of the list. @param {number} i */
+export function showMotion(i) {
+  state.active = i;
+  state.frame = -1;
+  stopPlayback();
+  renderMotions();
+  renderFrames();
+  scrubTo(0);
+}
+
 function renderMotions() {
   const list = $('motion-list');
   list.innerHTML = '';
@@ -375,14 +385,7 @@ function renderMotions() {
     li.innerHTML = `<span class="grow"></span>${item.dirty ? '<span class="dirty">●</span>' : ''}`;
     if (item.dirty) li.lastChild.title = tr('저장 안 함');
     li.firstChild.textContent = item.name;
-    li.addEventListener('click', () => {
-      state.active = i;
-      state.frame = -1;
-      stopPlayback();
-      renderMotions();
-      renderFrames();
-      scrubTo(0);
-    });
+    li.addEventListener('click', () => showMotion(i));
     list.append(li);
   });
   $('motion-name').value = state.motions[state.active]?.name || '';
@@ -742,7 +745,10 @@ document.addEventListener('keydown', (e) => { // the space bar means stop, as in
   if (!e.repeat) stopPress = Boolean(state.playing || state.running || state.stored.size) && !takesSpace() && !isModalOpen();
   if (!stopPress) return;
   e.preventDefault();
-  if (!e.repeat) stopMoving(true);
+  if (e.repeat) return;
+  forgetTyped();
+  stopMoving(true);
+  updateJointInputs(); // the emptied box, too
 }, true);
 // A clicked button would keep the space bar for itself, and start again what has just ended.
 for (const id of ['play-btn', 'prog-run', 'build-demo', 'play-motion', 'play-ready', 'task-run']) $(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });
