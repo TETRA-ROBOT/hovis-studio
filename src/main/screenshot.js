@@ -33,6 +33,8 @@ async function run(win, dir) {
     const { level, message } = event;
     if (level === 'error' || level === 'warning') console.log(`[renderer ${level}] ${message}`);
   });
+  /** Answers every question of the page with its main (last) button, so nothing waits for a person. */
+  const yesToAll = () => js("new MutationObserver(() => document.querySelector('#overlay .modal-actions .btn:last-child')?.click()).observe(document.getElementById('overlay'), { childList: true, subtree: true }); 0");
   try {
     await new Promise((r) => win.webContents.once('did-finish-load', r));
     win.setContentSize(1440, 900);
@@ -79,7 +81,8 @@ async function run(win, dir) {
     };
     if (process.env.STUDIO_FLEET) {
       // 관제 tab against a robot (or `node scripts/fake-hovis.js 9090 lite 8`) at STUDIO_FLEET.
-      await js("window.confirm = () => true; window.__studio.setTab('fleet')"); // no dialogs block the walk-through
+      await yesToAll();
+      await js("window.__studio.setTab('fleet')");
       await wait(600);
       await shot('fleet-1-empty');
       await js(`(async () => { for (const r of await window.studio.call('fleetList')) await window.studio.call('fleetRemove', r.id); })()`);
@@ -161,7 +164,7 @@ async function run(win, dir) {
     }
     if (process.env.STUDIO_README) {
       // the pictures in README.md, with the built-in 20-axis humanoid (no DR-SIM needed)
-      await js('window.confirm = () => true; 0');
+      await yesToAll();
       await pick(/^kit:humanoid-20$/);
       await js("window.__studio.setTab('build')");
       await wait(500);
@@ -220,7 +223,8 @@ async function run(win, dir) {
     }
     if (process.env.STUDIO_CALIB) {
       if (!(await pick(/humanoid_20\.dhf$/))) await pick(/^kit:humanoid-20$/);
-      await js("window.confirm = () => true; window.__studio.setTab('calib')");
+      await yesToAll();
+      await js("window.__studio.setTab('calib')");
       await wait(600);
       await calibUsb();
       return;
@@ -326,7 +330,8 @@ async function run(win, dir) {
     await js("window.studio.call('connect', 'virtual', 115200)");
     await wait(500);
     await shot('9-robot');
-    await js("window.confirm = () => true; document.getElementById('download-btn').click()");
+    await yesToAll();
+    await js("document.getElementById('download-btn').click()");
     await wait(4000);
     await shot('10-robot-downloaded');
   } catch (err) {
