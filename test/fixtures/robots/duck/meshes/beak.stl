@@ -1,0 +1,30 @@
+solid beak
+ facet normal 0 0 0
+  outer loop
+   vertex 16 8 20
+   vertex 34 0 18
+   vertex 16 0 28
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 34 0 18
+   vertex 16 -8 20
+   vertex 16 0 28
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 16 -8 20
+   vertex 16 8 20
+   vertex 16 0 28
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 16 8 20
+   vertex 16 -8 20
+   vertex 34 0 18
+  endloop
+ endfacet
+endsolid beak

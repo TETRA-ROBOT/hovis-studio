@@ -1,0 +1,20 @@
+{
+  "note": "scripts/sync-robots.js가 만든 파일이에요. 이 폴더는 손으로 고치지 말고 hovis_buddy/robots를 고친 뒤 npm run robots:sync를 실행해 주세요.",
+  "from": "../hovis_buddy/robots",
+  "files": {
+    "arm_s/meshes/base_cover.stl": "a2cd4ba55ec7d81092b2115f5a3beb75c29a2637bb4b9820907cf4a9b89aa97e",
+    "arm_s/meshes/base_plate.stl": "52a2d922b62069abd1cd9d9eae76db02426fa8513330aed19a8eb3b01be0f6f2",
+    "arm_s/meshes/fore_cup.stl": "0d98def16239165bfe4464cd71599762e806f061d7e3f6cb541e70ed5cbb3631",
+    "arm_s/meshes/jaw.stl": "ae3f8f1dc511fd285f271878022bc4a4948d221e62fd2d456da96fa95f9140a3",
+    "arm_s/meshes/palm.stl": "eea7bb02bb028466e336ccb752b1c47c57e48c321eb31aae2a1ade1914adfefa",
+    "arm_s/meshes/turret.stl": "dafea58f3df4603161b4b98f5fe2c9c0c8aab01a2518e7ba6f0733fe72ab09ae",
+    "arm_s/meshes/u1_fore.stl": "4c5f71c75817f1283b30afcfdeb857a570486a895ae273101d6d11f2a69ccd40",
+    "arm_s/meshes/u2_wrist.stl": "0f604221b8b806e778569039a2d0bb386e81ea43693a1b2186aa59f051cb0d86",
+    "arm_s/meshes/upper_arm.stl": "c7431030935e317c8c4dfc61d3b37408eb5dd8dc045aabb8485337b1e82a6dfe",
+    "arm_s/meshes/wrist_seat.stl": "ed298c9b159624c72ea05bb9e5b216a0c30b4760c242ac378478ed284e9a74e8",
+    "arm_s/robot.yaml": "71dd13774b4d8e5613dcce5f0dbf62af92bceaf55bf46dd9ae89add34c402fab",
+    "arm_s/shape.json": "e52ae7c4676b8cd4c55eea73ced96bbf39933fd85140eebe96fa0229dfc76df3",
+    "hovis_lite/robot.yaml": "be1661d450cf588a36f2d073f9c2fef9a6adff583a66051bd9373f87d9bb04a8",
+    "hovis_lite/shape.json": "360e8b130d6a9c3178fb7555fa3575251a90d15f5946f4c0b8eb8c4792014749"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "robot": "duck",
+  "made_by": "written by hand for the tests",
+  "links": {
+    "body": [{ "type": "mesh", "file": "meshes/body.stl", "color": "#ffd23f", "part": { "ko": "몸통", "en": "Body" } }],
+    "head": [
+      { "type": "sphere", "radius": 18, "at": [0, 0, 20], "color": "#ffd23f" },
+      { "type": "mesh", "file": "meshes/beak.stl", "color": "#ff7f47" }
+    ],
+    "left_leg": [{ "type": "cylinder", "radius": 6, "length": 50, "at": [0, 0, -25], "color": "#ff7f47" }],
+    "right_leg": [{ "type": "cylinder", "radius": 6, "length": 50, "at": [0, 0, -25], "color": "#ff7f47" }],
+    "left_foot": [{ "type": "box", "size": [40, 25, 5], "at": [10, 0, -3], "color": "#ff7f47" }],
+    "right_foot": [{ "type": "box", "size": [40, 25, 5], "at": [10, 0, -3], "color": "#ff7f47" }]
+  }
+}

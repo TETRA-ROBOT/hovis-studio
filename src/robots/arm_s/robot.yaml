@@ -1,0 +1,123 @@
+# Arm S 로봇 정의 (손으로 고치는 원본)
+#
+# 단위는 mm와 도(°)예요. 좌표는 ROS와 같아요: x 앞, y 왼쪽, z 위. 각도는 오른손 법칙이에요.
+# 0°는 팔을 위로 곧게 편 자세이고, 집게는 닫힌 상태가 0°예요 (조립안내서.pdf 3장).
+# 모양(shape.json, meshes/)은 tools/import_arm_s.py가 만들어요. 그 도구는 이 파일을 고치지 않아요.
+#
+# 값을 가져온 곳 (herkulex_robot_3d 저장소, rev. D):
+#   자리(at)와 축(axis)   source/all/ArmS.pkl의 J. 설계 코드 r_arms_s.py와 r_arms.py가 계산한 값
+#   각도 범위(limit)      source/all/ArmS.rom = 10°씩 돌려 보며 서로 부딪히지 않는 것을 확인한 범위.
+#                         조립안내서.pdf "움직일 수 있는 각도" 표와 같아요
+#   서보 모델(model)      ArmS.pkl의 sv, README.md "Arm S 서보: 0201 ×4 (받침, 어깨 2, 팔꿈치), 0101 ×3".
+#                         옛 기획서 PLAN.md는 0201 ×3이라고 해요. 더 새로운 README.md를 따랐어요
+#
+# 범위는 관절을 "하나씩만" 돌려 확인한 값이에요. 여러 관절을 한꺼번에 크게 굽히면 부딪힐 수 있어요.
+# 조립안내서.pdf는 처음에는 이보다 10° 이상 좁게, 천천히 시험하라고 해요.
+#
+# 아직 아무도 확인하지 못한 값에는 unverified를 붙였어요. 로봇을 조립하면 재서 고치고 이름을 지워 주세요.
+format: 1
+id: arm_s
+name: {ko: Arm S, en: Arm S}
+summary: {ko: "책상 위에서 물건을 집어 옮기는 작은 로봇팔이에요. 관절 6개를 서보 7개로 움직여요.", en: "A small desktop arm that picks things up and moves them. Six joints, seven servos."}
+kind: arm
+icon: 🦾
+source: "herkulex_robot_3d rev. D: source/all/r_arms_s.py, r_arms.py, ArmS.pkl, ArmS.rom, 조립안내서.pdf"
+
+connection:
+  type: servo_bus          # 컴퓨터가 서보를 바로 움직여요 (제어기 DRC-005T 없음)
+  baud: 115200             # 서보의 공장 기본값. 이 팔에서 쓸 속도는 어느 문서에도 없어요
+  buses: [main]            # 서보 7개를 한 줄로 꽂는다고 봤어요. 배선은 형상설계서.pdf에 "정하지 않았습니다"로 남아 있어요
+  unverified: [baud, buses]
+
+features: [joints, torque, stop]
+
+groups:
+  - {id: arm, name: {ko: 팔, en: Arm}}
+  - {id: hand, name: {ko: 손목과 집게, en: Wrist and gripper}}
+
+# 서보 한 줄 읽는 법
+#   name  설계 파일에서 쓰는 이름
+#   id    서보 번호. null = 아직 아무도 정하지 않았어요
+#   dir   서보 위치 값이 커질 때 관절 각도가 커지면 1, 작아지면 -1.
+#         "위치 값이 커지면 혼을 마주 볼 때 시계 반대 방향으로 돈다"고 보고, 서보가 달린 방향(ArmS.pkl의 sv)으로 계산했어요.
+#         이 가정은 어느 문서에도 없어서 확인이 필요해요
+#   zero  관절이 0°일 때의 위치 값. 조립할 때 서보를 0°(가운데)로 맞추라고 해서(조립안내서.pdf 3장) 가운데 값 512로 적었어요
+joints:
+  - name: base_yaw
+    label: {ko: 허리 돌리기, en: Base turn}
+    group: arm
+    parent: base
+    child: turret
+    at: [0, 0, 41.6]
+    axis: [0, 0, 1]
+    limit: [-150, 150]     # 설계 코드의 기본값(kit.py joint의 lim). 이 안에서 부딪히지 않는 것만 확인했어요
+    servos:
+      - {name: J1, model: DRS-0201, id: null, dir: 1, zero: 512, bus: main, unverified: [id, dir, zero]}
+    note: {ko: "전선이 꼬이지 않는지 보면서 천천히 돌려 주세요. 전선은 계산에 넣지 않았어요.", en: "Turn it slowly and watch the cables. They were left out of the calculation."}
+
+  - name: shoulder
+    label: {ko: 어깨, en: Shoulder}
+    group: arm
+    parent: turret
+    child: upper_arm
+    at: [0, 0, 41.1]
+    axis: [0, 1, 0]        # +는 앞으로 숙이기
+    limit: [-110, 110]     # 설계한 범위 = 확인한 범위
+    servos:                # 등을 맞대고 서로 반대쪽을 봐요 (혼이 J2a는 +y, J2b는 -y). 그래서 dir은 서로 반대예요
+      - {name: J2a, model: DRS-0201, id: null, dir: 1, zero: 512, bus: main, unverified: [id, dir, zero]}
+      - {name: J2b, model: DRS-0201, id: null, dir: -1, zero: 512, bus: main, unverified: [id, dir, zero]}
+    note: {ko: "서보 두 개가 등을 맞대고 이 관절을 함께 돌려요. 둘의 0°가 어긋나면 서로 힘을 겨루니까 꼭 같이 맞춰 주세요.", en: "Two servos, back to back, turn this joint together. If their zeros differ they fight each other, so set them together."}
+
+  - name: elbow
+    label: {ko: 팔꿈치, en: Elbow}
+    group: arm
+    parent: upper_arm
+    child: forearm
+    at: [0, 0, 125]
+    axis: [0, 1, 0]        # +는 앞으로 굽히기
+    limit: [-130, 130]     # 설계한 범위 = 확인한 범위
+    servos:
+      - {name: J3, model: DRS-0201, id: null, dir: 1, zero: 512, bus: main, unverified: [id, dir, zero]}
+
+  - name: wrist_pitch
+    label: {ko: 손목 굽히기, en: Wrist bend}
+    group: hand
+    parent: forearm
+    child: wrist
+    at: [0, 0, 100.1]
+    axis: [0, 1, 0]        # +는 앞으로 굽히기
+    limit: [-100, 110]     # 설계는 -110~110인데, 뒤로는 -100까지만 부딪히지 않았어요. 더 좁은 쪽을 따랐어요
+    servos:
+      - {name: J4, model: DRS-0101, id: null, dir: 1, zero: 512, bus: main, unverified: [id, dir, zero]}
+
+  - name: wrist_roll
+    label: {ko: 손목 돌리기, en: Wrist turn}
+    group: hand
+    parent: wrist
+    child: palm
+    at: [0, 0, 59.5]
+    axis: [0, 0, 1]
+    limit: [-150, 150]     # 설계 코드의 기본값(kit.py joint의 lim). 이 안에서 부딪히지 않는 것만 확인했어요
+    servos:
+      - {name: J5, model: DRS-0101, id: null, dir: 1, zero: 512, bus: main, unverified: [id, dir, zero]}
+    note: {ko: "전선이 꼬이지 않는지 보면서 천천히 돌려 주세요. 전선은 계산에 넣지 않았어요.", en: "Turn it slowly and watch the cables. They were left out of the calculation."}
+
+  - name: gripper
+    label: {ko: 집게, en: Gripper}
+    group: hand
+    parent: palm
+    child: jaw
+    at: [0, 16.4, 17.2]
+    axis: [-1, 0, 0]       # +는 집게 벌리기
+    limit: [0, 70]         # 설계한 범위 = 확인한 범위. 0°가 닫힘이에요
+    servos:
+      - {name: J6, model: DRS-0101, id: null, dir: 1, zero: 512, bus: main, unverified: [id, dir, zero]}
+
+# 적지 않은 관절은 0°예요.
+poses:
+  - {id: home, name: {ko: 기본 자세 (위로 곧게), en: Home (straight up)}, deg: {}}
+  # 준비: 설계 코드의 R.show. 안내서 그림(ArmS_show.png)과 같은 자세예요
+  - {id: ready, name: {ko: 준비 자세, en: Ready}, deg: {shoulder: 22, elbow: 82, wrist_pitch: 58, gripper: 26}}
+  # 접기: 문서에는 없는 자세예요. 3D 모양으로 확인했어요: 이웃하지 않은 부품끼리 30 mm 넘게 떨어져 있고(집게와 J5 사이
+  # 5 mm는 모든 자세에서 같아요) 책상보다 70 mm 위에 있어요. 다른 두 자세에서 오가는 길에서도 닿지 않아요
+  - {id: fold, name: {ko: 접은 자세, en: Folded}, deg: {shoulder: -40, elbow: 115, wrist_pitch: 75}}

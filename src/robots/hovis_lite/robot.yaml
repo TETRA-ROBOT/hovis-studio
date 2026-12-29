@@ -1,0 +1,248 @@
+# HOVIS Lite 로봇 정의 (손으로 고치는 원본)
+#
+# 단위는 mm와 도(°)예요. 좌표는 ROS와 같아요: x 앞, y 왼쪽, z 위. 각도는 오른손 법칙이에요.
+# 0°는 똑바로 서서 두 팔을 옆으로 쭉 편 자세예요 (hovis-studio의 조립 안내 1단계와 11단계).
+# 모양(shape.json)은 tools/import_hovis_lite.js가 만들어요. 그 도구는 이 파일을 고치지 않아요.
+#
+# 값을 가져온 곳:
+#   자리(at), 축(axis)    hovis-studio/src/kits/20-humanoid-20.json. 이 파일은 HOVIS Lite 조립 매뉴얼(140207),
+#                         사용자 가이드(140805), DR-SIM의 humanoid_20.dhf를 보고 만들었다고 적혀 있어요
+#   서보 번호(id)         같은 파일. herkulex_buddy의 config/hovis_lite.yaml도 0-19예요
+#   방향(dir)             같은 파일의 joint.dir. 좌표를 ROS로 바꾸면 dir 0 → 1, dir 1 → -1이에요
+#   각도 범위(limit)      같은 파일. hovis-app의 LiteJoints.kt에도 서보 각도로 똑같이 적혀 있어요
+#                         (dir이 -1인 관절은 부호가 반대이고 두 값의 순서가 바뀌어요)
+#   서보 모델(model)      herkulex_buddy의 config/hovis_lite.yaml과 hovis.py: DRS-0101.
+#                         herkulex_robot_3d의 "다리는 0201"은 새로 설계한 Mini 이야기라서 따르지 않았어요
+#   가운데 값(zero)       hovis-studio/src/core/kit.js의 center 512. 로봇마다 조금 다른 값은 영점 보정으로 서보 안에 저장해요
+#
+# 범위는 관절 하나마다의 값이에요. 여러 관절을 한꺼번에 크게 움직이면 팔과 몸이 부딪히거나 로봇이 넘어질 수 있어요.
+# 모든 값의 출처가 있어서 unverified가 없어요. 문서와 코드를 옮긴 것이고, 이 파일로 진짜 로봇을 움직여 본 적은 아직 없어요.
+format: 1
+id: hovis_lite
+name: {ko: HOVIS Lite, en: HOVIS Lite}
+summary: {ko: "두 발로 걷는 작은 사람 모양 로봇이에요. 관절 20개를 서보 20개로 움직여요.", en: "A small humanoid that walks on two legs. Twenty joints, twenty servos."}
+kind: humanoid
+icon: 🤖
+source: "hovis-studio: src/kits/20-humanoid-20.json; herkulex_buddy: config/hovis_lite.yaml, hovis.py; hovis-app: LiteJoints.kt"
+
+connection:
+  type: drc                # 등에 단 제어기 DRC-005T를 거쳐서 움직여요 (herkulex_buddy의 drc.py)
+  baud: 115200             # config/hovis_lite.yaml의 "DRC-005T 통신 속도 (기본 115200)"
+  buses: [main]            # 서보 20개 모두 제어기 하나에 꽂혀 있어요 (조립 안내 10단계, hovis_lite.yaml의 port 하나와 ids 0-19)
+
+# 걷기와 지도는 herkulex_buddy의 hovis.py, nav.py, maps.py가 하는 일, 모션과 보정은 hovis-studio가 하는 일이에요
+features: [joints, torque, stop, motion, walk, mapping, navigation, servo_calibration, walk_calibration]
+
+groups:
+  - {id: body, name: {ko: 몸통과 머리, en: Body and head}}
+  - {id: right_arm, name: {ko: 오른팔, en: Right arm}}
+  - {id: left_arm, name: {ko: 왼팔, en: Left arm}}
+  - {id: right_leg, name: {ko: 오른다리, en: Right leg}}
+  - {id: left_leg, name: {ko: 왼다리, en: Left leg}}
+
+# 서보의 name은 hovis-studio 키트의 영어 이름표에 적힌 모터 이름이에요 (RA.Up → RA_Up). R/L 오른쪽/왼쪽, A 팔, L 다리, F 발.
+# dir은 서보 위치 값이 커질 때 관절 각도가 커지면 1, 작아지면 -1이에요.
+joints:
+  # ── 몸통 ──
+  - name: waist_pitch
+    label: {ko: 허리 숙이기, en: "Waist bend"}
+    group: body
+    parent: pelvis
+    child: torso
+    at: [0, 0, 0]
+    axis: [0, 1, 0]        # +는 앞으로 숙이기
+    limit: [-10, 85]
+    servos: [{name: Waist, model: DRS-0101, id: 19, dir: -1, zero: 512, bus: main}]
+  - name: head_yaw
+    label: {ko: 머리 돌리기, en: "Head turn"}
+    group: body
+    parent: torso
+    child: head
+    at: [0, 0, 57]
+    axis: [0, 0, 1]        # +는 왼쪽 보기
+    limit: [-100, 100]
+    servos: [{name: Head, model: DRS-0101, id: 18, dir: 1, zero: 512, bus: main}]
+
+  # ── 오른팔 ──
+  - name: right_shoulder_pitch
+    label: {ko: 오른팔 어깨 앞뒤, en: "Right shoulder, front-back"}
+    group: right_arm
+    parent: torso
+    child: right_shoulder
+    at: [0, -54.8, 35]
+    axis: [0, 1, 0]        # 옆으로 편 팔을 제자리에서 돌려요. 0°면 아래 두 관절이 앞뒤로, 90°면 위아래로 움직여요
+    limit: [-150, 150]
+    servos: [{name: RA_Up, model: DRS-0101, id: 0, dir: -1, zero: 512, bus: main}]
+  - name: right_shoulder_roll
+    label: {ko: 오른팔 어깨 옆 (벌리기), en: "Right shoulder, out to the side"}
+    group: right_arm
+    parent: right_shoulder
+    child: right_upper_arm
+    at: [0, -21.5, 0]
+    axis: [0, 0, 1]        # +는 앞으로 (어깨 앞뒤가 90°이면 아래로)
+    limit: [-95, 115]
+    servos: [{name: RA_Wing, model: DRS-0101, id: 1, dir: -1, zero: 512, bus: main}]
+  - name: right_elbow
+    label: {ko: 오른팔 팔꿈치, en: "Right elbow"}
+    group: right_arm
+    parent: right_upper_arm
+    child: right_forearm
+    at: [0, -70.1, 0]
+    axis: [0, 0, 1]        # +는 앞으로 굽히기 (어깨 앞뒤가 90°이면 아래로)
+    limit: [-50, 115]
+    servos: [{name: RA_Down, model: DRS-0101, id: 2, dir: -1, zero: 512, bus: main}]
+
+  # ── 왼팔 ──
+  - name: left_shoulder_pitch
+    label: {ko: 왼팔 어깨 앞뒤, en: "Left shoulder, front-back"}
+    group: left_arm
+    parent: torso
+    child: left_shoulder
+    at: [0, 54.8, 35]
+    axis: [0, 1, 0]        # 오른쪽과 같은 방향이에요
+    limit: [-150, 150]
+    servos: [{name: LA_Up, model: DRS-0101, id: 3, dir: 1, zero: 512, bus: main}]
+  - name: left_shoulder_roll
+    label: {ko: 왼팔 어깨 옆 (벌리기), en: "Left shoulder, out to the side"}
+    group: left_arm
+    parent: left_shoulder
+    child: left_upper_arm
+    at: [0, 21.5, 0]
+    axis: [0, 0, 1]        # -는 앞으로 (어깨 앞뒤가 90°이면 아래로)
+    limit: [-115, 95]
+    servos: [{name: LA_Wing, model: DRS-0101, id: 4, dir: -1, zero: 512, bus: main}]
+  - name: left_elbow
+    label: {ko: 왼팔 팔꿈치, en: "Left elbow"}
+    group: left_arm
+    parent: left_upper_arm
+    child: left_forearm
+    at: [0, 70.1, 0]
+    axis: [0, 0, 1]        # -는 앞으로 굽히기 (어깨 앞뒤가 90°이면 아래로)
+    limit: [-115, 50]
+    servos: [{name: LA_Down, model: DRS-0101, id: 5, dir: -1, zero: 512, bus: main}]
+
+  # ── 오른다리 ──
+  - name: right_hip_yaw
+    label: {ko: 오른다리 허벅지 돌리기, en: "Right hip twist"}
+    group: right_leg
+    parent: pelvis
+    child: right_hip_frame
+    at: [-11.7, -36.7, -50.1]
+    axis: [0, 0, 1]        # +는 발끝을 왼쪽(안쪽)으로
+    limit: [-90, 80]        # 왼쪽(-90~90)과 달라요. 두 원본 모두 이렇게 적혀 있어서 그대로 두었어요
+    servos: [{name: RL_Pan, model: DRS-0101, id: 16, dir: -1, zero: 512, bus: main}]
+  - name: right_hip_roll
+    label: {ko: 오른다리 엉덩이 옆 (벌리기), en: "Right hip, sideways"}
+    group: right_leg
+    parent: right_hip_frame
+    child: right_hip
+    at: [12, 0, -27.5]
+    axis: [1, 0, 0]        # -는 다리를 바깥으로 벌리기
+    limit: [-100, 50]
+    servos: [{name: RL_Wing, model: DRS-0101, id: 6, dir: 1, zero: 512, bus: main}]
+  - name: right_hip_pitch
+    label: {ko: 오른다리 엉덩이 앞뒤, en: "Right hip, front-back"}
+    group: right_leg
+    parent: right_hip
+    child: right_thigh
+    at: [0, 0, 0]
+    axis: [0, 1, 0]        # -는 다리를 앞으로 들기
+    limit: [-150, 105]
+    servos: [{name: RL_Tilt, model: DRS-0101, id: 7, dir: 1, zero: 512, bus: main}]
+  - name: right_knee
+    label: {ko: 오른다리 무릎, en: "Right knee"}
+    group: right_leg
+    parent: right_thigh
+    child: right_shin
+    at: [-11.8, 0, -77.5]
+    axis: [0, 1, 0]        # +는 무릎 굽히기
+    limit: [-10, 150]
+    servos: [{name: RL_Down, model: DRS-0101, id: 8, dir: -1, zero: 512, bus: main}]
+  - name: right_ankle_pitch
+    label: {ko: 오른발목 앞뒤, en: "Right ankle, front-back"}
+    group: right_leg
+    parent: right_shin
+    child: right_ankle
+    at: [11.8, 0, -77.5]
+    axis: [0, 1, 0]        # +는 발끝 내리기
+    limit: [-100, 100]
+    servos: [{name: RF_Tilt, model: DRS-0101, id: 9, dir: -1, zero: 512, bus: main}]
+  - name: right_ankle_roll
+    label: {ko: 오른발목 옆, en: "Right ankle, sideways"}
+    group: right_leg
+    parent: right_ankle
+    child: right_foot
+    at: [0, 0, 0]
+    axis: [1, 0, 0]        # +는 발 왼쪽(안쪽)을 들기
+    limit: [-90, 90]
+    servos: [{name: RF_Wing, model: DRS-0101, id: 10, dir: -1, zero: 512, bus: main}]
+
+  # ── 왼다리 ──
+  - name: left_hip_yaw
+    label: {ko: 왼다리 허벅지 돌리기, en: "Left hip twist"}
+    group: left_leg
+    parent: pelvis
+    child: left_hip_frame
+    at: [-11.7, 36.7, -50.1]
+    axis: [0, 0, 1]        # +는 발끝을 왼쪽(바깥쪽)으로
+    limit: [-90, 90]
+    servos: [{name: LL_Pan, model: DRS-0101, id: 17, dir: -1, zero: 512, bus: main}]
+  - name: left_hip_roll
+    label: {ko: 왼다리 엉덩이 옆 (벌리기), en: "Left hip, sideways"}
+    group: left_leg
+    parent: left_hip_frame
+    child: left_hip
+    at: [12, 0, -27.5]
+    axis: [1, 0, 0]        # +는 다리를 바깥으로 벌리기
+    limit: [-50, 100]
+    servos: [{name: LL_Wing, model: DRS-0101, id: 11, dir: 1, zero: 512, bus: main}]
+  - name: left_hip_pitch
+    label: {ko: 왼다리 엉덩이 앞뒤, en: "Left hip, front-back"}
+    group: left_leg
+    parent: left_hip
+    child: left_thigh
+    at: [0, 0, 0]
+    axis: [0, 1, 0]        # -는 다리를 앞으로 들기
+    limit: [-150, 105]
+    servos: [{name: LL_Tilt, model: DRS-0101, id: 12, dir: -1, zero: 512, bus: main}]
+  - name: left_knee
+    label: {ko: 왼다리 무릎, en: "Left knee"}
+    group: left_leg
+    parent: left_thigh
+    child: left_shin
+    at: [-11.8, 0, -77.5]
+    axis: [0, 1, 0]        # +는 무릎 굽히기
+    limit: [-10, 150]
+    servos: [{name: LL_Down, model: DRS-0101, id: 13, dir: 1, zero: 512, bus: main}]
+  - name: left_ankle_pitch
+    label: {ko: 왼발목 앞뒤, en: "Left ankle, front-back"}
+    group: left_leg
+    parent: left_shin
+    child: left_ankle
+    at: [11.8, 0, -77.5]
+    axis: [0, 1, 0]        # +는 발끝 내리기
+    limit: [-100, 100]
+    servos: [{name: LF_Tilt, model: DRS-0101, id: 14, dir: 1, zero: 512, bus: main}]
+  - name: left_ankle_roll
+    label: {ko: 왼발목 옆, en: "Left ankle, sideways"}
+    group: left_leg
+    parent: left_ankle
+    child: left_foot
+    at: [0, 0, 0]
+    axis: [1, 0, 0]        # +는 발 왼쪽(바깥쪽)을 들기
+    limit: [-90, 90]
+    servos: [{name: LF_Wing, model: DRS-0101, id: 15, dir: -1, zero: 512, bus: main}]
+
+# 적지 않은 관절은 0°예요. 모두 다리를 곧게 편 채 서 있고 팔만 움직이는 자세예요.
+# hovis-studio의 시범 동작 "손 흔들며 인사하기"(hello.dmt)에서 가져왔어요. 원래 값(예: -90.1, 94.3)을
+# 좌우가 같게 90°로 다듬었고, 다리는 그 동작의 첫 장면처럼 모두 0°로 했어요.
+# 3D 모양(상자로 단순하게 그린 것)으로 확인했어요: 팔이 이웃하지 않은 부품과 닿지 않고(가장 가까운 곳은 차렷에서 손과
+# 허벅지 사이 4.6 mm), 자세끼리 곧바로 오가는 길에서도 닿지 않아요. 전선과 진짜 부품의 모서리는 계산에 없어요.
+poses:
+  - {id: home, name: {ko: 기본 자세 (팔 옆으로), en: "Home (arms out)"}, deg: {}}
+  # 첫 장면: 두 팔을 몸 옆으로 내려요
+  - {id: attention, name: {ko: 차렷, en: Attention}, deg: {right_shoulder_pitch: 90, right_shoulder_roll: 90, left_shoulder_pitch: 90, left_shoulder_roll: -90}}
+  # 셋째 장면: 두 팔을 위로 들어요
+  - {id: hands_up, name: {ko: 만세, en: Hands up}, deg: {right_shoulder_pitch: 90, right_shoulder_roll: -90, left_shoulder_pitch: 90, left_shoulder_roll: 90}}
+  # 넷째 장면: 오른손만 위로, 왼팔은 옆으로 비스듬히 내려요
+  - {id: hello, name: {ko: 오른손 들고 인사, en: Right hand hello}, deg: {right_shoulder_pitch: 90, right_shoulder_roll: -90, left_shoulder_pitch: 90, left_shoulder_roll: -50}}

@@ -1,0 +1,37 @@
+{ "format": 1,
+  "robot": "arm_s",
+  "made_by": "tools/import_arm_s.py (herkulex_robot_3d: source/all/ArmS.pkl)",
+  "links": {
+    "base": [
+      {"type":"mesh","file":"meshes/base_plate.stl","color":"#ff7f47","part":{"ko":"받침판","en":"Base plate"}},
+      {"type":"mesh","file":"meshes/base_cover.stl","color":"#f4f3ef","part":{"ko":"받침 덮개","en":"Base cover"}},
+      {"type":"servo","model":"DRS-0201","servo":"J1","at":[0,0,23.5],"rpy":[0,0,180]}
+    ],
+    "turret": [
+      {"type":"mesh","file":"meshes/turret.stl","color":"#ffd257","part":{"ko":"회전 어깨대","en":"Turret"}},
+      {"type":"servo","model":"DRS-0201","servo":"J2a","at":[0,17.5,41.1],"rpy":[-90,90,0]},
+      {"type":"servo","model":"DRS-0201","servo":"J2b","at":[0,-17.5,41.1],"rpy":[90,90,0]}
+    ],
+    "upper_arm": [
+      {"type":"mesh","file":"meshes/upper_arm.stl","color":"#ff7f47","part":{"ko":"위팔","en":"Upper arm"}},
+      {"type":"servo","model":"DRS-0201","servo":"J3","at":[0,0,125],"rpy":[-90,90,0]}
+    ],
+    "forearm": [
+      {"type":"mesh","file":"meshes/fore_cup.stl","color":"#d5dfe9","part":{"ko":"아래팔 컵","en":"Forearm cup"}},
+      {"type":"mesh","file":"meshes/u1_fore.stl","color":"#6fa5d8","part":{"ko":"재고 U1 브라켓 (DRB-0008)","en":"U1 bracket (DRB-0008)"}},
+      {"type":"servo","model":"DRS-0101","servo":"J4","at":[0,0,100.1],"rpy":[-90,90,0]}
+    ],
+    "wrist": [
+      {"type":"mesh","file":"meshes/wrist_seat.stl","color":"#ffd257","part":{"ko":"손목 서보 받침","en":"Wrist servo seat"}},
+      {"type":"mesh","file":"meshes/u2_wrist.stl","color":"#6fa5d8","part":{"ko":"재고 U2 브라켓 (DRB-0009)","en":"U2 bracket (DRB-0009)"}},
+      {"type":"servo","model":"DRS-0101","servo":"J5","at":[0,0,41.4],"rpy":[0,0,180]}
+    ],
+    "palm": [
+      {"type":"mesh","file":"meshes/palm.stl","color":"#ff7f47","part":{"ko":"손바닥 + 고정 집게","en":"Palm and fixed finger"}},
+      {"type":"servo","model":"DRS-0101","servo":"J6","at":[0,16.4,17.2],"rpy":[90,0,-90]}
+    ],
+    "jaw": [
+      {"type":"mesh","file":"meshes/jaw.stl","color":"#d5dfe9","part":{"ko":"움직이는 집게","en":"Moving finger"}}
+    ]
+  }
+}

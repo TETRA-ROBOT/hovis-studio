@@ -1,0 +1,66 @@
+# A made-up robot, only for the tests: it shows that a robot nobody thought of works without changing the app.
+# Different from the real ones on purpose: two legs, two kinds of servos, two buses, every value decided.
+format: 1
+id: duck
+name: {ko: 뒤뚱 오리, en: Waddling Duck}
+summary: {ko: "시험에만 나오는 오리 로봇이에요.", en: "A duck that only lives in the tests."}
+kind: other
+icon: 🦆
+connection: {type: servo_bus, baud: 57600, buses: [left, right]}
+features: [joints, torque, stop, walk]
+groups:
+  - {id: head, name: {ko: 머리, en: Head}}
+  - {id: legs, name: {ko: 다리, en: Legs}}
+joints:
+  - name: neck
+    label: {ko: 목, en: Neck}
+    group: head
+    parent: body
+    child: head
+    at: [60, 0, 40]
+    axis: [0, 0, 1]
+    limit: [-60, 60]
+    servos: [{name: N1, model: DRS-0101, id: 1, dir: 1, zero: 512, bus: left}]
+  - name: left_hip
+    label: {ko: 왼쪽 엉덩이, en: Left hip}
+    group: legs
+    parent: body
+    child: left_leg
+    at: [0, 30, 0]
+    axis: [0, 1, 0]
+    limit: [-45, 45]
+    servos:
+      - {name: L1a, model: DRS-0602, id: 2, dir: 1, zero: 16384, bus: left}
+      - {name: L1b, model: DRS-0602, id: 3, dir: -1, zero: 16000, bus: left}
+  - name: left_ankle
+    label: {ko: 왼쪽 발목, en: Left ankle}
+    group: legs
+    parent: left_leg
+    child: left_foot
+    at: [0, 0, -50]
+    axis: [0, 1, 0]
+    limit: [5, 40]          # never 0: this robot cannot stand with all joints at 0
+    servos: [{name: L2, model: DRS-0201, id: 4, dir: -1, zero: 512, bus: left}]
+  - name: right_hip
+    label: {ko: 오른쪽 엉덩이, en: Right hip}
+    group: legs
+    parent: body
+    child: right_leg
+    at: [0, -30, 0]
+    axis: [0, 1, 0]
+    limit: [-45, 45]
+    servos:
+      - {name: R1a, model: DRS-0602, id: 2, dir: 1, zero: 16384, bus: right}
+      - {name: R1b, model: DRS-0602, id: 3, dir: -1, zero: 16384, bus: right}
+  - name: right_ankle
+    label: {ko: 오른쪽 발목, en: Right ankle}
+    group: legs
+    parent: right_leg
+    child: right_foot
+    at: [0, 0, -50]
+    axis: [0, 1, 0]
+    limit: [5, 40]
+    servos: [{name: R2, model: DRS-0201, id: 4, dir: -1, zero: 512, bus: right}]
+poses:
+  - {id: stand, name: {ko: 서기, en: Stand}, deg: {left_ankle: 10, right_ankle: 10}}
+  - {id: bow, name: {ko: 인사, en: Bow}, deg: {neck: 30, left_hip: -20, right_hip: -20, left_ankle: 25, right_ankle: 25}}
