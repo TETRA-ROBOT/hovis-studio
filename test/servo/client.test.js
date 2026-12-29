@@ -93,6 +93,20 @@ test('spin keeps turning until stop', async () => {
   assert.ok(Math.abs((await client.readAngle(1)) - here) < 0.4);
 });
 
+test('a wheel at speed 0 stops where it is, not at its old goal', async () => {
+  const { client, clock } = world();
+  await client.scan({ last: 3 });
+  await client.move(1, 0, 100);
+  clock.now += 1;
+  await client.spin(1, 300);
+  clock.now += 0.5;
+  await client.spin(1, 0);
+  const here = await client.readAngle(1);
+  assert.ok(here > 20, `${here}`);
+  clock.now += 1;
+  assert.equal(await client.readAngle(1), here);
+});
+
 test('built-in motions match the Python rules and play/stop', async () => {
   const { client } = world();
   await client.scan({ last: 3 });

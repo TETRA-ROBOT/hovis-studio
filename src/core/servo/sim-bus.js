@@ -97,6 +97,8 @@ class SimServo {
     if (setByte & 0x02) {
       const speed = value & 0x03ff;
       this.spinSpeed = value & 0x4000 ? -speed : speed;
+      this.goal = this.position; // a wheel stops where it is; it does not turn back to an old goal
+      this.t1 = this.t0;
       return;
     }
     this.spinSpeed = 0;

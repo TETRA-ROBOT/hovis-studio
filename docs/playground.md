@@ -54,7 +54,7 @@ HerkuleX 서보를 **돌리고, 불 켜고, 춤을 가르치는** 곳이에요. 
 
 ## 동작 파일 (.json)
 
-저장한 동작은 `문서/HerkuleX Playground/` 에 들어가요. 예전 앱과 같은 폴더라서 그때 만든 춤도 그대로 보여요. ROS 2 패키지 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy) 와 형식이 같아서 로봇에서도 재생할 수 있어요.
+만들던 동작은 앱을 껐다 켜도 남아 있고, 🆕 새로를 누르면 지워져요. 저장한 동작은 `문서/HerkuleX Playground/` 에 들어가요. 예전 앱과 같은 폴더라서 그때 만든 춤도 그대로 보여요. ROS 2 패키지 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy) 와 형식이 같아서 로봇에서도 재생할 수 있어요.
 
 ```bash
 cp ~/Documents/HerkuleX\ Playground/나의\ 춤.json ~/buddy_motions/

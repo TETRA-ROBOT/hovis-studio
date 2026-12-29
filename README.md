@@ -168,7 +168,7 @@ npm run preview          # http://localhost:4273 (쓰는 중이면 다음 번호
 npm run preview -- 4300  # 번호 고르기
 ```
 
-VS Code 가 이 번호를 내 컴퓨터로 이어 줘요(포트 탭). 미리보기는 **가상 서보와 가상 로봇만** 쓰고, 켠 컴퓨터에서만 열려요. 파일 열기와 저장은 앱에서만 돼요.
+VS Code 가 이 번호를 내 컴퓨터로 이어 줘요(포트 탭). 미리보기는 **가상 서보와 가상 로봇만** 쓰고, 켠 컴퓨터에서만 열려요. 비밀번호는 없어서, 그 컴퓨터에 로그인한 다른 사람도 열 수 있어요. 파일 열기와 저장은 앱에서만 돼요.
 
 ## DR-SIM 폴더 (HOVIS 3D 모델)
 
@@ -214,7 +214,7 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.k
 ```bash
 npm install
 npm start                # 앱 실행
-npm run start:virtual    # 앱 실행, 진짜 시리얼 포트는 열지 않아요
+npm run start:virtual    # 앱 실행, 가상 장치만: 진짜 시리얼 포트도 네트워크의 로봇도 열지 않아요
 npm run preview          # 브라우저로 보기, 가상 장치만
 npm test                 # 테스트 (HOVIS_DRSIM_DIR 를 DR-SIM 폴더로 두면 실제 파일 테스트도 돌아가요)
 npm run robots:sync      # ../hovis_buddy/robots 를 검사하고 src/robots 로 복사 (-- --check 는 비교만)
