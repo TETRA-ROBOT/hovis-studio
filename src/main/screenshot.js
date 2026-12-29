@@ -3,6 +3,7 @@
 /**
  * Dev-only: walks the screens and saves PNGs (npm run screenshot). Needs HOVIS_DRSIM_DIR for the
  * HOVIS robots; STUDIO_DEMO_MOTION may point at a .dmt to load into the editor.
+ * STUDIO_SCRIPT=<file.js> runs your own walk-through instead: module.exports = async ({ js, shot, wait, win }) => {}.
  * STUDIO_KIT=<kit id> (or "all") only checks built-in kits: every assembly step, the finished robot
  * from front and side, and every demo frame, as kit-<id>-*.png.
  */
@@ -35,6 +36,11 @@ async function run(win, dir) {
   try {
     await new Promise((r) => win.webContents.once('did-finish-load', r));
     win.setContentSize(1440, 900);
+    if (process.env.STUDIO_SCRIPT) {
+      await wait(1200);
+      await require(path.resolve(process.env.STUDIO_SCRIPT))({ js, shot, wait, win });
+      return;
+    }
     await wait(2500);
     const robots = await js('window.__studio.state.robots.filter((r) => !r.missing).map((r) => r.id)');
     console.log('robots', robots.length);
