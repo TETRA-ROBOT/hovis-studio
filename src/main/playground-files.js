@@ -1,84 +1,85 @@
 // @ts-check
 'use strict';
 /**
- * Settings and motion files. Paths come from Electron (userData, documents) so they resolve to
- * ~/.config/... and ~/Documents on Linux and %APPDATA% / Documents on Windows without changes.
+ * The page's preferences and the playground's motion files. Motions stay in the folder of the old
+ * standalone app (Documents/HerkuleX Playground), so dances made there keep showing up.
  */
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { app, dialog } = require('electron');
 const { validateMotion } = require('../core/servo/motion');
 
 const METHODS = ['loadSettings', 'saveSettings', 'saveMotion', 'openMotion', 'saveText'];
-const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
-const motionsDir = () => path.join(app.getPath('documents'), 'HerkuleX Playground');
-
-async function loadSettings() {
-  try {
-    return JSON.parse(await fs.readFile(settingsPath(), 'utf8'));
-  } catch {
-    return {};
-  }
-}
-
-async function saveSettings(_win, settings) {
-  await fs.mkdir(path.dirname(settingsPath()), { recursive: true });
-  // Write then rename so a crash mid-write never leaves a half-written settings file.
-  const temp = `${settingsPath()}.tmp`;
-  await fs.writeFile(temp, JSON.stringify(settings, null, 2), 'utf8');
-  await fs.rename(temp, settingsPath());
-  return true;
-}
+const SAMPLES = path.join(__dirname, '..', 'motions');
+const MOTION_FILES = [{ name: 'Motion', extensions: ['json'] }];
 
 /** File names stay portable: Windows forbids <>:"/\|?* in names. */
 const safeFileName = (name) => String(name || 'my motion').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim() || 'motion';
 
-async function saveMotion(win, motion) {
-  await fs.mkdir(motionsDir(), { recursive: true });
-  const result = await dialog.showSaveDialog(win, {
-    defaultPath: path.join(motionsDir(), `${safeFileName(motion?.name)}.json`),
-    filters: [{ name: 'Motion', extensions: ['json'] }],
-  });
-  if (result.canceled || !result.filePath) return null;
-  const clean = validateMotion(motion);
-  await fs.writeFile(result.filePath, JSON.stringify(clean, null, 2), 'utf8');
-  return path.basename(result.filePath);
-}
+class PlaygroundFiles {
+  /** @param {{ host: import('./host').Host, settings: import('./settings').SettingsStore }} parts */
+  constructor({ host, settings }) {
+    this.host = host;
+    this.settings = settings;
+  }
 
-/** First visit: copy the bundled sample motions so the Open dialog isn't empty. */
-async function seedSamples() {
-  await fs.mkdir(motionsDir(), { recursive: true });
-  const existing = (await fs.readdir(motionsDir())).filter((f) => f.endsWith('.json'));
-  if (existing.length) return;
-  const bundled = path.join(__dirname, '..', '..', 'motions');
-  for (const file of (await fs.readdir(bundled).catch(() => [])).filter((f) => f.endsWith('.json'))) {
-    await fs.copyFile(path.join(bundled, file), path.join(motionsDir(), file)).catch(() => undefined);
+  /** @returns {Record<string, any>} */
+  loadSettings() {
+    return this.settings.get('prefs', {});
+  }
+
+  /** @param {Record<string, any>} prefs all of them */
+  saveSettings(prefs) {
+    if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) throw Object.assign(new Error('not a set of preferences'), { code: 'bad_settings' });
+    this.settings.set('prefs', prefs);
+    return true;
+  }
+
+  async motionsDir() {
+    const dir = path.join(this.host.paths.documents, 'HerkuleX Playground');
+    await fs.mkdir(dir, { recursive: true });
+    return dir;
+  }
+
+  /** @param {any} motion @returns {Promise<string | null>} the file's name, null when cancelled */
+  async saveMotion(motion) {
+    const clean = validateMotion(motion);
+    return this.save(`${safeFileName(motion.name)}.json`, MOTION_FILES, JSON.stringify(clean, null, 2));
+  }
+
+  async openMotion() {
+    const dir = await this.motionsDir();
+    await seedSamples(dir);
+    const [file] = await this.host.openFiles({ defaultPath: dir, filters: MOTION_FILES });
+    if (!file) return null;
+    return validateMotion(JSON.parse(await fs.readFile(file, 'utf8')));
+  }
+
+  /** Saves a log (packet console, check-up CSV) wherever the user picks. @param {string} defaultName @param {string} text */
+  async saveText(defaultName, text) {
+    const name = safeFileName(defaultName);
+    const ext = path.extname(name).slice(1) || 'txt';
+    return this.save(name, [{ name: ext.toUpperCase(), extensions: [ext] }], String(text ?? ''));
+  }
+
+  /** @param {string} name @param {import('./host').FileFilter[]} filters @param {string} text */
+  async save(name, filters, text) {
+    const file = await this.host.saveFile({ defaultPath: path.join(await this.motionsDir(), name), filters });
+    if (!file) return null;
+    await fs.writeFile(file, text, 'utf8');
+    return path.basename(file);
   }
 }
 
-async function openMotion(win) {
-  await seedSamples();
-  const result = await dialog.showOpenDialog(win, {
-    defaultPath: motionsDir(),
-    properties: ['openFile'],
-    filters: [{ name: 'Motion', extensions: ['json'] }],
-  });
-  if (result.canceled || !result.filePaths[0]) return null;
-  return validateMotion(JSON.parse(await fs.readFile(result.filePaths[0], 'utf8')));
+/**
+ * First visit: copies the bundled sample motions so the Open dialog isn't empty.
+ * Read and written rather than copyFile: in the installed app they are inside app.asar.
+ * @param {string} dir
+ */
+async function seedSamples(dir) {
+  if ((await fs.readdir(dir)).some((f) => f.endsWith('.json'))) return;
+  for (const file of (await fs.readdir(SAMPLES).catch(() => [])).filter((f) => f.endsWith('.json'))) {
+    await fs.readFile(path.join(SAMPLES, file)).then((data) => fs.writeFile(path.join(dir, file), data)).catch(() => undefined);
+  }
 }
 
-/** Saves a log (packet console, check-up CSV) wherever the user picks. */
-async function saveText(win, defaultName, text) {
-  await fs.mkdir(motionsDir(), { recursive: true });
-  const name = safeFileName(defaultName);
-  const ext = path.extname(name).slice(1) || 'txt';
-  const result = await dialog.showSaveDialog(win, {
-    defaultPath: path.join(motionsDir(), name),
-    filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
-  });
-  if (result.canceled || !result.filePath) return null;
-  await fs.writeFile(result.filePath, String(text ?? ''), 'utf8');
-  return path.basename(result.filePath);
-}
-
-module.exports = { METHODS, loadSettings, saveSettings, saveMotion, openMotion, saveText };
+module.exports = { PlaygroundFiles, METHODS };

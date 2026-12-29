@@ -191,7 +191,7 @@ function explainPacket(id, cmd, data = []) {
 }
 
 /**
- * The example packets of the Programming lesson, built with the real protocol.js.
+ * The example packets of the Programming lesson, built with the real herkulex.js.
  *   torque: RAM_WRITE r(Torque Control, 52) ← 0x60       ([0101] p.44 Example 3, [0101] p.30)
  *   led:    RAM_WRITE r(LED Control, 53) ← G1 | B2 | R4   ([0101] p.44 Example 1, p.25)
  *   move:   S_JOG [playtime, posLSB, posMSB, SET, ID]      ([0602] p.40; playtime 1 = 11.2 ms, p.38)

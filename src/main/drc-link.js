@@ -9,53 +9,76 @@ const { EventEmitter } = require('node:events');
 const drc = require('../core/drc');
 const boot = require('../core/bootloader');
 const H = require('../core/herkulex');
+const { BusError, writeToPort } = require('../core/servo/serial-bus');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Emits 'close' when the port goes away by itself (cable out, port broken), not after close(). */
 class DrcLink extends EventEmitter {
-  /** @param {string} path @param {number} baudRate */
-  constructor(path, baudRate) {
+  /** @param {string} path @param {number} baudRate @param {any} [SerialPort] serialport's class, or a pretend one in tests */
+  constructor(path, baudRate, SerialPort = undefined) {
     super();
     this.path = path;
     this.baudRate = baudRate;
+    this.SerialPort = SerialPort;
     /** @type {any} */
     this.port = null;
+    /** @type {Promise<void> | null} */
+    this.opening = null;
+    this.closed = false; // for good: enterBootloader closes and opens the port in between
     /** @type {number[]} */
     this.rx = [];
     /** @type {(() => void) | null} */
     this.wake = null;
   }
 
-  static async list() {
-    const { SerialPort } = require('serialport');
+  /** @param {any} [SerialPort] serialport's class, or a pretend one in tests */
+  static async list(SerialPort = require('serialport').SerialPort) {
     return (await SerialPort.list()).map((p) => ({ path: p.path, label: `${p.path}${p.manufacturer ? ` (${p.manufacturer})` : ''}` }));
   }
 
-  async open() {
-    const { SerialPort } = require('serialport');
+  get isOpen() {
+    return Boolean(this.port?.isOpen);
+  }
+
+  open() {
+    this.opening = this.openPort();
+    return this.opening;
+  }
+
+  async openPort() {
+    if (this.closed) throw new BusError('not_connected', 'the link is closed');
+    const SerialPort = this.SerialPort ?? require('serialport').SerialPort;
+    const port = new SerialPort({ path: this.path, baudRate: this.baudRate, autoOpen: false });
     await new Promise((resolve, reject) => {
-      this.port = new SerialPort({ path: this.path, baudRate: this.baudRate, autoOpen: false });
-      this.port.open((err) => (err ? reject(err) : resolve(undefined)));
+      port.open((/** @type {any} */ err) => (err ? reject(err) : resolve(undefined)));
     });
-    this.port.on('data', (/** @type {Buffer} */ d) => {
+    this.port = port;
+    port.on('data', (/** @type {Buffer} */ d) => {
       this.rx.push(...d);
       this.wake?.();
     });
-    this.port.on('close', () => this.emit('close'));
+    const lost = () => { if (this.port === port) this.emit('close'); };
+    port.on('close', lost);
+    port.on('error', lost);
   }
 
-  async close() {
+  async closePort() {
     const port = this.port;
     this.port = null;
     if (port?.isOpen) await new Promise((r) => port.close(() => r(undefined)));
   }
 
+  /** Once this resolves nothing here touches the port any more, not even an open() that was on its way. */
+  async close() {
+    this.closed = true;
+    await this.opening?.catch(() => undefined);
+    await this.closePort();
+  }
+
   /** @param {Buffer} bytes */
   async write(bytes) {
-    if (!this.port) throw Object.assign(new Error('not connected'), { code: 'not_connected' });
-    await new Promise((resolve, reject) => {
-      this.port.write(bytes, (err) => (err ? reject(err) : this.port.drain(() => resolve(undefined))));
-    });
+    await writeToPort(this.port, bytes);
   }
 
   /** @param {number} count @param {number} timeoutMs */
@@ -76,7 +99,6 @@ class DrcLink extends EventEmitter {
    * @param {number} [timeoutMs] @returns {Promise<boolean>}
    */
   async probe(timeoutMs = 250) {
-    const H = require('../core/herkulex');
     this.rx = [];
     await this.write(drc.status());
     const deadline = Date.now() + timeoutMs;
@@ -168,7 +190,7 @@ class DrcLink extends EventEmitter {
   async enterBootloader() {
     await this.write(drc.reboot());
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      await this.close();
+      await this.closePort();
       await sleep(20);
       await this.open();
       this.rx = [];
@@ -255,6 +277,10 @@ class VirtualDrc extends EventEmitter {
   async open() {}
 
   async close() {}
+
+  get isOpen() {
+    return true;
+  }
 
   /** @param {Buffer} bytes */
   async write(bytes) {

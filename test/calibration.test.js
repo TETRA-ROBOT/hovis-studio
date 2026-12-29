@@ -21,6 +21,22 @@ test('registers: 1-byte DRS-0101 family, 2-byte DRS-0x02 family, signed values',
   for (const v of [0, 300, -300, 2047, -2047]) assert.equal(cal.decode(cal.encode(v, 2), 2), v);
 });
 
+test('registers: all seven models as they were before the tables were shared with the servo code', () => {
+  const small = { ram: 47, eep: 53, size: 1, limit: 127 };
+  const big = { ram: 46, eep: 52, size: 2, limit: 2047 };
+  /** @type {[string, number, number, any, number][]} name, EEP 0, EEP 1, registers, position bits */
+  const before = [
+    ['DRS-0101', 1, 1, small, 0x1fff], ['DRS-0201', 2, 1, small, 0x1fff], ['DRS-0401', 4, 1, small, 0x7fff], ['DRS-0601', 6, 1, small, 0x7fff],
+    ['DRS-0102', 1, 2, big, 0x7fff], ['DRS-0402', 4, 2, big, 0x7fff], ['DRS-0602', 6, 2, big, 0x7fff],
+  ];
+  for (const [name, a, b, registers, mask] of before) {
+    assert.equal(cal.modelName(a, b), name);
+    assert.deepEqual(cal.registerFor(name), registers, name);
+    assert.equal(cal.positionMask(name), mask, name);
+  }
+  assert.equal(cal.modelName(9, 9), 'DRS-0101', 'an unknown model is treated as the most common one');
+});
+
 for (const sign of [1, -1]) {
   test(`calibrate: a hand-posed joint reads as its home pose (servo counts ${sign > 0 ? 'one' : 'the other'} way)`, async () => {
     const v = new VirtualDrc();

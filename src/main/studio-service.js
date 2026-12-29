@@ -1,20 +1,19 @@
 // @ts-check
 'use strict';
 /**
- * Everything the page may ask the main process for. Each method is listed in METHODS; the IPC
- * handler refuses anything else.
+ * The Studio's services: robot models, motion files, a DRC-005T on a USB port, the fleet, updates.
+ * The page may call what is listed in METHODS; backend.js refuses anything else.
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, dialog } = require('electron');
 const library = require('./library');
 const { DrcLink, VirtualDrc } = require('./drc-link');
+const { portError, takeTurns } = require('./port-owner');
 const dmt = require('../core/dmt');
 const drc = require('../core/drc');
 const boot = require('../core/bootloader');
 const { Fleet } = require('./fleet');
 const cal = require('../core/calibration');
-const { Updater } = require('./updater');
 
 const METHODS = [
   'getSettings', 'addDrsimFolder', 'removeDrsimFolder', 'listRobots', 'loadRobot',
@@ -24,52 +23,56 @@ const METHODS = [
   'robotMotions', 'download',
   'fleetList', 'fleetAdd', 'fleetRemove', 'fleetConnect', 'fleetDisconnect', 'fleetWatch', 'fleetDrive',
   'fleetStop', 'fleetMotion', 'fleetTorque', 'fleetMapping', 'fleetSaveMap', 'fleetResetPose', 'saveMapImage',
-  'fleetNavigation', 'fleetGoto', 'fleetCancelGoal', 'fleetSetPose', 'fleetWalkSteps', 'fleetSetWalk',
+  'fleetNavigation', 'fleetGoto', 'fleetCancelGoal', 'fleetSetPose', 'fleetWalkSteps', 'fleetSetWalk', 'fleetPractice',
   'calibrationRead', 'calibrationApply', 'calibrationClear',
   'appVersion', 'updateCheck', 'updateInstall', 'updateSkip', 'updateSetAuto',
 ];
 
+/** This part's name at the port owner. */
+const OWNER = 'studio';
+/** 115200 is the controller's speed out of the box; the others only if someone changed it. */
+const BAUDS = [115200, 57600, 200000, 250000, 400000, 500000, 666666];
+
+const MOTION_FILES = [{ name: 'DR-SIM 모션', extensions: ['dmt'] }];
+const PROGRAM_FILES = [{ name: 'HOVIS Studio 프로그램', extensions: ['hvs'] }];
+
 class StudioService {
-  /** @param {(event: string, payload: any) => void} send @param {() => any} window */
-  constructor(send, window) {
+  /**
+   * @param {{ send: (event: string, payload: any) => void, host: import('./host').Host,
+   *   settings: import('./settings').SettingsStore, ports: import('./port-owner').PortOwner,
+   *   updater?: any, fleet?: any }} parts updater: only the installed app has one
+   */
+  constructor({ send, host, settings, ports, updater = null, fleet }) {
     this.send = send;
-    this.window = window;
+    this.host = host;
+    this.settings = settings;
+    this.ports = ports;
+    this.updater = updater;
+    this.fleet = fleet ?? new Fleet(send, {
+      load: () => settings.get('fleet', []),
+      save: (robots) => settings.set('fleet', robots),
+    });
     /** @type {DrcLink | VirtualDrc | null} */
     this.link = null;
     this.busy = false;
-    this.settingsPath = path.join(app.getPath('userData'), 'settings.json');
-    this.settings = this.readSettings();
-    this.updater = new Updater(send);
-    this.fleet = new Fleet(send, {
-      load: () => this.settings.fleet || [],
-      save: (robots) => {
-        this.settings.fleet = robots;
-        this.writeSettings();
-      },
-    });
+    this.inTurn = takeTurns();
+    ports.register(OWNER, () => this.giveUpPort());
+    /** @type {Set<string>} files picked in a dialog since the start: only these are written without asking */
+    this.picked = new Set();
+    this.drsimFound = settings.get('drsimFolders') ? [] : findDrsim();
   }
 
-  readSettings() {
-    try {
-      return { drsimFolders: [], ...JSON.parse(fs.readFileSync(this.settingsPath, 'utf8')) };
-    } catch {
-      const found = library.candidateFolders().filter(library.isDrsimFolder);
-      if (process.env.HOVIS_DRSIM_DIR) found.push(...library.findDrsimFolders(process.env.HOVIS_DRSIM_DIR));
-      return { drsimFolders: found };
-    }
-  }
-
-  writeSettings() {
-    fs.mkdirSync(path.dirname(this.settingsPath), { recursive: true });
-    fs.writeFileSync(this.settingsPath, JSON.stringify(this.settings, null, 2));
+  /** The folders the user chose; until then the ones found by themselves. @returns {string[]} */
+  drsimFolders() {
+    return this.settings.get('drsimFolders', this.drsimFound);
   }
 
   getSettings() {
-    return this.settings;
+    return { ...this.settings.all(), drsimFolders: this.drsimFolders() };
   }
 
   appVersion() {
-    return app.getVersion();
+    return this.host.version;
   }
 
   /**
@@ -77,9 +80,10 @@ class StudioService {
    *   version the user chose to skip (then `newer` stays true but `skipped` says so)
    */
   async updateCheck(auto = false) {
-    const prefs = { auto: true, skipped: '', ...(this.settings.update || {}) };
-    if (auto && (!prefs.auto || (process.env.STUDIO_SCREENSHOT_DIR && !process.env.STUDIO_UPDATE_URL))) {
-      return { current: app.getVersion(), newer: false, off: true, auto: prefs.auto };
+    const prefs = { auto: true, skipped: '', ...this.settings.get('update', {}) };
+    const quiet = !prefs.auto || (process.env.STUDIO_SCREENSHOT_DIR && !process.env.STUDIO_UPDATE_URL);
+    if (!this.updater || (auto && quiet)) {
+      return { current: this.host.version, newer: false, off: true, auto: prefs.auto };
     }
     const r = await this.updater.check();
     return { ...r, skipped: r.latest === prefs.skipped, auto: prefs.auto };
@@ -87,40 +91,36 @@ class StudioService {
 
   async updateInstall() {
     if (this.busy) throw Object.assign(new Error('busy'), { code: 'busy' });
+    if (!this.updater) throw Object.assign(new Error('업데이트는 설치한 앱에서 할 수 있어요.'), { code: 'preview_only' });
     return this.updater.install();
   }
 
   /** @param {string} version */
   updateSkip(version) {
-    this.settings.update = { auto: true, ...(this.settings.update || {}), skipped: String(version || '') };
-    this.writeSettings();
+    this.settings.set('update', { auto: true, ...this.settings.get('update', {}), skipped: String(version || '') });
   }
 
   /** @param {boolean} on */
   updateSetAuto(on) {
-    this.settings.update = { skipped: '', ...(this.settings.update || {}), auto: !!on };
-    this.writeSettings();
+    this.settings.set('update', { skipped: '', ...this.settings.get('update', {}), auto: !!on });
   }
 
   async addDrsimFolder() {
-    const r = await dialog.showOpenDialog(this.window(), {
-      title: 'DR-SIM 폴더 고르기 (설치한 곳 또는 압축을 푼 곳)', properties: ['openDirectory'],
-    });
-    if (r.canceled || !r.filePaths[0]) return { added: 0 };
-    const found = library.findDrsimFolders(r.filePaths[0]).filter((f) => !this.settings.drsimFolders.includes(f));
-    this.settings.drsimFolders.push(...found);
-    this.writeSettings();
+    const folder = await this.host.pickFolder({ title: 'DR-SIM 폴더 고르기 (설치한 곳 또는 압축을 푼 곳)' });
+    if (!folder) return { added: 0 };
+    const known = this.drsimFolders();
+    const found = library.findDrsimFolders(folder).filter((f) => !known.includes(f));
+    this.settings.set('drsimFolders', [...known, ...found]);
     return { added: found.length };
   }
 
   /** @param {string} folder */
   removeDrsimFolder(folder) {
-    this.settings.drsimFolders = this.settings.drsimFolders.filter((f) => f !== folder);
-    this.writeSettings();
+    this.settings.set('drsimFolders', this.drsimFolders().filter((f) => f !== folder));
   }
 
   listRobots() {
-    return library.listRobots(this.settings.drsimFolders);
+    return library.listRobots(this.drsimFolders());
   }
 
   /** @param {string} id */
@@ -130,11 +130,9 @@ class StudioService {
   }
 
   async openMotion() {
-    const r = await dialog.showOpenDialog(this.window(), {
-      title: '모션 열기', filters: [{ name: 'DR-SIM 모션', extensions: ['dmt'] }], properties: ['openFile', 'multiSelections'],
-    });
-    if (r.canceled) return [];
-    return r.filePaths.map((file) => {
+    const files = await this.host.openFiles({ title: '모션 열기', filters: MOTION_FILES, multi: true });
+    return files.map((file) => {
+      this.picked.add(file);
       const m = dmt.parseDmt(fs.readFileSync(file), path.basename(file, path.extname(file)));
       return { file, motion: toPlain(m) };
     });
@@ -142,93 +140,150 @@ class StudioService {
 
   /** @param {any} motion @param {string} [file] */
   async saveMotion(motion, file) {
-    let target = file;
-    if (!target) {
-      const r = await dialog.showSaveDialog(this.window(), {
-        title: '모션 저장', defaultPath: `${motion.name || 'motion'}.dmt`, filters: [{ name: 'DR-SIM 모션', extensions: ['dmt'] }],
-      });
-      if (r.canceled || !r.filePath) return null;
-      target = r.filePath;
-    }
+    const target = await this.saveTarget(file, { title: '모션 저장', defaultPath: `${motion.name || 'motion'}.dmt`, filters: MOTION_FILES });
+    if (!target) return null;
     fs.writeFileSync(target, dmt.writeDmt(fromPlain(motion)));
     return { file: target, name: path.basename(target, path.extname(target)) };
   }
 
   async openProgram() {
-    const r = await dialog.showOpenDialog(this.window(), {
-      title: '블록 프로그램 열기', filters: [{ name: 'HOVIS Studio 프로그램', extensions: ['hvs'] }], properties: ['openFile'],
-    });
-    if (r.canceled || !r.filePaths[0]) return null;
-    return { file: r.filePaths[0], program: JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')) };
+    const [file] = await this.host.openFiles({ title: '블록 프로그램 열기', filters: PROGRAM_FILES });
+    if (!file) return null;
+    this.picked.add(file);
+    return { file, program: JSON.parse(fs.readFileSync(file, 'utf8')) };
   }
 
   /** @param {any} program @param {string} [file] */
   async saveProgram(program, file) {
-    let target = file;
-    if (!target) {
-      const r = await dialog.showSaveDialog(this.window(), {
-        title: '블록 프로그램 저장', defaultPath: 'program.hvs', filters: [{ name: 'HOVIS Studio 프로그램', extensions: ['hvs'] }],
-      });
-      if (r.canceled || !r.filePath) return null;
-      target = r.filePath;
-    }
+    const target = await this.saveTarget(file, { title: '블록 프로그램 저장', defaultPath: 'program.hvs', filters: PROGRAM_FILES });
+    if (!target) return null;
     fs.writeFileSync(target, JSON.stringify(program, null, 2));
     return { file: target };
   }
 
+  /**
+   * Where to save: `file` again when the user picked it before, else they are asked. The page cannot
+   * have any other file overwritten just by naming it.
+   * @param {string | undefined} file @param {Parameters<import('./host').Host['saveFile']>[0]} question
+   */
+  async saveTarget(file, question) {
+    if (file && this.picked.has(file)) return file;
+    const target = await this.host.saveFile(file ? { ...question, defaultPath: file } : question);
+    if (target) this.picked.add(target);
+    return target;
+  }
+
+  /* ---------- the DRC-005T on a USB port ---------- */
+
   async listPorts() {
-    return DrcLink.list();
+    if (this.ports.virtualOnly) return [];
+    const list = await DrcLink.list(this.ports.SerialPort);
+    return list.map((p) => ({ ...p, owner: this.ports.ownerOf(p.path) }));
   }
 
   /**
-   * Finds the port a DRC-005T answers on (its STAT reply; nothing moves) and connects to it.
-   * 115200 is the controller's speed out of the box; the others only if someone changed it.
-   * @returns {Promise<{ path: string, baud: number } | null>}
+   * Finds the port a DRC-005T answers on (its STAT reply; nothing moves) and connects to it. A port the
+   * playground uses is left alone and named in `skipped`.
+   * @returns {Promise<{ path: string, baud: number, skipped: string[] } | { path: null, skipped: string[] } | null>}
    */
-  async findRobot() {
-    await this.disconnect();
-    const ports = await DrcLink.list();
-    for (const baud of [115200, 57600, 200000, 250000, 400000, 500000, 666666]) {
-      for (const p of ports) {
-        const link = new DrcLink(p.path, baud);
-        let found = false;
-        try {
-          await link.open();
-          found = (await link.probe()) || (await link.probe());
-        } catch {
-          // in use by another program, or gone
-        }
-        await link.close().catch(() => undefined);
-        if (found) {
-          await this.connect(p.path, baud);
-          return { path: p.path, baud };
+  findRobot() {
+    this.ports.requireReal();
+    return this.inTurn(async (superseded) => {
+      await this.closeLink();
+      const ports = await this.listPorts();
+      /** @type {Set<string>} */
+      const skipped = new Set();
+      for (const baud of BAUDS) {
+        for (const { path: port } of ports) {
+          if (superseded()) return null; // the user connects somewhere else meanwhile
+          if (!(await this.answers(port, baud, skipped))) continue;
+          await this.openLink(port, baud);
+          return { path: port, baud, skipped: [...skipped] };
         }
       }
-    }
-    return null;
+      return skipped.size ? { path: null, skipped: [...skipped] } : null;
+    });
   }
 
-  /** @param {string} portPath 'virtual' for the virtual robot @param {number} baud */
-  async connect(portPath, baud = 115200) {
-    await this.disconnect();
-    const link = portPath === 'virtual' ? new VirtualDrc() : new DrcLink(portPath, baud);
-    await link.open();
-    link.on('close', () => {
-      if (this.link === link && !this.busy) {
-        this.link = null;
-        this.send('connection', null);
+  /** Whether a DRC-005T answers here. @param {string} port @param {number} baud @param {Set<string>} skipped gets ports of the playground */
+  async answers(port, baud, skipped) {
+    try {
+      const link = await this.openPort(port, baud);
+      try {
+        return (await link.probe()) || (await link.probe());
+      } finally {
+        await this.closePort(link);
       }
+    } catch (/** @type {any} */ err) {
+      if (err?.code === 'port_in_use') skipped.add(port);
+      return false; // in use here or by another program, or gone
+    }
+  }
+
+  /** @param {string} portPath 'virtual' for the virtual robot @param {number} [baud] */
+  connect(portPath, baud = 115200) {
+    return this.inTurn(async () => {
+      await this.closeLink();
+      await this.openLink(portPath, baud);
+      return this.connection();
     });
+  }
+
+  disconnect() {
+    return this.inTurn(() => this.closeLink());
+  }
+
+  /** The playground wants the port. Not in the middle of a download: half a motion table is worse than waiting. */
+  async giveUpPort() {
+    if (this.busy) throw portError('busy', '스튜디오가 로봇과 일하는 중이에요. 끝나면 다시 해 주세요.', { owner: OWNER });
+    await this.disconnect();
+  }
+
+  /** @param {string} portPath @param {number} baud */
+  async openLink(portPath, baud) {
+    const link = portPath === 'virtual' ? new VirtualDrc() : await this.openPort(portPath, baud);
+    link.on('close', () => { if (!this.busy) this.lost(link); }); // while busy: looked at when the job ends
     this.link = link;
     this.send('connection', this.connection());
-    return this.connection();
   }
 
-  async disconnect() {
+  /** Closes the link and tells the page. */
+  async closeLink() {
     const link = this.link;
     this.link = null;
-    await link?.close();
+    if (link) await this.closePort(link);
     this.send('connection', null);
+  }
+
+  /** The cable was pulled out, or the port broke. @param {DrcLink | VirtualDrc} link */
+  lost(link) {
+    return this.inTurn(async () => {
+      if (this.link === link) await this.closeLink();
+    });
+  }
+
+  /** Claims a real port, then opens it. A port that does not open is given back. @param {string} port @param {number} baud */
+  async openPort(port, baud) {
+    this.ports.claim(port, OWNER);
+    const link = new DrcLink(port, baud, this.ports.SerialPort);
+    try {
+      await link.open();
+      return link;
+    } catch (err) {
+      this.ports.release(port, OWNER);
+      throw err;
+    }
+  }
+
+  /** @param {DrcLink | VirtualDrc} link */
+  async closePort(link) {
+    await link.close();
+    if (link instanceof DrcLink) this.ports.release(link.path, OWNER);
+  }
+
+  /** For closing the app. */
+  async close() {
+    await Promise.allSettled([this.fleet.disconnectAll(), this.disconnect()]);
   }
 
   connection() {
@@ -241,6 +296,22 @@ class StudioService {
     return this.link;
   }
 
+  /**
+   * Runs a job that has the robot to itself. The port may close and open again on the way (bootloader),
+   * so a cable pulled out meanwhile is only noticed at the end.
+   * @template T @param {(link: DrcLink | VirtualDrc) => Promise<T>} job @returns {Promise<T>}
+   */
+  async withLink(job) {
+    const link = this.requireLink();
+    this.busy = true;
+    try {
+      return await job(link);
+    } finally {
+      this.busy = false;
+      if (!link.isOpen) this.lost(link);
+    }
+  }
+
   /** @param {{ id: number, position: number }[]} targets @param {number} ms */
   async livePose(targets, ms) {
     await this.requireLink().write(drc.moveServos(targets, ms));
@@ -251,13 +322,7 @@ class StudioService {
    * @param {number[]} ids servo IDs @returns {Promise<(number | null)[]>} null for a servo that did not answer
    */
   async readPose(ids) {
-    const link = this.requireLink();
-    this.busy = true;
-    try {
-      return await link.readPositions(ids.map((id) => id | 0));
-    } finally {
-      this.busy = false;
-    }
+    return this.withLink((link) => link.readPositions(ids.map((id) => id | 0)));
   }
 
   /** @param {number} no @param {boolean} ready */
@@ -286,25 +351,19 @@ class StudioService {
 
   /** Lists the motions stored in the controller (enters and leaves the bootloader). */
   async robotMotions() {
-    const link = this.requireLink();
-    this.busy = true;
-    try {
+    return this.withLink(async (link) => {
       const flash = await link.enterBootloader();
       try {
         return await boot.listMotions(flash);
       } finally {
         await link.quitBootloader(flash);
       }
-    } finally {
-      this.busy = false;
-    }
+    });
   }
 
   /** @param {{ name: string, motion: any }[]} items written to slots 0.. in this order */
   async download(items) {
-    const link = this.requireLink();
-    this.busy = true;
-    try {
+    return this.withLink(async (link) => {
       this.send('download', { step: 'enter', done: 0, total: items.length });
       const flash = await link.enterBootloader();
       try {
@@ -315,9 +374,7 @@ class StudioService {
         this.send('download', { step: 'quit', done: items.length, total: items.length });
         await link.quitBootloader(flash);
       }
-    } finally {
-      this.busy = false;
-    }
+    });
   }
 
   /* ---------- 관제: HOVIS robots running herkulex_buddy's hovis.launch.py (see fleet.js) ---------- */
@@ -328,7 +385,7 @@ class StudioService {
   fleetAdd(input) { return this.fleet.add(input); }
 
   /** @param {string} id */
-  fleetRemove(id) { this.fleet.remove(id); }
+  fleetRemove(id) { return this.fleet.remove(id); }
 
   /** @param {string} id */
   fleetConnect(id) { return this.fleet.connect(id); }
@@ -378,27 +435,20 @@ class StudioService {
   /** @param {string} id @param {any} setting */
   fleetSetWalk(id, setting) { return this.fleet.setWalk(id, setting); }
 
-  /* ---------- servo zero calibration: 'usb' (the DRC on this computer's port) or a 관제 robot id ---------- */
+  /** A virtual HOVIS in a virtual room. @param {string} model */
+  fleetPractice(model) { return this.fleet.practice(model); }
 
-  /** @returns {cal.ServoIo} */
-  usbIo() {
-    const link = this.requireLink();
-    return { request: (packet, id, cmd) => link.request(packet, id, cmd), write: (packet) => link.write(packet) };
-  }
+  /* ---------- servo zero calibration: 'usb' (the DRC on this computer's port) or a 관제 robot id ---------- */
 
   /** @param {string} source @param {number[]} ids @param {number[]} [targets] where a hand-posed robot stands, for the virtual robot */
   async calibrationRead(source, ids, targets = []) {
     if (source !== 'usb') return this.fleet.calibrateServos(source, { ids, targets: [], apply: false, clear: false });
     if (this.link instanceof VirtualDrc && targets.length === ids.length) this.link.seat(ids, targets);
-    const io = this.usbIo();
-    this.busy = true;
-    try {
-      const servos = await cal.readAll(io, ids.map((i) => i | 0));
+    return this.withLink(async (link) => {
+      const servos = await cal.readAll(servoIo(link), ids.map((i) => i | 0));
       const answered = servos.filter((x) => x.position >= 0).length;
       return { ok: true, message: `서보 ${answered}/${ids.length}개를 읽었어요.`, servos };
-    } finally {
-      this.busy = false;
-    }
+    });
   }
 
   /** @param {string} source @param {number[]} ids @param {number[]} targets */
@@ -415,9 +465,9 @@ class StudioService {
 
   /** @param {number[]} ids @param {(io: cal.ServoIo, id: number, k: number) => Promise<any>} fn @param {string} done */
   async usbCalibrate(ids, fn, done) {
-    const io = this.usbIo();
-    this.busy = true;
-    try {
+    return this.withLink(async (link) => {
+      const io = servoIo(link);
+      /** @type {{ id: number, error: string }[]} */
       const results = [];
       for (const [k, id] of ids.entries()) {
         try {
@@ -431,23 +481,33 @@ class StudioService {
       servos.forEach((x, k) => Object.assign(x, { done: !results[k].error, error: results[k].error }));
       const ok = results.filter((r) => !r.error).length;
       return { ok: ok === ids.length, message: `🎯 서보 ${ok}개의 ${done}.${ok < ids.length ? ` ${ids.length - ok}개는 못 했어요.` : ''}`, servos };
-    } finally {
-      this.busy = false;
-    }
+    });
   }
 
   /** Saves the map picture drawn in the page. @param {string} dataUrl PNG data URL @param {string} name */
   async saveMapImage(dataUrl, name) {
     const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl));
     if (!m) throw Object.assign(new Error('not a PNG'), { code: 'bad_image' });
-    const r = await dialog.showSaveDialog(this.window(), {
+    const file = await this.host.saveFile({
       title: '지도 그림 저장', defaultPath: `${String(name || 'map').replace(/[\\/:*?"<>|]+/g, '_')}.png`,
       filters: [{ name: 'PNG 그림', extensions: ['png'] }],
     });
-    if (r.canceled || !r.filePath) return null;
-    fs.writeFileSync(r.filePath, Buffer.from(m[1], 'base64'));
-    return { file: r.filePath };
+    if (!file) return null;
+    fs.writeFileSync(file, Buffer.from(m[1], 'base64'));
+    return { file };
   }
+}
+
+/** DR-SIM where its installer puts it, or in HOVIS_DRSIM_DIR. */
+function findDrsim() {
+  const found = library.candidateFolders().filter(library.isDrsimFolder);
+  if (process.env.HOVIS_DRSIM_DIR) found.push(...library.findDrsimFolders(process.env.HOVIS_DRSIM_DIR));
+  return found;
+}
+
+/** @param {DrcLink | VirtualDrc} link @returns {cal.ServoIo} */
+function servoIo(link) {
+  return { request: (packet, id, cmd) => link.request(packet, id, cmd), write: (packet) => link.write(packet) };
 }
 
 /** DR-SIM's motion list shows names as single-byte text. @param {string} name */

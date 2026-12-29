@@ -3,6 +3,7 @@
 /**
  * Owns the bus, the ServoClient, status polling and motion playback for the window.
  * The renderer reaches it only through the whitelisted method names in METHODS.
+ * Real ports are shared with the Studio: each one is claimed at the port owner before it is opened.
  */
 const { SerialBus, BusError } = require('../core/servo/serial-bus');
 const { SimBus } = require('../core/servo/sim-bus');
@@ -15,6 +16,10 @@ const { BAUD_CODES, MAX_ID } = P;
 const R = require('../core/servo/registers');
 const S = require('../core/servo/status');
 const L = require('../core/servo/lessons');
+const { takeTurns } = require('./port-owner');
+
+/** This part's name at the port owner. */
+const OWNER = 'playground';
 
 const POLL_INTERVAL_MS = 100;
 const QUICK_IDS = [...Array.from({ length: 21 }, (_, i) => i), 219, 253];
@@ -35,9 +40,12 @@ const METHODS = [
 ];
 
 class ServoService {
-  /** @param {(event: string, payload: unknown) => void} emit */
-  constructor(emit) {
+  /** @param {(event: string, payload: unknown) => void} emit @param {{ ports: import('./port-owner').PortOwner }} parts */
+  constructor(emit, { ports }) {
     this.emit = emit;
+    this.ports = ports;
+    this.inTurn = takeTurns();
+    ports.register(OWNER, () => this.giveUpPort());
     /** @type {any} */
     this.bus = null;
     /** @type {ServoClient | null} */
@@ -87,45 +95,108 @@ class ServoService {
       models: Object.keys(MODELS), bauds: Object.keys(BAUD_CODES).map(Number), safeAngle: SAFE_ANGLE,
       maxId: MAX_ID, builtins: BUILTIN_EMOJI, platform: process.platform,
       connected: Boolean(this.client), kind: this.bus?.kind ?? null, label: this.bus?.label ?? null,
+      ids: this.client?.ids() ?? [],
     };
   }
 
-  listPorts() { return SerialBus.list(); }
+  /** owner: 'playground' | 'studio' | null */
+  async listPorts() {
+    if (this.ports.virtualOnly) return [];
+    const list = await SerialBus.list(this.ports.SerialPort);
+    return list.map((p) => ({ ...p, owner: this.ports.ownerOf(p.path) }));
+  }
 
   learnFacts() { return L.facts(); }
   learnPower(input) { return L.powerBudget(input ?? {}); }
   learnPacket(kind, options) { return L.lessonPacket(kind, options ?? {}); }
 
   /** @param {{ kind: 'sim' | 'serial', path?: string, baud?: number }} options */
-  async connect({ kind, path, baud = 115200 }) {
-    await this.disconnect();
-    const bus = kind === 'sim' ? new SimBus() : new SerialBus(String(path), Number(baud));
-    await bus.open();
-    bus.on('packet', this.onPacket);
-    if (bus instanceof SerialBus) {
-      bus.on('closed', () => this.handleLost('unplugged'));
-      bus.on('error', () => this.handleLost('io_error'));
-    }
-    this.bus = bus;
-    this.client = new ServoClient(bus);
-    this.pollLoop(bus);
-    return this.info();
+  connect({ kind, path, baud = 115200 }) {
+    return this.inTurn(async () => {
+      await this.closeBus();
+      const bus = kind === 'sim' ? new SimBus() : await this.openPort(String(path), Number(baud));
+      if (bus instanceof SimBus) await bus.open();
+      else bus.on('lost', (reason) => this.handleLost(bus, reason));
+      bus.on('packet', this.onPacket);
+      this.bus = bus;
+      this.client = new ServoClient(bus);
+      this.pollLoop(bus);
+      return this.info();
+    });
   }
 
-  async handleLost(reason) {
-    if (!this.client) return;
-    await this.disconnect();
-    this.emit('disconnected', reason);
+  /** The cable was pulled out, or the port broke. @param {SerialBus} bus @param {string} reason */
+  handleLost(bus, reason) {
+    return this.inTurn(async () => {
+      if (this.bus !== bus) return; // closed or replaced meanwhile
+      await this.closeBus();
+      this.emit('disconnected', reason);
+    });
   }
 
-  async disconnect() {
+  disconnect() {
+    this.scanStop = true;
+    return this.inTurn(() => this.closeBus());
+  }
+
+  /** For closing the app. */
+  async close() {
+    await this.disconnect();
+    clearTimeout(this.packetTimer ?? undefined);
+    this.packetTimer = null;
+  }
+
+  /** The Studio wants the port. The page only has to hear about it when it was connected. */
+  giveUpPort() {
+    this.scanStop = true;
+    return this.inTurn(async () => {
+      if (!this.bus) return;
+      await this.closeBus();
+      this.emit('disconnected', 'port_taken');
+    });
+  }
+
+  async closeBus() {
     this.player.stop();
     this.stopTrace();
     this.stopAging();
     const bus = this.bus;
     this.bus = null;
     this.client = null;
-    if (bus) await bus.close().catch(() => undefined);
+    if (bus instanceof SerialBus) await this.closePort(bus);
+    else await bus?.close();
+  }
+
+  /** Claims a real port, then opens it. A port that does not open is given back. @param {string} path @param {number} baud */
+  async openPort(path, baud) {
+    this.ports.claim(path, OWNER);
+    try {
+      const bus = new SerialBus(path, baud, this.ports.SerialPort);
+      await bus.open();
+      return bus;
+    } catch (err) {
+      this.ports.release(path, OWNER);
+      throw err;
+    }
+  }
+
+  /** @param {SerialBus} bus */
+  async closePort(bus) {
+    await bus.close().catch(() => undefined);
+    this.ports.release(bus.path, OWNER);
+  }
+
+  /**
+   * Opens the port at one speed for a job of its own, without a connection the page knows of.
+   * @template T @param {string} path @param {number} baud @param {(client: ServoClient) => Promise<T>} job @returns {Promise<T>}
+   */
+  async atBaud(path, baud, job) {
+    const bus = await this.openPort(path, baud);
+    try {
+      return await job(new ServoClient(bus));
+    } finally {
+      await this.closePort(bus);
+    }
   }
 
   async pollLoop(bus) {
@@ -149,7 +220,7 @@ class ServoService {
     const ids = only?.length ? only.map(Number) : quick ? QUICK_IDS : undefined;
     return this.exclusive(() => client.scan({
       ids, first: 0, last: MAX_ID,
-      shouldStop: () => this.scanStop,
+      shouldStop: () => this.scanStop || this.client !== client,
       onProgress: (id, found, done, total) => this.emit('scan-progress', { id, done, total, found: [...found] }),
     }));
   }
@@ -297,55 +368,46 @@ class ServoService {
    * Servos on one chain must share a speed, so this is how a mismatched servo is found.
    * @param {{ path: string, quick?: boolean, bauds?: number[] }} options
    */
-  async scanBauds({ path, quick = true, bauds }) {
-    await this.disconnect();
+  scanBauds({ path, quick = true, bauds }) {
+    this.ports.requireReal(path);
     this.scanStop = false;
-    const list = (bauds?.length ? bauds : Object.keys(BAUD_CODES).map(Number));
+    const list = (bauds?.length ? bauds.map(Number) : Object.keys(BAUD_CODES).map(Number));
     const ids = quick ? QUICK_IDS : Array.from({ length: MAX_ID + 1 }, (_, i) => i);
-    /** @type {{ baud: number, found: { id: number, model: string }[] }[]} */
-    const results = [];
     const total = list.length * ids.length;
-    for (let b = 0; b < list.length && !this.scanStop; b += 1) {
-      const bus = new SerialBus(String(path), list[b]);
-      await bus.open();
-      try {
-        const client = new ServoClient(bus);
-        const found = await client.scan({
-          ids, shouldStop: () => this.scanStop,
+    return this.inTurn(async (superseded) => {
+      const stop = () => this.scanStop || superseded(); // somebody else wants the port, or a connection
+      await this.closeBus();
+      /** @type {{ baud: number, found: { id: number, model: string }[] }[]} */
+      const results = [];
+      for (let b = 0; b < list.length && !stop(); b += 1) {
+        const found = await this.atBaud(String(path), list[b], (client) => client.scan({
+          ids, shouldStop: stop,
           onProgress: (id, hits, done) => this.emit('scan-progress', {
             id, baud: list[b], done: b * ids.length + done, total, found: [...hits],
           }),
-        });
+        }));
         if (found.length) results.push({ baud: list[b], found });
-      } finally {
-        await bus.close().catch(() => undefined);
       }
-    }
-    return results;
+      return results;
+    });
   }
 
   /** Moves one servo from `fromBaud` to `toBaud` (EEP write + reboot), then checks it answers. */
-  async matchBaud({ path, id, fromBaud, toBaud }) {
-    await this.disconnect();
-    if (BAUD_CODES[Number(toBaud)] === undefined) throw new BusError('baud_unsupported', String(toBaud));
-    const before = new SerialBus(String(path), Number(fromBaud));
-    await before.open();
-    try {
-      const client = new ServoClient(before);
-      if (!(await client.ping(Number(id), 60))) throw new BusError('no_answer', `servo ${id} did not answer`);
-      await client.setBaud(Number(id), Number(toBaud));
-    } finally {
-      await before.close().catch(() => undefined);
-    }
-    await sleep(400);
-    const after = new SerialBus(String(path), Number(toBaud));
-    await after.open();
-    try {
-      if (!(await new ServoClient(after).ping(Number(id), 100))) throw new BusError('no_answer', `servo ${id} did not answer at ${toBaud}`);
-    } finally {
-      await after.close().catch(() => undefined);
-    }
-    return true;
+  matchBaud({ path, id, fromBaud, toBaud }) {
+    this.ports.requireReal(path);
+    return this.inTurn(async () => {
+      await this.closeBus();
+      if (BAUD_CODES[Number(toBaud)] === undefined) throw new BusError('baud_unsupported', String(toBaud));
+      await this.atBaud(String(path), Number(fromBaud), async (client) => {
+        if (!(await client.ping(Number(id), 60))) throw new BusError('no_answer', `servo ${id} did not answer`);
+        await client.setBaud(Number(id), Number(toBaud));
+      });
+      await sleep(400);
+      await this.atBaud(String(path), Number(toBaud), async (client) => {
+        if (!(await client.ping(Number(id), 100))) throw new BusError('no_answer', `servo ${id} did not answer at ${toBaud}`);
+      });
+      return true;
+    });
   }
 }
 

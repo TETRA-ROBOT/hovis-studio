@@ -74,6 +74,7 @@ function findDrsimFolders(dir, depth = 3) {
 
 /** @param {string[]} folders */
 function listRobots(folders) {
+  /** @type {any[]} */
   const robots = listKits();
   const seen = new Set();
   for (const folder of folders) {
@@ -120,7 +121,7 @@ function readKits() {
 
 function listKits() {
   return readKits().map((k) => ({
-    id: `kit:${k.id}`, name: k.name.ko, family: 'kit', source: '내장 가상 로봇', dof: k.dof, order: 100 + (k.order ?? k.dof),
+    id: `kit:${k.id}`, name: k.name.ko, names: k.name, family: 'kit', source: '내장 가상 로봇', dof: k.dof, order: 100 + (k.order ?? k.dof),
   }));
 }
 

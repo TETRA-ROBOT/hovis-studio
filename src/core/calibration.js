@@ -10,21 +10,25 @@
  *      try difference + (target - position); keep whichever lands on target, else restore
  *   4. save the value that worked to EEP (kept after power off)
  *
- * Registers (as in HerkuleX Playground's registers.js):
- *   DRS-0101/0201/0401/0601: EEP 53, RAM 47, 1 byte signed;  DRS-0102/0402/0602: EEP 52, RAM 46, 2 bytes.
+ * Which registers and position bits a model has comes from servo/registers.js and servo/models.js.
  */
 const H = require('./herkulex');
+const { DEFAULT_MODEL, getSpec, modelFromEep } = require('./servo/models');
+const { eepMap, ramMap } = require('./servo/registers');
 
 const TOLERANCE = 2;
+/** Largest difference a servo takes, by the size of its register. */
+const LIMIT = Object.freeze({ 1: 127, 2: 2047 });
 
 /** @param {number} model1 @param {number} model2 EEP 0 and 1 @returns {string} e.g. "DRS-0101" */
 function modelName(model1, model2) {
-  return `DRS-${String(model1).padStart(2, '0')}${String(model2).padStart(2, '0')}`;
+  return modelFromEep(model1, model2) ?? DEFAULT_MODEL;
 }
 
-/** @param {string} model @returns {{ ram: number, eep: number, size: 1 | 2, limit: number }} */
+/** Where a model keeps its calibration difference. @param {string} model @returns {{ ram: number, eep: number, size: 1 | 2, limit: number }} */
 function registerFor(model) {
-  return /^DRS-0\d02$/.test(model) ? { ram: 46, eep: 52, size: 2, limit: 2047 } : { ram: 47, eep: 53, size: 1, limit: 127 };
+  const [eep, ram] = [eepMap(model), ramMap(model)].map((map) => map.filter((e) => e.key === 'calibration')[0]);
+  return { ram: ram.addr, eep: eep.addr, size: eep.size, limit: LIMIT[eep.size] };
 }
 
 /** @param {ArrayLike<number>} bytes @param {1 | 2} size */
@@ -47,16 +51,21 @@ function encode(value, size) {
 async function readModel(io, id) {
   const r = await io.request(H.eepRead(id, H.EEP.MODEL, 2), id, H.CMD.EEP_READ);
   const v = r ? H.registerBytes(r) : Buffer.alloc(0);
-  return v.length >= 2 ? modelName(v[0], v[1]) : 'DRS-0101';
+  return v.length >= 2 ? modelName(v[0], v[1]) : DEFAULT_MODEL;
 }
 
-/** Bits of the position word a model uses: 0-1023 for DRS-0101/0201 (masked like DR-SIM), up to 32767 for the rest. @param {string} model */
+/**
+ * Bits of the position word to look at. The 10-bit models (0-1023) keep 13 bits like DR-SIM does, not
+ * just the 10 they move in: a servo whose zero is far off can read 1030, and must not look like 6.
+ * @param {string} model
+ */
 function positionMask(model) {
-  return /^DRS-0[12]01$/.test(model) ? 0x1fff : 0x7fff;
+  const { maxPosition, msbMask } = getSpec(model);
+  return maxPosition === 1023 ? 0x1fff : (msbMask << 8) | 0xff;
 }
 
 /** @param {ServoIo} io @param {number} id @param {string} [model] @returns {Promise<number | null>} */
-async function readPosition(io, id, model = 'DRS-0101') {
+async function readPosition(io, id, model = DEFAULT_MODEL) {
   const r = await io.request(H.ramRead(id, H.RAM.CAL_POSITION, 2), id, H.CMD.RAM_READ);
   const v = r ? H.registerBytes(r) : Buffer.alloc(0);
   return v.length >= 2 ? (v[0] | (v[1] << 8)) & positionMask(model) : null;

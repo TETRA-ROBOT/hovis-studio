@@ -187,12 +187,12 @@ class SimBus extends EventEmitter {
     return id === P.BROADCAST_ID ? this.servos : this.servos.filter((s) => s.id === id);
   }
 
-  /** @param {Buffer} packet @returns {import('./protocol').Packet[]} */
+  /** @param {Buffer} packet @returns {import('../herkulex').Packet[]} */
   deliver(packet) {
     this.sent.push(packet);
     if (this.sent.length > 500) this.sent.splice(0, 250);
     this.emit('packet', { dir: 'tx', bytes: Buffer.from(packet) });
-    /** @type {import('./protocol').Packet[]} */
+    /** @type {import('../herkulex').Packet[]} */
     const replies = [];
     for (const frame of P.parsePackets(packet).packets) {
       if (frame.cmd === P.CMD.S_JOG) { this.deliverJog(frame.data); continue; }
