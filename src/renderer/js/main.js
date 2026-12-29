@@ -4,7 +4,7 @@ import './words.js';
 import { prefs, load as loadPrefs, save as savePrefs } from './common/prefs.js';
 import { errorText, t } from './common/i18n.js';
 import { toast } from './common/ui.js';
-import { startShell, go, areaOf, place, placeName, refresh, renderConnections } from './shell.js';
+import { startShell, go, areaOf, place, placeName, refresh, renderConnections, toggleCenter } from './shell.js';
 import { renderHome, finish } from './home.js';
 import { createPlayground } from './playground/index.js';
 import { state as studio, on as onStudio, showTab, refreshPorts, errorText as studioErrorText } from './app.js';
@@ -53,6 +53,7 @@ const homeOptions = {
 const joints = setupJointsTab({ onChange: renderConnections, onMoved: () => finish('joints') });
 onStudio('tab', (name) => showJoints(name === 'joints'));
 onStudio('connection', renderConnections);
+onStudio('need-robot', () => toggleCenter(true));
 onStudio('played', () => { if ($('area-studio').dataset.tab === 'motion') finish('motion'); });
 onStudio('program-done', () => finish('blocks'));
 

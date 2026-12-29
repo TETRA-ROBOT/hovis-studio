@@ -1,11 +1,21 @@
 // "로봇에 넣기": download motions to the DRC-005T and run what is stored there.
-import { state, on, toast, errorText } from './app.js';
+import { state, on, toast, showError, playMotion, stopPlayback } from './app.js';
 import { confirmBox } from './common/ui.js';
 import { onLanguage } from './common/i18n.js';
 import { tr } from './tr.js';
 
 const api = window.studio;
 const $ = (id) => document.getElementById(id);
+
+/**
+ * What this app put into the connected robot, by motion number. The robot keeps names in English letters
+ * only, and a virtual one is not to be seen, so names and the 3D picture come from here.
+ * @type {Map<number, { item: any, name: string, motion: any, stored: string, length: number }>}
+ */
+let inside = new Map();
+/** The stored motion the robot plays, while the picture shows it. */
+let running = null;
+let downloading = false;
 
 /** A grey line where a list has nothing to show. @param {string} text */
 function note(text) {
@@ -39,31 +49,36 @@ function showMotions(list) {
   for (const m of list) {
     const li = document.createElement('li');
     li.value = m.slot;
-    li.textContent = tr('{name} — {n} 바이트', { name: m.name || tr('(이름 없음)'), n: m.length * 2 });
+    const own = inside.get(m.slot);
+    const known = own && own.stored === m.name && own.length === m.length && own.name !== m.name;
+    li.textContent = known ? tr('{name} — {n} 바이트 (로봇 안에서는 “{stored}”)', { name: own.name, n: m.length * 2, stored: m.name })
+      : tr('{name} — {n} 바이트', { name: m.name || tr('(이름 없음)'), n: m.length * 2 });
     ol.append(li);
   }
   if (!list.length) ol.append(note(tr('저장된 모션이 없어요.')));
 }
 
-let downloading = false;
-
 async function download() {
   const picked = [...$('download-list').querySelectorAll('input:checked')].map((c) => state.motions[Number(c.dataset.index)]);
   if (!picked.length) return toast(tr('넣을 모션을 골라 주세요.'));
-  if (!state.connection) return toast(errorText({ code: 'not_connected' }), true);
+  if (!state.connection) return showError({ code: 'not_connected' });
   const question = tr('로봇에 있던 모션 목록을 지우고 모션 {n}개를 0번부터 새로 넣을까요? 넣는 동안 로봇이 다시 시작하고, 케이블을 빼면 안 돼요.', { n: picked.length });
   if (!(await confirmBox(question, { emoji: '⬇️' }))) return;
   $('download-progress').classList.remove('hidden');
   $('download-btn').disabled = true;
   downloading = true;
+  const sent = picked.map((item) => ({ item, name: item.name, motion: structuredClone(item.motion) })); // as it is now: it may be changed later
+  inside.clear();
   try {
-    const list = await api.call('download', picked.map((it) => ({ name: it.name, motion: it.motion })));
+    const list = await api.call('download', sent.map(({ name, motion }) => ({ name, motion })));
     downloading = false; // a progress message may still be on its way; it must not cover the result
+    inside = new Map(list.filter((m) => sent[m.slot]).map((m) => [m.slot, { ...sent[m.slot], stored: m.name, length: m.length }]));
     showMotions(list);
+    pickNumber();
     toast(tr('모션 {n}개를 로봇에 넣었어요.', { n: picked.length }));
     $('download-state').textContent = tr('다 넣었어요. 아래 "모션 실행" 으로 확인해 보세요.');
   } catch (e) {
-    toast(errorText(e), true);
+    showError(e);
     const cut = ['unplugged', 'no_reply', 'io_error'].includes(e?.code);
     $('download-state').textContent = cut ? tr('모션이 다 들어가지 않았어요. 로봇을 다시 연결하고 한 번 더 넣어 주세요.') : '';
   } finally {
@@ -73,11 +88,69 @@ async function download() {
   }
 }
 
+/* ---------- running what is in the robot ---------- */
+
+let numberFor = null; // the motion the number was filled in for
+
+/** The number of the motion that is open, once for every motion that is opened. */
+function pickNumber() {
+  const open = state.motions[state.active];
+  const slot = open !== numberFor && [...inside].find(([, own]) => own.item === open)?.[0];
+  if (slot === undefined || slot === false) return;
+  numberFor = open;
+  $('play-no').value = String(slot);
+}
+
+/** Runs a motion the robot has inside; the 3D robot shows it when it was put there by this app. @param {boolean} ready only its first pose */
+async function playStored(ready) {
+  if (!$('play-no').value.trim()) return toast(tr('몇 번 모션인지 번호를 적어 주세요.'));
+  const n = Number($('play-no').value);
+  const own = inside.get(n);
+  if (state.connection?.virtual && inside.size && !own) return toast(tr('가상 로봇에는 {n}번 모션이 없어요.', { n }), true);
+  await api.call('playMotion', n, ready);
+  if (!own?.motion.frames.length || own.motion.axes !== state.robot?.motorCount) {
+    return toast(tr('로봇에 {n}번 모션을 하라고 했어요. 3D 로봇은 이 앱에서 방금 넣은 모션만 따라 해요.', { n }));
+  }
+  toast(ready ? tr('{n}번 “{name}”의 첫 자세로 천천히 가요.', { n, name: own.name })
+    : tr('▶ {n}번 “{name}” 시작! 3D 로봇도 같이 움직여요.', { n, name: own.name }));
+  const [first] = own.motion.frames;
+  const shown = playMotion(ready ? { ...own.motion, frames: [{ ...first, time: 2000, delay: 0 }] } : own.motion, { onlyShow: true });
+  const turn = {};
+  running = turn;
+  await shown;
+  if (running === turn) running = null;
+}
+
+async function stopStored() {
+  running = null;
+  stopPlayback();
+  await api.call('stopMotion');
+}
+
+async function task(start) {
+  if (state.connection?.virtual) return toast(tr('가상 로봇에는 태스크가 없어요. 진짜 로봇에서 써 보세요.'));
+  await api.call('playTask', start ? 0 : 254);
+  toast(start ? tr('로봇에 태스크를 시작하라고 했어요.') : tr('로봇에 태스크를 멈추라고 했어요.'));
+}
+
+async function torque(on) {
+  await api.call('torque', on);
+  toast(on ? tr('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.') : tr('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.'));
+}
+
 export function setupRobotTab() {
   on('motions', renderList);
   on('robot', renderList);
   onLanguage(renderList);
-  on('tab', (name) => { if (name === 'robot') renderList(); });
+  on('tab', (name) => { if (name === 'robot') { renderList(); pickNumber(); } });
+  let path = null;
+  on('connection', (c) => { // another robot has other motions inside
+    if ((c?.path ?? null) === path) return;
+    path = c?.path ?? null;
+    inside.clear();
+    $('robot-motions').replaceChildren();
+  });
+  on('stop', (asked) => { if (asked && running) stopStored().catch(showError); });
   api.on('download', (p) => {
     if (!downloading) return;
     const steps = {
@@ -92,18 +165,17 @@ export function setupRobotTab() {
     try {
       $('download-state').textContent = tr('로봇의 모션 목록을 읽는 중… (로봇이 잠깐 다시 시작해요)');
       showMotions(await api.call('robotMotions'));
-      $('download-state').textContent = '';
     } catch (e) {
-      toast(errorText(e), true);
-      $('download-state').textContent = '';
+      showError(e);
     }
+    $('download-state').textContent = '';
   });
-  const call = (method, ...args) => api.call(method, ...args).catch((e) => toast(errorText(e), true));
-  $('play-motion').addEventListener('click', () => call('playMotion', Number($('play-no').value), false));
-  $('play-ready').addEventListener('click', () => call('playMotion', Number($('play-no').value), true));
-  $('stop-motion').addEventListener('click', () => call('stopMotion'));
-  $('task-run').addEventListener('click', () => call('playTask', 0));
-  $('task-stop').addEventListener('click', () => call('playTask', 254));
-  $('torque-on').addEventListener('click', () => call('torque', true));
-  $('torque-off').addEventListener('click', () => call('torque', false));
+  const press = (id, action) => $(id).addEventListener('click', () => action().catch(showError));
+  press('play-motion', () => playStored(false));
+  press('play-ready', () => playStored(true));
+  press('stop-motion', stopStored);
+  press('task-run', () => task(true));
+  press('task-stop', () => task(false));
+  press('torque-on', () => torque(true));
+  press('torque-off', () => torque(false));
 }

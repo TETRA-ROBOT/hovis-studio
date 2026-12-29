@@ -65,12 +65,12 @@
   .btn:active, .btn.active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn.active { background: #efeaff; border-color: var(--purple); }
-  .btn-primary { background: var(--purple); border-color: var(--purple-dark); color: #fff; box-shadow: 0 4px 0 var(--purple-dark); }
-  .btn-primary:hover { background: #8b7cf6; }
+  .btn-primary { background: #6d5bee; border-color: var(--purple-dark); color: #fff; box-shadow: 0 4px 0 var(--purple-dark); }
+  .btn-primary:hover { background: #6552e6; }
   .btn-primary:active { box-shadow: 0 1px 0 var(--purple-dark); }
-  .btn-danger { background: var(--coral); border-color: var(--coral-dark); color: #fff; box-shadow: 0 4px 0 var(--coral-dark); }
-  .btn-danger:hover { background: #ff7f7f; }
-  .btn-danger:active { box-shadow: 0 1px 0 var(--coral-dark); }
+  .btn-danger { background: #d63636; border-color: #ab2424; color: #fff; box-shadow: 0 4px 0 #ab2424; }
+  .btn-danger:hover { background: #cb2f2f; }
+  .btn-danger:active { box-shadow: 0 1px 0 #ab2424; }
   .btn-big { min-height: 58px; font-size: 20px; padding: 12px 28px; border-radius: 20px; }
   .btn-small { min-height: 36px; padding: 6px 12px; font-size: 14px; border-radius: 12px; box-shadow: 0 3px 0 var(--line); }
   .btn-round { width: 48px; padding: 0; font-size: 24px; border-radius: 50%; }
@@ -359,8 +359,8 @@
   .teach { position: relative; }
   .hint-bar { display: flex; gap: 10px; align-items: center; background: #fff6dd; color: #7a5600; border-radius: 16px; padding: 12px 16px; font-weight: 700; margin-bottom: 16px; }
   .pose-row { display: flex; gap: 16px; overflow-x: auto; padding: 4px 4px 12px; }
-  .btn-snap { background: var(--mint); border-color: #1f9e93; box-shadow: 0 4px 0 #1f9e93; }
-  .btn-snap:hover { background: #3fd3c5; }
+  .btn-snap { background: #0f8074; border-color: #0a5f56; box-shadow: 0 4px 0 #0a5f56; }
+  .btn-snap:hover { background: #0c7469; }
   .camera-flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 40; }
   .camera-flash.go { animation: pg-flash 0.35s ease-out; }
   .motion-id { display: flex; align-items: center; gap: 10px; }

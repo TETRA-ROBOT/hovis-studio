@@ -4,7 +4,7 @@
   .joints-stage { position: absolute; inset: 0; display: none; grid-template-rows: minmax(0, 1fr) auto; container-type: size; }
   .joints-stage > .viewer { position: relative; inset: auto; min-height: 0; overflow: hidden; }
   &[data-tab='joints'] {
-    --accent: #0c8577; --accent-soft: #dff3f0;
+    --accent: #0a776b; --accent-soft: #dff3f0;
     .joints-stage { display: grid; }
     #viewer, #stage > .viewer-tools, #empty-robot, .timeline { display: none !important; }
     main { grid-template-columns: minmax(0, 1fr) 420px; }

@@ -124,7 +124,8 @@ export function createServoCard(id, { compact = false } = {}) {
     if (!s.strong && !dial.isDragging()) dial.setGoal(null);
     el.style.setProperty('--led', LED_CSS[s.color]);
     mood.textContent = s.mood;
-    torqueBtn.textContent = s.strong ? `💪 ${t('card.strong')}` : `😴 ${t('card.relax')}`;
+    torqueBtn.textContent = s.strong ? `💪 ${t('card.isStrong')}` : `😴 ${t('card.isRelaxed')}`; // how it is now, not what a click does
+    torqueBtn.title = t(s.strong ? 'card.strongTip' : 'card.relaxedTip');
     torqueBtn.classList.toggle('on', s.strong);
     hint.textContent = s.online && !s.strong ? (isSim() ? `🖐️ ${t('card.hand')}` : `✋ ${t('card.handReal')}`) : '';
     colorRow.querySelectorAll('.color-dot').forEach((d) => d.classList.toggle('active', d.dataset.color === s.color));

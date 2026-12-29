@@ -1,6 +1,6 @@
 // Block programming: Blockly blocks for HOVIS / GENIBO and a small interpreter that runs them on the
 // 3D robot (and on the real robot when "진짜 로봇도 같이" is on). No eval: the page's CSP forbids it.
-import { state, on, emit, toast, errorText, playMotion, stopPlayback, setPose, sendPose, homePose, jointLabel } from './app.js';
+import { state, on, emit, toast, showError, playMotion, stopPlayback, setPose, sendPose, homePose, jointLabel } from './app.js';
 import { rawToDeg, degToRaw } from './viewer.js';
 import { language, onLanguage } from './common/i18n.js';
 import { tr } from './tr.js';
@@ -277,7 +277,8 @@ async function runProgram() {
     emit('program-done');
   } catch (e) {
     $('prog-state').textContent = e instanceof Stop ? tr('멈췄어요') : '';
-    if (!(e instanceof Stop)) toast(e.code ? errorText(e) : e.message, true);
+    if (e.code) showError(e);
+    else if (!(e instanceof Stop)) toast(e.message, true);
   } finally {
     workspace.highlightBlock(null);
     run = null;
@@ -328,11 +329,11 @@ export function setupBlocks() {
   $('prog-run').addEventListener('click', runProgram);
   $('prog-stop').addEventListener('click', () => { if (run) run.stop = true; stopPlayback(); });
   $('prog-save').addEventListener('click', async () => {
-    const r = await api.call('saveProgram', Blockly.serialization.workspaces.save(workspace)).catch((e) => toast(errorText(e), true));
+    const r = await api.call('saveProgram', Blockly.serialization.workspaces.save(workspace)).catch(showError);
     if (r) toast(tr('저장했어요.'));
   });
   $('prog-open').addEventListener('click', async () => {
-    const r = await api.call('openProgram').catch((e) => toast(errorText(e), true));
+    const r = await api.call('openProgram').catch(showError);
     if (r) Blockly.serialization.workspaces.load(r.program, workspace);
   });
 }

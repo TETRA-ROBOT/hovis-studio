@@ -57,6 +57,12 @@ export function errorText(err) {
   return commonErrorText(err); // ports, virtual mode, preview: the same words as in the playground
 }
 
+/** Says what went wrong. Without a robot the place to connect one opens, too (main.js). @param {any} err */
+export function showError(err) {
+  toast(errorText(err), true);
+  if (err?.code === 'not_connected') emit('need-robot');
+}
+
 /* ---------- robot ---------- */
 
 function motorIds() {
@@ -188,14 +194,14 @@ export async function sendPose(raw, ms) {
 }
 
 let liveTimer = null;
-/** @param {number[]} raw @param {{ ms?: number, fromPlayback?: boolean, fromRobot?: boolean }} [opts] */
+/** @param {number[]} raw @param {{ ms?: number, fromPlayback?: boolean, fromRobot?: boolean }} [opts] fromRobot: the robot is there already, nothing is sent */
 export function setPose(raw, opts = {}) {
   state.pose = raw.slice();
   viewer.setPose(state.pose);
   updateJointInputs();
   clearTimeout(liveTimer); // an older pose must not arrive after this one
   if (opts.fromRobot) return;
-  const send = () => sendPose(state.pose, opts.ms ?? 200).catch((e) => toast(errorText(e), true));
+  const send = () => sendPose(state.pose, opts.ms ?? 200).catch(showError);
   if (opts.fromPlayback) send();
   else liveTimer = setTimeout(send, 60);
 }
@@ -491,6 +497,10 @@ function scrubTo(t) {
  * Plays a motion in the 3D view and, when "진짜 로봇도 같이" is on, on the robot frame by frame.
  * @param {any} motion @param {{ loop?: boolean }} [opts] @returns {Promise<void>} resolves at the end
  */
+/**
+ * Plays a motion on the 3D robot, and on the real one when it moves along.
+ * @param {any} motion @param {{ loop?: boolean, onlyShow?: boolean }} [opts] onlyShow: the robot plays it by itself, this is the picture of it
+ */
 export function playMotion(motion, opts = {}) {
   stopPlayback();
   clearTimeout(liveTimer); // a pose still on its way out would cut the first frame short
@@ -499,7 +509,7 @@ export function playMotion(motion, opts = {}) {
     const start = performance.now();
     const startPose = state.pose.slice();
     let sent = -1;
-    state.playing = { motion, resolve, raf: 0 };
+    state.playing = { motion, resolve, raf: 0, onlyShow: opts.onlyShow };
     const tick = () => {
       if (!state.playing || state.playing.motion !== motion) return resolve();
       let t = performance.now() - start;
@@ -509,7 +519,7 @@ export function playMotion(motion, opts = {}) {
       viewer.setPose(pose);
       state.pose = pose;
       const idx = T.frameAt(motion.frames, t);
-      if (idx !== sent && idx >= 0 && state.live && state.connection && state.robot?.canDownload) {
+      if (idx !== sent && idx >= 0 && !opts.onlyShow && state.live && state.connection && state.robot?.canDownload) {
         sent = idx;
         const f = motion.frames[idx];
         api.call('livePose', f.positions.map((position, i) => ({ id: servoId(i), position: Math.min(1023, position) })), f.time).catch(() => undefined);
@@ -535,17 +545,20 @@ export function playMotion(motion, opts = {}) {
 export function stopPlayback() {
   if (!state.playing) return;
   cancelAnimationFrame(state.playing.raf);
-  const done = state.playing.resolve;
+  const { resolve: done, onlyShow } = state.playing;
   state.playing = null;
-  setPose(state.pose, { fromPlayback: true }); // the robot has the whole way to the next pose already: it stops here, too
+  setPose(state.pose, { fromPlayback: true, fromRobot: onlyShow }); // the robot has the whole way to the next pose already: it stops here, too
   for (const el of $('frames').children) el.classList.remove('playing');
   done?.();
 }
 
-/** Stops a motion and a block program: for the space bar, for leaving the Studio, and before another robot comes. */
-export function stopMoving() {
+/**
+ * Stops a motion and a block program: for the space bar, for leaving the Studio, and before another robot comes.
+ * @param {boolean} [asked] somebody wants the robot to stop: then what it plays from its own memory ends, too
+ */
+export function stopMoving(asked = false) {
   stopPlayback();
-  emit('stop');
+  emit('stop', asked);
 }
 
 /* ---------- connection ---------- */
@@ -554,7 +567,7 @@ export function stopMoving() {
 async function readRobotPose() {
   if (!state.robot) return false;
   if (!state.connection) {
-    toast(errorText({ code: 'not_connected' }), true);
+    showError({ code: 'not_connected' });
     return false;
   }
   const axes = motorIds();
@@ -575,7 +588,7 @@ async function readRobotPose() {
     else toast(tr('로봇 자세를 읽었어요 (관절 {n}개). "지금 자세 추가"로 모션에 넣을 수 있어요.', { n: axes.length }));
     return true;
   } catch (e) {
-    toast(errorText(e), true);
+    showError(e);
     return false;
   }
 }
@@ -598,7 +611,7 @@ async function findRobot() {
       toast(tr('로봇을 찾지 못했어요. USB 케이블, 로봇 전원 스위치, 그리고 DR-SIM 같은 다른 프로그램이 포트를 쓰고 있지 않은지 확인해 주세요.'), true);
     }
   } catch (e) {
-    toast(errorText(e), true);
+    showError(e);
   } finally {
     for (const b of buttons) b.disabled = false;
   }
@@ -643,7 +656,7 @@ async function toggleConnection() {
       return await connect();
     }
   } catch (e) {
-    toast(errorText(e), true);
+    showError(e);
     return null;
   }
 }
@@ -663,7 +676,7 @@ export function showTab(name) {
 }
 
 $('robot-select').addEventListener('change', (e) => selectRobot(e.target.value));
-$('drsim-folder').addEventListener('click', () => pickFolder().catch((e) => toast(errorText(e), true)));
+$('drsim-folder').addEventListener('click', () => pickFolder().catch(showError));
 $('view-front').addEventListener('click', () => viewer.view('front'));
 $('view-side').addEventListener('click', () => viewer.view('side'));
 $('view-back').addEventListener('click', () => viewer.view('back'));
@@ -678,9 +691,9 @@ $('pose-read').addEventListener('click', readRobotPose);
 $('find-btn').addEventListener('click', findRobot);
 $('teach-find').addEventListener('click', findRobot);
 $('teach-free').addEventListener('click', () => api.call('torque', false)
-  .then(() => toast(tr('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.'))).catch((e) => toast(errorText(e), true)));
+  .then(() => toast(tr('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.'))).catch(showError));
 $('teach-hold').addEventListener('click', () => api.call('torque', true)
-  .then(() => toast(tr('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.'))).catch((e) => toast(errorText(e), true)));
+  .then(() => toast(tr('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.'))).catch(showError));
 $('teach-read').addEventListener('click', async () => {
   if ((await readRobotPose()) && $('teach-auto').checked) addFrame();
 });
@@ -688,9 +701,9 @@ on('connection', (c) => {
   $('teach-conn').textContent = !c ? '' : `✅ ${c.virtual ? tr('가상 로봇 연결됨') : tr('{port} 연결됨', { port: c.path })}`;
 });
 $('motion-new').addEventListener('click', newMotion);
-$('motion-open').addEventListener('click', () => openMotions().catch((e) => toast(errorText(e), true)));
-$('motion-save').addEventListener('click', () => saveMotion(false).catch((e) => toast(errorText(e), true)));
-$('motion-save-as').addEventListener('click', () => saveMotion(true).catch((e) => toast(errorText(e), true)));
+$('motion-open').addEventListener('click', () => openMotions().catch(showError));
+$('motion-save').addEventListener('click', () => saveMotion(false).catch(showError));
+$('motion-save-as').addEventListener('click', () => saveMotion(true).catch(showError));
 $('motion-name').addEventListener('change', (e) => {
   const item = state.motions[state.active];
   if (!item) return;
@@ -710,7 +723,7 @@ $('pause-btn').addEventListener('click', stopPlayback);
 document.addEventListener('keydown', (e) => { // the space bar means stop, as in every area
   if (e.code !== 'Space' || !(state.playing || state.running) || isTyping() || isModalOpen()) return;
   e.preventDefault();
-  stopMoving();
+  stopMoving(true);
 }, true);
 // A clicked button would keep the space bar for itself, and start again what has just ended.
 for (const id of ['play-btn', 'prog-run', 'build-demo']) $(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });
@@ -730,7 +743,7 @@ setupFleetTab();
 setupCalibTab();
 refreshPorts();
 api.call('connection').then((c) => { if (c) showConnection(c); }, () => undefined); // still there after the page was reloaded
-loadRobots().catch((e) => toast(errorText(e), true));
+loadRobots().catch(showError);
 function refresh() {
   renderMotions();
   renderFrames();

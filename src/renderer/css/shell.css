@@ -5,8 +5,8 @@
   --ink-soft: #626b86;
   --line: #dde3ee;
   --play: #6452e0;
-  --studio: #2f6fed;
-  --robot: #0c8577;
+  --studio: #2563dd;
+  --robot: #0a776b;
   --area: var(--play); /* the colour of the open area */
   --font: 'Pretendard', 'Segoe UI', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
   color-scheme: light;
@@ -97,6 +97,21 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 1180px) {
   .area-tab { padding: 8px 10px; }
   .sub-tab { padding: 6px 9px; }
+}
+/* A narrow browser window (the app's own window is never this small): what one can live without goes first. */
+@media (max-width: 1040px) {
+  .shell { gap: 6px; padding: 0 8px; }
+  .brand > span:last-child, .ver:not(.new) { display: none; }
+  .areas { margin-left: 0; }
+  .area-tab { padding: 8px; font-size: 14px; }
+  .area-tab + .area-tab { margin-left: 13px; }
+  .area-tab + .area-tab::before { left: -11px; }
+  #conn-btn { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 800px) {
+  .area-tab:not(.active) { font-size: 0; gap: 0; }
+  .area-tab .emoji { font-size: 17px; }
+  .mode-tag { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .area-tab { transition: none; }

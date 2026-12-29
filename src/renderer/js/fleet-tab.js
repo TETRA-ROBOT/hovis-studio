@@ -145,6 +145,7 @@ function renderDetail() {
   $('fleet-detail').classList.toggle('hidden', !r);
   $('fleet-map-title').textContent = `🛰️ ${r ? nameOf(r) : tr('관제')}`;
   if (!r) {
+    empty.classList.remove('aside');
     say(empty, tr('오른쪽 "🧪 가상 HOVIS 로 연습하기" 를 누르면 로봇이 없어도 걷고, 지도를 그리고, 길을 찾아볼 수 있어요.'),
       tr('진짜 HOVIS Lite·Fighter 는 "➕ 로봇 추가" 로 연결해 주세요.'));
     return;
@@ -186,6 +187,7 @@ function renderDetail() {
   renderNav(st);
   renderWalkCal(st);
   renderServos(st);
+  empty.classList.toggle('aside', on); // the robot is in the middle now
   if (!on) say(empty, tr('로봇을 연결하면 지도와 자리가 보여요.'));
   else if (fleet.map) say(empty);
   else if (st?.mapping) say(empty, tr('지도를 만드는 중이에요… 로봇을 조금 걸려 보세요.'));

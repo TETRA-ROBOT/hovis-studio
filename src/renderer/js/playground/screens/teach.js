@@ -12,6 +12,22 @@ const COLORS = ['keep', 'red', 'yellow', 'green', 'cyan', 'blue', 'pink', 'white
 
 const newDraft = () => ({ name: t('teach.defaultName'), emoji: '🎬', frames: [], untouched: true });
 
+/** The dance on the table stays on this computer until a new one is begun, so a reload does not lose it. */
+const KEPT = 'dance';
+function keep({ name, emoji, frames }) {
+  if (frames.length) localStorage.setItem(KEPT, JSON.stringify({ name, emoji, frames }));
+  else localStorage.removeItem(KEPT);
+}
+function keptDraft() {
+  try {
+    const { name, emoji, frames } = JSON.parse(localStorage.getItem(KEPT));
+    const whole = frames.every((f) => Number.isFinite(f.seconds) && Object.values(f.angles).every(Number.isFinite));
+    return whole && frames.length ? { name: String(name), emoji: String(emoji), frames, untouched: false } : null;
+  } catch {
+    return null; // nothing there yet
+  }
+}
+
 function miniGauge(id, angle) {
   const rad = (angle * Math.PI) / 180;
   return h('div', { class: 'mini-gauge', title: `#${id}: ${Math.round(angle)}°` },
@@ -24,7 +40,7 @@ function miniGauge(id, angle) {
 
 export function mountTeach(root, { hooks = {} } = {}) {
   // Nothing made yet: start over, so the name is in today's language.
-  if (!state.draft || (state.draft.untouched && !state.draft.frames.length)) state.draft = newDraft();
+  if (!state.draft || (state.draft.untouched && !state.draft.frames.length)) state.draft = keptDraft() ?? newDraft();
   const draft = state.draft;
   let loop = false;
   let speed = 1;
@@ -35,11 +51,12 @@ export function mountTeach(root, { hooks = {} } = {}) {
   const poseRow = h('div', { class: 'pose-row' });
   const film = h('div', { class: 'film' });
   const nameInput = h('input', { class: 'motion-name', value: draft.name, maxlength: 40, 'aria-label': t('teach.name'),
-    oninput: (e) => { draft.name = e.target.value; draft.untouched = false; } });
+    oninput: (e) => { draft.name = e.target.value; draft.untouched = false; keep(draft); } });
   const emojiBtn = h('button', { class: 'avatar small', title: t('teach.emoji'), onclick: () => {
     draft.untouched = false;
     draft.emoji = EMOJIS[(EMOJIS.indexOf(draft.emoji) + 1) % EMOJIS.length];
     emojiBtn.textContent = draft.emoji;
+    keep(draft);
     sound('pop');
   } }, draft.emoji);
   const loopBtn = h('button', { class: 'btn', onclick: () => { loop = !loop; loopBtn.classList.toggle('active', loop); sound('click'); } }, `🔁 ${t('teach.loop')}`);
@@ -82,7 +99,7 @@ export function mountTeach(root, { hooks = {} } = {}) {
       h('div', { class: 'frame-pose' }, Object.entries(frame.angles).map(([id, a]) => miniGauge(id, a))),
       h('label', { class: 'frame-time' }, '🐇',
         h('input', { type: 'range', min: 0.2, max: 2.8, step: 0.1, value: frame.seconds,
-          oninput: (e) => { frame.seconds = Number(e.target.value); seconds.textContent = t('teach.seconds', { s: frame.seconds.toFixed(1) }); } }),
+          oninput: (e) => { frame.seconds = Number(e.target.value); seconds.textContent = t('teach.seconds', { s: frame.seconds.toFixed(1) }); keep(draft); } }),
         '🐢', seconds),
       h('div', { class: 'frame-colors' }, COLORS.map((c) => h('button', {
         class: `color-dot tiny ${c === colorOf ? 'active' : ''} ${c === 'keep' ? 'keep' : ''}`,
@@ -112,6 +129,7 @@ export function mountTeach(root, { hooks = {} } = {}) {
       : [h('p', { class: 'empty' }, `📷 ${t('teach.empty')}`)]));
     film.children[fresh]?.classList.add('fresh');
     if (tryBtn) tryBtn.hidden = !draft.frames.length;
+    keep(draft);
   }
 
   /** While playing only the frame moves on; drawing the film again would take a slider out of the user's hand. */
