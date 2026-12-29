@@ -124,7 +124,8 @@ test('the page comes with the bridge in front and the rules of the app', async (
   const { port } = await webOnly(t);
   const start = await request(port, '/');
   assert.equal(start.status, 302);
-  assert.equal(start.headers.location, PAGE);
+  assert.equal(new URL(start.headers.location, 'http://localhost/').pathname, PAGE);
+  assert.equal(new URL(start.headers.location, 'http://localhost/proxy/4273/').pathname, `/proxy/4273${PAGE}`, 'also below a folder');
   const page = await request(port, PAGE);
   assert.equal(page.status, 200);
   assert.match(page.headers['content-type'], /^text\/html/);
@@ -132,7 +133,9 @@ test('the page comes with the bridge in front and the rules of the app', async (
   assert.equal(page.headers['x-frame-options'], undefined, "VS Code's Simple Browser shows it in a frame");
   const policy = /content="(default-src[^"]+)"/.exec(fs.readFileSync(path.join(ROOT, PAGE), 'utf8'))[1];
   assert.equal(page.headers['content-security-policy'], policy.replace(/\s+/g, ' '));
-  assert.equal(/<script[^>]*>/.exec(page.text)[0], '<script src="/preview/bridge.js">', 'first script of all');
+  const bridge = /<script src="([^"]*)">/.exec(page.text)[1]; // first script of all
+  assert.equal(new URL(bridge, `http://localhost${PAGE}`).pathname, '/preview/bridge.js');
+  assert.equal(new URL(bridge, `http://localhost/proxy/4273${PAGE}`).pathname, '/proxy/4273/preview/bridge.js');
   assert.equal((await request(port, PAGE, { headers: { 'if-none-match': page.headers.etag } })).status, 304);
   assert.equal((await request(port, PAGE, { method: 'HEAD' })).text, '');
 });
@@ -271,10 +274,10 @@ test('no robot on the network can be reached either, but the virtual ones can', 
   await new Promise((resolve) => { robot.listen(0, '127.0.0.1', resolve); });
   t.after(() => robot.close());
   const address = `127.0.0.1:${robot.address().port}`;
-  assert.equal((await call(port, 'robots', 'connect', { id: 'arm_s', kind: 'ros', address })).code, 'preview_virtual');
-  assert.equal((await call(port, 'studio', 'fleetAdd', { name: 'x', model: 'lite', address })).code, 'preview_virtual');
+  assert.equal((await call(port, 'robots', 'connect', { id: 'arm_s', kind: 'ros', address })).code, 'virtual_only');
+  assert.equal((await call(port, 'studio', 'fleetAdd', { name: 'x', model: 'lite', address })).code, 'virtual_only');
   const saved = backend.services.studio.fleet.add({ name: 'x', model: 'lite', address }); // from an older settings file
-  assert.equal((await call(port, 'studio', 'fleetConnect', saved.id)).code, 'preview_virtual');
+  assert.equal((await call(port, 'studio', 'fleetConnect', saved.id)).code, 'virtual_only');
   assert.equal(visits, 0);
 
   const linked = await call(port, 'robots', 'connect', { id: 'arm_s', kind: 'virtual' });

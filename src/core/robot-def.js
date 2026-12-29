@@ -32,7 +32,7 @@ const FIELDS = Object.freeze({
   robot: ['format', 'id', 'name', 'summary', 'kind', 'icon', 'source', 'connection', 'features', 'groups', 'joints', 'poses'],
   connection: ['type', 'baud', 'buses', 'unverified'],
   group: ['id', 'name'],
-  joint: ['name', 'label', 'group', 'parent', 'child', 'at', 'rpy', 'axis', 'limit', 'servos', 'note', 'unverified'],
+  joint: ['name', 'label', 'group', 'parent', 'child', 'at', 'rpy', 'axis', 'limit', 'servos', 'same_dir', 'mixed_models', 'note', 'unverified'],
   servo: ['name', 'model', 'id', 'dir', 'zero', 'bus', 'unverified'],
   pose: ['id', 'name', 'deg'],
   shapeFile: ['format', 'robot', 'made_by', 'links'],
@@ -60,7 +60,8 @@ const SHAPE_SLACK = Object.freeze({ mm: 0.5, cos: 0.9999 });
  * @typedef {{ ko: string, en: string }} Text
  * @typedef {{ name: string, model: string, id: number | null, dir: 1 | -1, zero: number, bus: string, unverified: string[] }} Servo
  * @typedef {{ name: string, label: Text, group: string, parent: string, child: string, at: number[], rpy: number[], axis: number[],
- *   limit: [number, number], servos: Servo[], note?: Text, unverified: string[] }} Joint
+ *   limit: [number, number], servos: Servo[], same_dir?: true, mixed_models?: true, note?: Text, unverified: string[] }} Joint
+ *   same_dir, mixed_models: somebody made sure that the servos of this joint may be like that (checkTwins)
  * @typedef {{ id: string, name: Text, deg: Record<string, number> }} Pose
  * @typedef {{ format: number, id: string, name: Text, summary: Text, kind: string, icon: string, source: string,
  *   connection: { type: string, baud: number, buses: string[], unverified: string[] }, features: string[],
@@ -439,6 +440,7 @@ function checkServos(r, def, joint, i, servoNames, servoIds) {
     r.unverified(servo, path, FACTS.servo, who);
   });
   if (joint.servos.length > 1) checkTwins(r, joint, i);
+  checkPermissions(r, joint, i);
 }
 
 /** @param {Report} r @param {any} servo @param {(string | number)[]} path @param {string} who @param {number} maxId @param {Map<string, string>} servoIds */
@@ -471,8 +473,8 @@ function checkReach(/** @type {Report} */ r, /** @type {any} */ joint, /** @type
 
 /**
  * Two or more servos on one joint pull on the same part. If they disagree they fight each other
- * until something gets hot or breaks, so the definition has to show they were thought about together.
- * @param {Report} r @param {any} joint @param {number} i
+ * until something gets hot or breaks. What looks like a mistake has to be allowed by a field of its own;
+ * a note is for people and is copied along too easily. @param {Report} r @param {any} joint @param {number} i
  */
 function checkTwins(r, joint, i) {
   const servos = joint.servos.filter(isMap);
@@ -482,11 +484,22 @@ function checkTwins(r, joint, i) {
   if (different((s) => s.bus)) {
     r.add('twin_bus', path, `${who}: bus가 서로 달라요. 한 번의 명령으로 같은 순간에 움직이게 같은 bus에 꽂아 주세요.`);
   }
-  if (different((s) => family(s.model)) && !joint.note) {
-    r.add('twin_model', path, `${who}: 서로 다른 종류의 서보예요 (${list(servos.map((/** @type {any} */ s) => s.model))}). 같은 종류로 맞추거나, 달라도 되는 까닭을 이 관절의 note에 적어 주세요.`);
+  if (different((s) => family(s.model)) && joint.mixed_models !== true) {
+    r.add('twin_model', path, `${who}: 서로 다른 종류의 서보예요 (${list(servos.map((/** @type {any} */ s) => s.model))}). 같은 종류로 맞춰 주세요. 함께 써도 되는 것을 확인했다면 이 관절에 mixed_models: true를 적어 주세요.`);
   }
-  if (!different((s) => s.dir) && !joint.note) {
-    r.add('twin_dir', path, `${who}: dir이 모두 같아요 (${servos[0]?.dir}). 등을 맞대고 단 서보는 서로 반대로 돌아야 해서 1과 -1이에요. 같은 쪽을 보고 달려서 정말 같다면 그 까닭을 이 관절의 note에 적어 주세요.`);
+  if (!different((s) => s.dir) && joint.same_dir !== true) {
+    r.add('twin_dir', path, `${who}: dir이 모두 같아요 (${servos[0]?.dir}). 등을 맞대고 단 서보는 서로 반대로 돌아야 해서 1과 -1이에요. 정말 같은 쪽을 보고 달렸다면 이 관절에 same_dir: true를 적어 주세요.`);
+  }
+}
+
+/** The two permissions above only stand where they are needed, or they would hide the next mistake. @param {Report} r @param {any} joint @param {number} i */
+function checkPermissions(r, joint, i) {
+  const servos = Array.isArray(joint.servos) ? joint.servos.filter(isMap) : [];
+  const kinds = (/** @type {(s: any) => any} */ of) => new Set(servos.map(of)).size;
+  const needed = { same_dir: servos.length > 1 && kinds((s) => s.dir) === 1, mixed_models: kinds((s) => family(s.model)) > 1 };
+  for (const [key, use] of Object.entries(needed)) {
+    if (joint[key] === undefined || (use && joint[key] === true)) continue;
+    r.add('permission', ['joints', i, key], `${jointTitle(joint, i)}: ${key}는 ${key === 'same_dir' ? '서보 여러 개의 dir이 모두 같은' : '서로 다른 종류의 서보를 함께 쓰는'} 관절에만 true로 적어요. 필요 없으면 지워 주세요.`);
   }
 }
 

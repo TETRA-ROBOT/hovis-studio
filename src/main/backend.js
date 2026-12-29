@@ -18,9 +18,11 @@ const CHANNELS = Object.freeze(['studio', 'servo', 'files', 'robots', 'ports']);
 
 /**
  * @param {{ host: import('./host').Host, send: (event: string, payload: any) => void, virtualOnly?: boolean,
- *   SerialPort?: any }} options virtualOnly: no real serial port is ever listed or opened; SerialPort: a pretend class, for tests
+ *   pretendRobots?: string[], SerialPort?: any }} options virtualOnly: no real serial port is ever listed or opened, and
+ *   no robot on the network is reached; pretendRobots: addresses of pretend robots (scripts/fake-hovis.js) that
+ *   may be reached all the same; SerialPort: a pretend class, for tests
  */
-function createBackend({ host, send, virtualOnly = false, SerialPort }) {
+function createBackend({ host, send, virtualOnly = false, pretendRobots = [], SerialPort }) {
   let closed = false; // set before anything is closed: closing makes services say things, too
   /** @type {Promise<void> | null} */
   let closing = null;
@@ -51,15 +53,32 @@ function createBackend({ host, send, virtualOnly = false, SerialPort }) {
     ports: { service: cables, methods: Object.keys(cables) },
   };
 
-  /** Never rejects. @param {string} channel @param {string} method @param {any} [args] @returns {Promise<Reply>} */
-  async function handle(channel, method, args) {
+  /**
+   * PortOwner keeps real ports closed in virtual-only mode, but a robot on the network has no port: its
+   * address is enough. Every way to one goes through here. @param {string} channel @param {string} method @param {any[]} args
+   */
+  function requireVirtual(channel, method, args) {
+    const refuse = () => { throw portError('virtual_only', '지금은 가상 로봇만 움직이는 모드예요.'); };
+    const pretend = (/** @type {any} */ address) => pretendRobots.includes(String(address ?? '').replace(/^wss?:\/\//, ''));
+    if (channel === 'robots' && method === 'connect' && args[0]?.kind !== 'virtual' && !pretend(args[0]?.address)) refuse();
+    if (channel === 'studio' && method === 'fleetAdd' && !pretend(args[0]?.address)) refuse();
+    if (channel === 'studio' && method === 'fleetConnect') {
+      const robot = studio.fleetList().find((/** @type {any} */ r) => r.id === args[0]);
+      if (robot && !robot.practice && !pretend(robot.address)) refuse(); // saved when the app ran for real
+    }
+  }
+
+  /** Never rejects. @param {string} channel @param {string} method @param {any} [given] @returns {Promise<Reply>} */
+  async function handle(channel, method, given) {
+    const args = Array.isArray(given) ? given : [];
     try {
       if (!CHANNELS.includes(channel)) throw portError('unknown_channel', `unknown channel ${channel}`);
       const target = channels[channel];
       if (closed) throw portError('closed', '앱을 끄는 중이에요.');
       if (target.error) throw target.error;
       if (!target.methods.includes(method)) throw portError('unknown_method', `unknown method ${channel}.${method}`);
-      return { ok: true, value: await target.service[method](...(Array.isArray(args) ? args : [])) };
+      if (virtualOnly) requireVirtual(channel, method, args);
+      return { ok: true, value: await target.service[method](...args) };
     } catch (err) {
       return errorReply(err);
     }

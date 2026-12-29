@@ -31,6 +31,7 @@ const s = {
   selected: null,
   busy: false,
   active: false,
+  halted: false,     // after Stop the goal follows the robot, until somebody moves it again
 };
 /** @type {{ onChange: () => void, onMoved: () => void }} */
 let hooks = { onChange() {}, onMoved() {} };
@@ -125,6 +126,7 @@ async function move(targets, { least = 0.5 } = {}) {
     follow();
     return false;
   }
+  s.halted = false;
   s.goal = { ...s.goal, ...targets };
   follow();
   if (!s.link) {
@@ -145,6 +147,7 @@ async function move(targets, { least = 0.5 } = {}) {
 /** While a slider is dragged: the newest value goes out every 90 ms, not every pixel. */
 function drag(name, deg) {
   pending = { ...pending, [name]: deg };
+  s.halted = false;
   s.goal = { ...s.goal, [name]: deg };
   follow(name);
   if (sendTimer) return;
@@ -177,6 +180,7 @@ function preview(seconds) {
 
 async function stop() {
   pending = null;
+  s.halted = true; // what the robot says from now on is where it should stay
   cancelAnimationFrame(glide);
   sound('boop');
   if (s.link) {
@@ -218,7 +222,7 @@ function onRobot(event) {
     // Until somebody moves a slider the goal is simply where the robot is.
     const first = !s.status;
     s.now = { ...s.now, ...event.deg };
-    if (first || relaxed()) s.goal = { ...s.now };
+    if (first || relaxed() || s.halted) s.goal = { ...s.now };
     follow();
   } else if (event.type === 'status') {
     const before = s.status;
@@ -242,7 +246,7 @@ function follow(dragging) {
     const [min, max] = j.limit;
     const goal = s.goal[name] ?? 0;
     row.mark.style.setProperty('--at', String(((s.now[name] ?? 0) - min) / (max - min)));
-    if (name !== dragging && document.activeElement !== row.range) row.range.value = String(goal);
+    if (name !== dragging) row.range.value = String(goal); // also with the focus: an arrow key goes on from here
     row.range.setAttribute('aria-valuetext', `${round(goal)}°`);
     if (document.activeElement !== row.number) row.number.value = round(goal);
   }
@@ -319,9 +323,10 @@ function jointRow(j) {
     oninput: () => drag(j.name, Number(range.value)), onpointerdown: () => select(j.name) });
   const number = h('input', { type: 'number', step: 1, disabled: relaxed(), 'aria-label': `${labelOf(j)} (°)`,
     onchange: () => {
-      const deg = Number(number.value);
+      const text = number.value.trim();
       number.blur();
-      move({ [j.name]: deg }, { least: 0.3 });
+      if (text) move({ [j.name]: Number(text) }, { least: 0.3 });
+      else follow(); // emptied, or not a number: that is not 0°
     } });
   const mark = h('span', { class: 'mark' });
   const el = h('div', { class: `joint-row ${j.name === s.selected ? 'selected' : ''}`, dataset: { joint: j.name } },
@@ -357,7 +362,7 @@ const fieldName = (field) => { const word = t(`field.${field}`); return word ===
 
 function unverifiedBox(def) {
   const n = s.robot.unverified?.length ?? 0;
-  if (!n) return h('div', { class: 'box verified' }, `✅ ${t('robots.unverifiedNone')}`);
+  if (!n) return h('div', { class: 'box muted' }, `📄 ${t('robots.unverifiedNone')}`);
   return h('details', { id: 'joints-unverified', class: 'box unverified' },
     h('summary', { class: 'box-head' }, `⚠️ ${t('robots.unverified', { n })}`),
     h('p', { class: 'muted' }, t('robots.unverifiedDesc', { file: `robots/${def.id}/robot.yaml` })),
@@ -483,6 +488,15 @@ export function setupJointsTab(given) {
   return { s, view, select, move, choose }; // for the walk-through scripts
 }
 
+/** The page was reloaded while a robot was connected: it still is. */
+export async function rejoin() {
+  const link = await call('connection').catch(() => null);
+  if (!link || s.robot) return;
+  s.id = link.id; // this robot is shown when the screen comes up
+  s.link = link;
+  hooks.onChange();
+}
+
 /** The screen came up or went away. The first time it also loads the robots. */
 export async function showJoints(on) {
   s.active = on;
@@ -491,6 +505,7 @@ export async function showJoints(on) {
     await loadList();
     const good = s.list.filter((r) => !r.error);
     const first = good.find((r) => r.id === s.id) ?? good[0];
+    s.link = null; // choose() would hang up; what is still connected comes back below
     if (first) await choose(first.id);
     else render();
     const link = await call('connection');

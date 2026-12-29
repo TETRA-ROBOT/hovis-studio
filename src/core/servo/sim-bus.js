@@ -47,6 +47,8 @@ class SimServo {
     if (this.spec.hasVelocityGain) this.eep.set([...P.word(100), ...P.word(12000)], P.EEP.VEL_KP);
     const factory = FACTORY_EEP[this.spec.name];
     if (factory) for (const [addr, bytes] of factory) this.eep.set(bytes, addr);
+    /** DRS-0602 counts in °C up to 80, the others in ADC steps up to 0xDF: `heat` is kept in the latter. */
+    this.heatScale = this.eep[11] / MAX_TEMP_RAW;
     this.ram = new Uint8Array(RAM_SIZE);
     this.position = this.spec.center;
     this.heat = 110;
@@ -116,7 +118,7 @@ class SimServo {
     const moving = this.moving();
     this.heat = Math.max(100, Math.min(200, this.heat + (moving ? 0.4 : -0.2) + (Math.random() - 0.5) * 0.6));
     this.ram[P.RAM.VOLTAGE] = 99 + Math.floor(Math.random() * 3);
-    this.ram[P.RAM.TEMPERATURE] = Math.floor(this.heat);
+    this.ram[P.RAM.TEMPERATURE] = Math.floor(this.heat * this.heatScale);
     this.ram.set(P.word(position), P.RAM.CAL_POSITION);
     this.ram.set(P.word(position), P.RAM.ABS_POSITION);
     this.ram.set(P.word(Math.abs(this.spinSpeed) || (moving ? 300 : 0)), P.RAM.PWM);

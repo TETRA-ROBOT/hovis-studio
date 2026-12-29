@@ -91,7 +91,6 @@
   .unverified > summary { cursor: pointer; }
   .unverified p { margin: 0; }
   .unverified ul { margin: 0; padding-left: 20px; line-height: 1.6; }
-  .verified { color: var(--ok); }
 
   .no-3d { position: absolute; inset: 0; margin: auto; height: fit-content; max-width: 320px; text-align: center; color: var(--muted); }
 }

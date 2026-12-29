@@ -54,27 +54,6 @@ function previewHost(profile) {
   };
 }
 
-/**
- * virtualOnly keeps real ports closed, but a robot on the network has no port: its address is enough.
- * The preview promises virtual devices only, so calls that would reach such a robot are refused too.
- * @template {(channel: string, method: string, args: any[]) => Promise<any>} T
- * @param {T} handle @returns {T}
- */
-function virtualRobotsOnly(handle) {
-  const refused = { ok: false, code: 'preview_virtual', detail: '미리보기에서는 가상 로봇만 움직여요. 진짜 로봇은 앱에서 연결해 주세요.' };
-  /** @param {string} id */
-  const isPractice = async (id) => {
-    const robots = await handle('studio', 'fleetList', []);
-    return robots.value?.some((/** @type {any} */ r) => r.id === id && r.practice);
-  };
-  return /** @type {T} */ (async (channel, method, args) => {
-    if (channel === 'robots' && method === 'connect' && args[0]?.kind !== 'virtual') return refused;
-    if (channel === 'studio' && method === 'fleetAdd') return refused;
-    if (channel === 'studio' && method === 'fleetConnect' && !(await isPractice(args[0]))) return refused;
-    return handle(channel, method, args);
-  });
-}
-
 /** @param {import('node:http').Server} server @param {number} port @returns {Promise<number>} */
 const listen = (server, port) => new Promise((resolve, reject) => {
   server.once('error', reject);
@@ -107,7 +86,7 @@ async function startPreview({ port = PORT, profile = profileFolder() } = {}) {
     send: (/** @type {string} */ event, /** @type {any} */ payload) => web?.send(event, payload),
     virtualOnly: true, // always, see above
   });
-  web = createPreviewServer({ root: ROOT, handle: virtualRobotsOnly(backend.handle) });
+  web = createPreviewServer({ root: ROOT, handle: backend.handle });
   const close = async () => { await Promise.all([web?.close(), backend.close()]); };
   try {
     const actual = await listenNear(web.server, port);

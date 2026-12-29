@@ -64,7 +64,8 @@ async function download() {
     $('download-state').textContent = tr('다 넣었어요. 아래 "모션 실행" 으로 확인해 보세요.');
   } catch (e) {
     toast(errorText(e), true);
-    $('download-state').textContent = '';
+    const cut = ['unplugged', 'no_reply', 'io_error'].includes(e?.code);
+    $('download-state').textContent = cut ? tr('모션이 다 들어가지 않았어요. 로봇을 다시 연결하고 한 번 더 넣어 주세요.') : '';
   } finally {
     downloading = false;
     $('download-progress').classList.add('hidden');

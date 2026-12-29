@@ -303,6 +303,7 @@ export const EN = {
   '관절 수가 지금 로봇({axes}축)과 다른 모션 {n}개는 열지 않았어요.': 'Not opened, because they are for a robot without {axes} joints: {n}',
   '저장했어요.': 'Saved.',
   '저장 안 함': 'Not saved',
+  '관절 수가 다른 로봇의 모션 {n}개는 그 로봇을 고르면 다시 나와요.': '{n} motions for robots with another number of joints come back when you choose such a robot.',
   '관절을 움직인 다음 "➕ 지금 자세 추가" 를 누르세요.': 'Move the joints, then press "➕ Add this pose".',
   시간: 'Time',
   쉼: 'Rest',
@@ -348,6 +349,7 @@ export const EN = {
   '(이름 없음)': '(no name)',
   '{name} — {n} 바이트': '{name} — {n} bytes',
   '저장된 모션이 없어요.': 'No motions stored.',
+  '모션이 다 들어가지 않았어요. 로봇을 다시 연결하고 한 번 더 넣어 주세요.': 'Not all motions are on the robot. Connect it again and put them on once more.',
   '넣을 모션을 골라 주세요.': 'Tick the motions to put on the robot.',
   '로봇에 있던 모션 목록을 지우고 모션 {n}개를 0번부터 새로 넣을까요? 넣는 동안 로봇이 다시 시작하고, 케이블을 빼면 안 돼요.':
     'Erase the motion list of the robot and write {n} motions, starting at number 0? The robot restarts meanwhile; do not pull the cable.',

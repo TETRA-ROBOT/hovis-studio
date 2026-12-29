@@ -1,6 +1,6 @@
 // Block programming: Blockly blocks for HOVIS / GENIBO and a small interpreter that runs them on the
 // 3D robot (and on the real robot when "진짜 로봇도 같이" is on). No eval: the page's CSP forbids it.
-import { state, on, emit, toast, errorText, playMotion, stopPlayback, setPose, homePose, jointLabel } from './app.js';
+import { state, on, emit, toast, errorText, playMotion, stopPlayback, setPose, sendPose, homePose, jointLabel } from './app.js';
 import { rawToDeg, degToRaw } from './viewer.js';
 import { language, onLanguage } from './common/i18n.js';
 import { tr } from './tr.js';
@@ -106,25 +106,38 @@ async function wait(ms) {
   }
 }
 
-/** Eases the 3D pose (and the robot) to `target` over ms. */
+/** A servo command lasts 2.8 s at most: the robot gets a longer way in legs. */
+const LEG_MS = 2500;
+
+/** Eases the 3D pose to `target` over ms, and the robot with it. */
 async function moveTo(target, ms) {
+  const { robot } = state;
   const from = state.pose.slice();
-  setPose(from.slice(), { ms, fromPlayback: true });
-  if (state.live && state.connection && state.robot?.family === 'hovis') {
-    const n = state.robot.motorCount;
-    api.call('livePose', target.slice(0, n).map((position, id) => ({ id, position: Math.min(1023, position) })), ms).catch(() => undefined);
-  }
+  /** The pose on the way, from 0 to 1. */
+  const at = (k) => from.map((p, i) => p + ((target[i] ?? p) - p) * k);
+  let told = 0; // how much of the way the robot knows, in ms
+  const tell = (now) => {
+    const next = Math.min(ms, told + LEG_MS);
+    sendPose(at(ms > 0 ? next / ms : 1), Math.max(200, next - now)).catch(() => undefined);
+    told = next;
+  };
   const start = performance.now();
+  tell(0);
   while (true) {
-    if (run?.stop) throw new Stop();
-    const k = ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
-    const pose = from.map((p, i) => p + ((target[i] ?? p) - p) * k);
+    if (run?.stop) {
+      if (state.robot === robot) setPose(state.pose, { fromPlayback: true }); // and the robot stops where the picture does
+      throw new Stop();
+    }
+    const now = performance.now() - start;
+    if (told < ms && now >= told) tell(now);
+    const k = ms > 0 ? Math.min(1, now / ms) : 1;
+    const pose = at(k);
     state.pose = pose;
     window.__studio.viewer.setPose(pose);
     if (k >= 1) break;
     await sleep(16);
   }
-  setPose(target.slice());
+  setPose(target, { fromRobot: true }); // it is there already
 }
 
 async function value(block, name, fallback = 0) {
@@ -255,6 +268,7 @@ async function runProgram() {
   const starts = tops.filter((b) => !b.outputConnection);
   if (!starts.length) return toast(tr('실행할 블록이 없어요. 왼쪽에서 블록을 끌어다 놓아 주세요.'));
   run = { stop: false };
+  state.running = true;
   vars.clear();
   $('prog-state').textContent = state.live && state.connection ? tr('실행 중 (진짜 로봇도 같이)') : tr('실행 중 (3D 시뮬레이션)');
   try {
@@ -267,6 +281,7 @@ async function runProgram() {
   } finally {
     workspace.highlightBlock(null);
     run = null;
+    state.running = false;
   }
 }
 
@@ -309,6 +324,7 @@ export function setupBlocks() {
   on('robot', restore);
   restore();
   on('tab', (name) => { if (name === 'blocks') setTimeout(() => Blockly.svgResize(workspace), 0); });
+  on('stop', () => { if (run) run.stop = true; });
   $('prog-run').addEventListener('click', runProgram);
   $('prog-stop').addEventListener('click', () => { if (run) run.stop = true; stopPlayback(); });
   $('prog-save').addEventListener('click', async () => {

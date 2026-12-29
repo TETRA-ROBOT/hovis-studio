@@ -1,7 +1,7 @@
 // The Studio area: robot choice, pose editing, motion timeline, playback, connection to the DRC-005T.
 // The header, the tabs and the other areas are in shell.js; main.js puts everything together.
 import { Viewer, rawToDeg, degToRaw, initPoseRaw } from './viewer.js';
-import { toast as bubble, confirmBox } from './common/ui.js';
+import { toast as bubble, confirmBox, isModalOpen, isTyping } from './common/ui.js';
 import { errorText as commonErrorText, onLanguage, t } from './common/i18n.js';
 import { pickText, tr, translatePage } from './tr.js';
 import { setupBlocks } from './blocks.js';
@@ -20,13 +20,14 @@ export const state = {
   robots: [],
   robot: null,
   pose: [],          // raw positions indexed by motor ID
-  motions: [],       // { name, file, motion, dirty }
+  motions: [],       // { name, file, motion, dirty, own }, all for the present robot; own: there is work of the user in it
   active: -1,
   frame: -1,         // selected frame
   selectedJoint: -1,
   connection: null,
   live: false,
   playing: null,     // { start, from, loop }
+  running: false,    // a block program
 };
 
 export const viewer = new Viewer($('viewer'));
@@ -40,6 +41,7 @@ export function errorText(err) {
   const code = err?.code;
   if (code === 'not_connected') return tr('먼저 로봇을 연결해 주세요.');
   if (code === 'busy') return tr('로봇이 다른 일을 하고 있어요. 잠시 뒤에 다시 해 주세요.');
+  if (code === 'port_busy') return commonErrorText({ ...err, code: 'busy' }); // another program has the port
   if (code === 'not_bootloader') return tr('로봇이 다운로드 모드로 들어가지 않았어요. 전원과 케이블, 통신 속도를 확인해 주세요.');
   if (code === 'no_reply') return tr('로봇이 중간에 대답을 멈췄어요. 케이블을 확인하고 다시 해 주세요.');
   if (code === 'no_room') return tr('모션이 너무 많거나 길어서 로봇 메모리에 다 들어가지 않아요.');
@@ -140,7 +142,17 @@ function demoPoses(robot) {
   });
 }
 
+/** Motions for robots with another number of joints. They come back with such a robot: nothing the user made is dropped. */
+const shelf = new Map(); // joints -> motions
+
+function takeMotionsFor(axes) {
+  for (const item of state.motions) if (item.motion.axes !== axes) shelf.set(item.motion.axes, [...(shelf.get(item.motion.axes) ?? []), item]);
+  state.motions = [...state.motions.filter((m) => m.motion.axes === axes), ...(shelf.get(axes) ?? [])];
+  shelf.delete(axes);
+}
+
 export async function selectRobot(id) {
+  stopMoving(); // the old motion does not fit the new robot
   state.robot = await api.call('loadRobot', id);
   localStorage.setItem('robot', id);
   $('robot-select').value = id;
@@ -148,7 +160,7 @@ export async function selectRobot(id) {
   state.pose = homePose();
   viewer.setPose(state.pose);
   viewer.frame(demoPoses(state.robot));
-  state.motions = state.motions.filter((m) => m.motion.axes === state.robot.motorCount);
+  takeMotionsFor(state.robot.motorCount);
   state.active = state.motions.length ? 0 : -1;
   state.frame = -1;
   if (state.active < 0) newMotion();
@@ -169,23 +181,23 @@ export function emit(event, payload) {
   for (const fn of listeners.get(event) || []) fn(payload);
 }
 
+/** Sends a pose to the robot when "진짜 로봇도 같이" is on. @param {number[]} raw per axis @param {number} ms time to get there */
+export async function sendPose(raw, ms) {
+  if (!state.live || !state.connection || !state.robot?.canDownload) return;
+  await api.call('livePose', motorIds().map((i) => ({ id: servoId(i), position: Math.max(0, Math.min(1023, raw[i])) })), ms);
+}
+
 let liveTimer = null;
 /** @param {number[]} raw @param {{ ms?: number, fromPlayback?: boolean, fromRobot?: boolean }} [opts] */
 export function setPose(raw, opts = {}) {
   state.pose = raw.slice();
   viewer.setPose(state.pose);
   updateJointInputs();
-  if (state.live && state.connection && state.robot?.canDownload && !opts.fromRobot) {
-    const send = () => {
-      const targets = motorIds().map((i) => ({ id: servoId(i), position: Math.max(0, Math.min(1023, state.pose[i])) }));
-      api.call('livePose', targets, opts.ms ?? 200).catch((e) => toast(errorText(e), true));
-    };
-    if (opts.fromPlayback) send();
-    else {
-      clearTimeout(liveTimer);
-      liveTimer = setTimeout(send, 60);
-    }
-  }
+  clearTimeout(liveTimer); // an older pose must not arrive after this one
+  if (opts.fromRobot) return;
+  const send = () => sendPose(state.pose, opts.ms ?? 200).catch((e) => toast(errorText(e), true));
+  if (opts.fromPlayback) send();
+  else liveTimer = setTimeout(send, 60);
 }
 
 function renderJoints() {
@@ -220,7 +232,10 @@ function renderJoints() {
       setPose(pose);
     };
     range.addEventListener('input', () => apply(Number(range.value)));
-    num.addEventListener('change', () => apply(Number(num.value)));
+    num.addEventListener('change', () => {
+      if (num.value.trim()) apply(Number(num.value));
+      else num.value = rawToDeg(m, state.pose[id]).toFixed(1); // emptied is not 0°
+    });
     row.addEventListener('pointerdown', () => selectJoint(id, false));
     list.append(row);
   }
@@ -233,7 +248,7 @@ function updateJointInputs() {
     const id = Number(row.dataset.id);
     const deg = rawToDeg(state.robot.motors[id], state.pose[id]);
     const [range, num] = row.querySelectorAll('input');
-    if (document.activeElement !== range) range.value = String(deg);
+    range.value = String(deg); // also the one with the focus: an arrow key goes on from here
     if (document.activeElement !== num) num.value = deg.toFixed(1);
   }
 }
@@ -269,9 +284,9 @@ export function activeMotion() {
   return state.motions[state.active]?.motion || null;
 }
 
-/** Adds a ready-made motion (e.g. a kit's demo) to the list and selects it. */
-export function addMotion(name, motion) {
-  state.motions.push({ name, file: '', motion, dirty: true });
+/** Adds a ready-made motion to the list and selects it. @param {string} name @param {any} motion @param {{ own?: boolean }} [o] own: the user made it (a kit's demo can be had again) */
+export function addMotion(name, motion, { own = false } = {}) {
+  state.motions.push({ name, file: '', motion, dirty: true, own });
   state.active = state.motions.length - 1;
   state.frame = 0;
   renderMotions();
@@ -286,7 +301,7 @@ function newMotion() {
     name: '', axes: n, kind: 2, header: new Array(41).fill(0), trailer: [70, 69],
     sourceFrames: 1, frames: [{ flag: 1, positions: state.pose.slice(0, n), time: 1000, delay: 0, extra: new Array(30).fill(0) }],
   };
-  state.motions.push({ name: tr('새 모션 {n}', { n: state.motions.length + 1 }), file: '', motion, dirty: true });
+  state.motions.push({ name: tr('새 모션 {n}', { n: state.motions.length + 1 }), file: '', motion, dirty: true, own: false });
   state.active = state.motions.length - 1;
   state.frame = 0;
   renderMotions();
@@ -330,9 +345,15 @@ async function saveMotion(as) {
 
 function markDirty() {
   const item = state.motions[state.active];
-  if (item) item.dirty = true;
+  if (item) Object.assign(item, { dirty: true, own: true });
   renderMotions();
 }
+
+const isUnsaved = (item) => item.dirty && item.own;
+/** Work that is nowhere but here would be gone: then browsers, and the app's window (main.js), ask first. */
+window.addEventListener('beforeunload', (e) => {
+  if ([...state.motions, ...[...shelf.values()].flat()].some(isUnsaved)) e.preventDefault();
+});
 
 function renderMotions() {
   const list = $('motion-list');
@@ -354,6 +375,8 @@ function renderMotions() {
     list.append(li);
   });
   $('motion-name').value = state.motions[state.active]?.name || '';
+  const away = [...shelf.values()].flat().filter((item) => item.own || item.file).length;
+  $('motion-shelf').textContent = away ? tr('관절 수가 다른 로봇의 모션 {n}개는 그 로봇을 고르면 다시 나와요.', { n: away }) : '';
 }
 
 /* ---------- frames ---------- */
@@ -470,6 +493,7 @@ function scrubTo(t) {
  */
 export function playMotion(motion, opts = {}) {
   stopPlayback();
+  clearTimeout(liveTimer); // a pose still on its way out would cut the first frame short
   return new Promise((resolve) => {
     const total = T.duration(motion.frames);
     const start = performance.now();
@@ -513,9 +537,15 @@ export function stopPlayback() {
   cancelAnimationFrame(state.playing.raf);
   const done = state.playing.resolve;
   state.playing = null;
-  updateJointInputs();
+  setPose(state.pose, { fromPlayback: true }); // the robot has the whole way to the next pose already: it stops here, too
   for (const el of $('frames').children) el.classList.remove('playing');
   done?.();
+}
+
+/** Stops a motion and a block program: for the space bar, for leaving the Studio, and before another robot comes. */
+export function stopMoving() {
+  stopPlayback();
+  emit('stop');
 }
 
 /* ---------- connection ---------- */
@@ -620,12 +650,14 @@ async function toggleConnection() {
 
 /* ---------- wiring ---------- */
 
-const TABS = ['build', 'motion', 'blocks', 'robot', 'calib', 'joints', 'fleet'];
+const STUDIO_TABS = ['build', 'motion', 'blocks', 'robot', 'calib'];
+const TABS = [...STUDIO_TABS, 'joints', 'fleet'];
 
 /** Shows one screen of the 3D areas, or none (null) when another area is on. The shell decides which. @param {string | null} name */
 export function showTab(name) {
   for (const tab of TABS) $(`tab-${tab}`).classList.toggle('hidden', tab !== name);
   $('area-studio').dataset.tab = name ?? '';
+  if (!STUDIO_TABS.includes(name)) stopMoving(); // out of sight, nobody is left to stop the robot
   emit('tab', name);
   if (name) setTimeout(() => viewer.resize(), 0);
 }
@@ -675,6 +707,13 @@ $('play-btn').addEventListener('click', () => {
   if (m?.frames.length) playMotion(m, { loop: $('loop-toggle').checked });
 });
 $('pause-btn').addEventListener('click', stopPlayback);
+document.addEventListener('keydown', (e) => { // the space bar means stop, as in every area
+  if (e.code !== 'Space' || !(state.playing || state.running) || isTyping() || isModalOpen()) return;
+  e.preventDefault();
+  stopMoving();
+}, true);
+// A clicked button would keep the space bar for itself, and start again what has just ended.
+for (const id of ['play-btn', 'prog-run', 'build-demo']) $(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });
 $('scrub').addEventListener('input', () => {
   stopPlayback();
   const m = activeMotion();
@@ -690,6 +729,7 @@ setupBuildTab();
 setupFleetTab();
 setupCalibTab();
 refreshPorts();
+api.call('connection').then((c) => { if (c) showConnection(c); }, () => undefined); // still there after the page was reloaded
 loadRobots().catch((e) => toast(errorText(e), true));
 function refresh() {
   renderMotions();

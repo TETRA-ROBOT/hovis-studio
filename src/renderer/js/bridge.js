@@ -5,12 +5,16 @@ import { t } from './common/i18n.js';
 
 const { servoIds, toStudioMotion, suggestRobots } = globalThis.HovisMotionBridge;
 const SHOWN = 6;
+let asking = false;
 
 /** Asks which robot should do it. @returns {Promise<string | null>} robot id */
 async function chooseRobot(servos) {
-  const robots = suggestRobots(await window.studio.call('listRobots'), servos).slice(0, SHOWN);
-  if (!robots.length) return null;
-  let picked = robots.find((r) => r.id === state.robot?.id)?.id ?? robots[0].id;
+  const fitting = suggestRobots(await window.studio.call('listRobots'), servos);
+  if (!fitting.length) return null;
+  const robots = fitting.slice(0, SHOWN);
+  const open = fitting.find((r) => r.id === state.robot?.id); // the one the user works with is always there, and chosen
+  if (open && !robots.includes(open)) robots[robots.length - 1] = open;
+  let picked = (open ?? robots[0]).id;
   const list = h('div', { class: 'bridge-robots', role: 'radiogroup' }, robots.map((r) => h('button', {
     class: `bridge-robot ${r.id === picked ? 'active' : ''}`, role: 'radio', 'aria-checked': String(r.id === picked),
     onclick: (e) => {
@@ -36,12 +40,14 @@ export async function openInStudio(motion, show) {
     toast(t('bridge.none'), 'warn');
     return false;
   }
-  const id = await chooseRobot(servos);
+  if (asking) return false; // a double click asks once
+  asking = true;
+  const id = await chooseRobot(servos).finally(() => { asking = false; });
   if (!id) return false;
   stopPlayback();
   if (state.robot?.id !== id) await selectRobot(id);
   const { motion: made, clamped } = toStudioMotion(motion, state.robot, homePose());
-  addMotion(`${motion.emoji ? `${motion.emoji} ` : ''}${motion.name}`, made);
+  addMotion(`${motion.emoji ? `${motion.emoji} ` : ''}${motion.name}`, made, { own: true });
   show();
   toast(t('bridge.done', { name: motion.name }), 'ok', '🤖');
   if (clamped) toast(t('bridge.clamped', { n: clamped }), 'info', '📐');

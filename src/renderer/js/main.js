@@ -9,7 +9,7 @@ import { renderHome, finish } from './home.js';
 import { createPlayground } from './playground/index.js';
 import { state as studio, on as onStudio, showTab, refreshPorts, errorText as studioErrorText } from './app.js';
 import { openInStudio } from './bridge.js';
-import { setupJointsTab, showJoints, connection as jointsLink } from './robots/joints-tab.js';
+import { setupJointsTab, showJoints, rejoin as rejoinJoints, connection as jointsLink } from './robots/joints-tab.js';
 import './update.js';
 
 const $ = (id) => document.getElementById(id);
@@ -76,7 +76,7 @@ async function start() {
     onCenterOpen: () => { refreshPorts(); readCables(); },
   });
   await playground.start();
-  await Promise.all([readFleet(), readCables()]);
+  await Promise.all([readFleet(), readCables(), rejoinJoints()]);
   const asked = /^#(\w+)(?:\/(\w+))?$/.exec(window.location.hash); // e.g. #robot/joints, for the preview and screenshots
   go(asked?.[1] ?? 'home', asked?.[2]);
 }

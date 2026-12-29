@@ -15,6 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { parseRobot, checkShape, RobotDefError } = require('../src/core/robot-def');
+const { parseStl } = require('../src/main/robots');
 
 const APP = path.join(__dirname, '..');
 const DEFAULT_FROM = path.join(APP, '..', 'hovis_buddy', 'robots');
@@ -40,9 +41,6 @@ function walk(dir, base = dir) {
     return e.isFile() ? [posix(path.relative(base, full))] : [];
   }).sort(byName);
 }
-
-/** Binary STL: 80 bytes of header, the number of triangles, 50 bytes each. @param {Buffer} data */
-const isBinaryStl = (data) => data.length > 84 && data.length === 84 + 50 * data.readUInt32LE(80);
 
 /**
  * Reads and checks one robot folder.
@@ -85,7 +83,11 @@ function readRobot(dir) {
       if (!wrong.length) for (const s of Object.values(shape.links).flat()) if (s.type === 'mesh') used.add(s.file);
     }
     for (const file of used) {
-      if (!isBinaryStl(read(file))) problems.push(`${id}/${file}: 바이너리 STL 파일이 아니거나 파일이 잘렸어요.`);
+      try {
+        parseStl(read(file)); // the app reads it in the same way
+      } catch (err) {
+        problems.push(`${id}/${file}: ${/** @type {Error} */ (err).message}. STL로 다시 저장해 주세요.`);
+      }
     }
   }
   return { files, problems, ignored: found.filter((f) => !files.has(`${id}/${f}`)).map((f) => `${id}/${f}`) };

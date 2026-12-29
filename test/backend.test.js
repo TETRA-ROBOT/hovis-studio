@@ -104,6 +104,22 @@ test('virtual only refuses a real port on every channel and says so in info', as
   assert.deepEqual(world.history, []);
 });
 
+test('virtual only refuses robots on the network, except a pretend one that was named', async (t) => {
+  const { backend, call } = start(t, { virtualOnly: true, pretendRobots: ['localhost:9391'] });
+  const codeOf = async (/** @type {any[]} */ ...a) => /** @type {any} */ (await backend.handle(a[0], a[1], a.slice(2))).code;
+  const real = '192.0.2.1:9090'; // an address for documents: nobody is there
+  assert.equal(await codeOf('robots', 'connect', { id: 'arm_s', kind: 'ros', address: real }), 'virtual_only');
+  assert.equal(await codeOf('robots', 'connect', { id: 'arm_s' }), 'virtual_only');
+  assert.equal(await codeOf('studio', 'fleetAdd', { name: 'x', address: real }), 'virtual_only');
+  const saved = backend.services.studio.fleet.add({ name: 'x', model: 'lite', address: real }); // from when the app ran for real
+  assert.equal(await codeOf('studio', 'fleetConnect', saved.id), 'virtual_only');
+  const pretend = await call('studio', 'fleetAdd', { name: 'y', model: 'lite', address: 'localhost:9391' });
+  assert.notEqual(await codeOf('studio', 'fleetConnect', pretend.id), 'virtual_only', 'nobody listens there now, but it may be asked');
+  assert.equal((await call('robots', 'connect', { id: 'arm_s', kind: 'virtual' })).kind, 'virtual');
+  const practice = await call('studio', 'fleetPractice', 'lite');
+  await call('studio', 'fleetConnect', practice.id);
+});
+
 test('virtual servos: found, moved, watched, gone after disconnect', async (t) => {
   const { call, events } = start(t, { virtualOnly: true });
   const info = await call('servo', 'connect', { kind: 'sim' });

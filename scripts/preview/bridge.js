@@ -22,6 +22,9 @@ function createPreviewElectron(wire) {
   const EVENT_LIMIT_MS = 2000;
   /** A browser lets a closing page send at most 64 KB. */
   const LAST_WORDS = 60000;
+  /** Where the server starts, as this page sees it: "/", or a folder of a program that passes the port on. */
+  const script = /** @type {HTMLScriptElement | null} */ (document.currentScript);
+  const BASE = script?.src ? new URL('../', script.src).pathname : '/';
 
   const TEXT = {
     ko: {
@@ -122,7 +125,7 @@ function createPreviewElectron(wire) {
     retryTimer = null;
     source?.close();
     heard = Date.now();
-    const stream = new EventSource(`/events?browser=${browserId()}`);
+    const stream = new EventSource(`${BASE}events?browser=${browserId()}`);
     source = stream;
     /** @param {string} type @param {(data: any) => void} act */
     const on = (type, act) => stream.addEventListener(type, (e) => {
@@ -216,7 +219,7 @@ function createPreviewElectron(wire) {
   /** @param {string} channel @param {string} body @param {boolean} last */
   async function post(channel, body, last) {
     try {
-      const r = await fetch(`/api/${encodeURIComponent(channel)}`, {
+      const r = await fetch(`${BASE}api/${encodeURIComponent(channel)}`, {
         method: 'POST', body, headers: { 'content-type': 'application/json', 'x-hovis-preview': '1' },
         keepalive: last && body.length < LAST_WORDS / 3, // up to 3 bytes for a Korean letter
       });

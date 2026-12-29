@@ -183,30 +183,39 @@ class StudioService {
 
   /**
    * Finds the port a DRC-005T answers on (its STAT reply; nothing moves) and connects to it. A port the
-   * playground uses is left alone and named in `skipped`.
+   * playground uses is left alone and named in `skipped`. When nothing answers and a port could not even
+   * be opened (no right to, or another program has it), that is the error: "check the cable" would not help.
    * @returns {Promise<{ path: string, baud: number, skipped: string[] } | { path: null, skipped: string[] } | null>}
    */
-  findRobot() {
+  async findRobot() {
     this.ports.requireReal();
+    this.requireIdle();
     return this.inTurn(async (superseded) => {
       await this.closeLink();
       const ports = await this.listPorts();
       /** @type {Set<string>} */
       const skipped = new Set();
+      /** @type {any[]} */
+      const shut = [];
       for (const baud of BAUDS) {
         for (const { path: port } of ports) {
           if (superseded()) return null; // the user connects somewhere else meanwhile
-          if (!(await this.answers(port, baud, skipped))) continue;
+          if (!(await this.answers(port, baud, skipped, shut))) continue;
           await this.openLink(port, baud);
           return { path: port, baud, skipped: [...skipped] };
         }
       }
-      return skipped.size ? { path: null, skipped: [...skipped] } : null;
+      if (skipped.size) return { path: null, skipped: [...skipped] };
+      if (shut.length) throw shut[0];
+      return null;
     });
   }
 
-  /** Whether a DRC-005T answers here. @param {string} port @param {number} baud @param {Set<string>} skipped gets ports of the playground */
-  async answers(port, baud, skipped) {
+  /**
+   * Whether a DRC-005T answers here. @param {string} port @param {number} baud
+   * @param {Set<string>} skipped gets ports of the playground @param {any[]} shut gets why a port could not be opened
+   */
+  async answers(port, baud, skipped, shut) {
     try {
       const link = await this.openPort(port, baud);
       try {
@@ -216,12 +225,14 @@ class StudioService {
       }
     } catch (/** @type {any} */ err) {
       if (err?.code === 'port_in_use') skipped.add(port);
+      if (err?.code === 'permission' || err?.code === 'port_busy') shut.push(err);
       return false; // in use here or by another program, or gone
     }
   }
 
   /** @param {string} portPath 'virtual' for the virtual robot @param {number} [baud] */
-  connect(portPath, baud = 115200) {
+  async connect(portPath, baud = 115200) {
+    this.requireIdle();
     return this.inTurn(async () => {
       await this.closeLink();
       await this.openLink(portPath, baud);
@@ -229,14 +240,24 @@ class StudioService {
     });
   }
 
-  disconnect() {
-    return this.inTurn(() => this.closeLink());
+  async disconnect() {
+    this.requireIdle();
+    await this.hangUp();
   }
 
-  /** The playground wants the port. Not in the middle of a download: half a motion table is worse than waiting. */
+  /** The playground wants the port. */
   async giveUpPort() {
-    if (this.busy) throw portError('busy', '스튜디오가 로봇과 일하는 중이에요. 끝나면 다시 해 주세요.', { owner: OWNER });
     await this.disconnect();
+  }
+
+  /** Nobody cuts a job on the robot: half a motion table is worse than waiting. */
+  requireIdle() {
+    if (this.busy) throw portError('busy', '스튜디오가 로봇과 일하는 중이에요. 끝나면 다시 해 주세요.', { owner: OWNER });
+  }
+
+  /** Lets go of the robot whatever is going on. */
+  hangUp() {
+    return this.inTurn(() => this.closeLink());
   }
 
   /** @param {string} portPath @param {number} baud */
@@ -283,7 +304,7 @@ class StudioService {
 
   /** For closing the app. */
   async close() {
-    await Promise.allSettled([this.fleet.disconnectAll(), this.disconnect()]);
+    await Promise.allSettled([this.fleet.disconnectAll(), this.hangUp()]);
   }
 
   connection() {
@@ -298,7 +319,8 @@ class StudioService {
 
   /**
    * Runs a job that has the robot to itself. The port may close and open again on the way (bootloader),
-   * so a cable pulled out meanwhile is only noticed at the end.
+   * so a cable pulled out meanwhile is only noticed at the end. Then that is the error, whatever the job
+   * stumbled over.
    * @template T @param {(link: DrcLink | VirtualDrc) => Promise<T>} job @returns {Promise<T>}
    */
   async withLink(job) {
@@ -306,10 +328,33 @@ class StudioService {
     this.busy = true;
     try {
       return await job(link);
+    } catch (err) {
+      throw link.isOpen ? err : portError('unplugged', String(/** @type {any} */ (err)?.message ?? err), { path: link.path });
     } finally {
       this.busy = false;
       if (!link.isOpen) this.lost(link);
     }
+  }
+
+  /**
+   * A job on the controller's memory. The controller always goes back to normal afterwards; when that
+   * fails, too, the job's own error is the one worth knowing.
+   * @template T @param {DrcLink | VirtualDrc} link @param {(flash: any) => Promise<T>} job
+   * @param {() => void} [leaving] called before the controller goes back to normal @returns {Promise<T>}
+   */
+  async withFlash(link, job, leaving = () => undefined) {
+    const flash = await link.enterBootloader();
+    let value;
+    try {
+      value = await job(flash);
+    } catch (err) {
+      leaving();
+      await link.quitBootloader(flash).catch(() => undefined);
+      throw err;
+    }
+    leaving();
+    await link.quitBootloader(flash);
+    return value;
   }
 
   /** @param {{ id: number, position: number }[]} targets @param {number} ms */
@@ -351,29 +396,18 @@ class StudioService {
 
   /** Lists the motions stored in the controller (enters and leaves the bootloader). */
   async robotMotions() {
-    return this.withLink(async (link) => {
-      const flash = await link.enterBootloader();
-      try {
-        return await boot.listMotions(flash);
-      } finally {
-        await link.quitBootloader(flash);
-      }
-    });
+    return this.withLink((link) => this.withFlash(link, (flash) => boot.listMotions(flash)));
   }
 
   /** @param {{ name: string, motion: any }[]} items written to slots 0.. in this order */
   async download(items) {
     return this.withLink(async (link) => {
       this.send('download', { step: 'enter', done: 0, total: items.length });
-      const flash = await link.enterBootloader();
-      try {
+      return this.withFlash(link, async (flash) => {
         await boot.downloadAll(flash, items.map((it) => ({ motion: fromPlain(it.motion), name: asciiName(it.name) })),
           (step, done, total) => this.send('download', { step, done, total }));
-        return await boot.listMotions(flash);
-      } finally {
-        this.send('download', { step: 'quit', done: items.length, total: items.length });
-        await link.quitBootloader(flash);
-      }
+        return boot.listMotions(flash);
+      }, () => this.send('download', { step: 'quit', done: items.length, total: items.length }));
     });
   }
 

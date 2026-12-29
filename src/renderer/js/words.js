@@ -84,7 +84,7 @@ export const ko = {
   'robots.servo.ok': '힘줌', 'robots.servo.relaxed': '힘뺌', 'robots.servo.offline': '대답 없음',
   'robots.unknown': '미확인', 'robots.pair': '서보 {n}개가 한 관절을 함께 움직여요.', 'robots.pairMirror': '서로 마주 보고 있어서 도는 방향은 반대예요.',
   'robots.pairDiff': '두 서보의 차이 {deg}°', 'robots.pairWarn': '두 서보의 각도가 {deg}° 나 달라요. 바로 힘을 빼고 조립을 확인해 주세요.',
-  'robots.unverified': '미확인 값 {n}개', 'robots.unverifiedNone': '모든 값을 확인했어요',
+  'robots.unverified': '미확인 값 {n}개', 'robots.unverifiedNone': '모든 값은 문서와 코드에서 옮긴 거예요. 진짜 로봇은 처음에 천천히 움직여 보세요.',
   'robots.unverifiedDesc': '문서나 코드에서 확인하지 못한 값이에요. 진짜 로봇을 움직이기 전에 확인해서 {file} 에 적어 주세요.',
   'field.id': '서보 번호(ID)', 'field.dir': '도는 방향', 'field.zero': '영점', 'field.limit': '한계각', 'field.model': '서보 모델', 'field.baud': '통신 속도',
   'field.bus': '연결된 선(버스)', 'field.buses': '서보를 잇는 선(버스) 나누기', 'field.axis': '회전축', 'field.at': '관절 위치',
@@ -101,7 +101,6 @@ export const ko = {
   'err.bad_seconds': '움직이는 시간은 0초보다 길고 60초를 넘지 않아야 해요.', 'err.bad_torque': '힘을 줄지 뺄지 다시 눌러 주세요.',
   'err.robots_unavailable': '로봇 기능을 켤 수 없어요. 앱을 껐다 켜거나 다시 설치해 주세요.', 'err.closed': '앱이 꺼지는 중이에요.',
   'err.bad_settings': '설정을 저장하지 못했어요. 다시 해 주세요.',
-  'err.preview_virtual': '미리보기에서는 가상 로봇만 쓸 수 있어요. 진짜 로봇은 앱에서 연결해 주세요.',
   'err.preview_gone': '미리보기 프로그램이 꺼졌어요. 다시 켠 다음 이 화면을 새로고침해 주세요.',
   'err.preview_full': '이 브라우저에 미리보기 탭이 너무 많이 열려 있어요. 다른 탭을 닫아 주세요.',
 };
@@ -183,7 +182,7 @@ export const en = {
   'robots.servo.ok': 'Holding', 'robots.servo.relaxed': 'Relaxed', 'robots.servo.offline': 'No answer',
   'robots.unknown': 'unverified', 'robots.pair': '{n} servos move this one joint together.', 'robots.pairMirror': 'They face each other, so they turn in opposite directions.',
   'robots.pairDiff': 'Difference between the two: {deg}°', 'robots.pairWarn': 'The two servos are {deg}° apart. Relax the robot now and check how it is built.',
-  'robots.unverified': '{n} unverified values', 'robots.unverifiedNone': 'Every value is verified',
+  'robots.unverified': '{n} unverified values', 'robots.unverifiedNone': 'Every value was taken from documents and code. Move a real robot slowly the first time.',
   'robots.unverifiedDesc': 'No document or code confirms these values. Check them and write them into {file} before you move a real robot.',
   'field.id': 'Servo ID', 'field.dir': 'Direction', 'field.zero': 'Zero position', 'field.limit': 'Joint limits', 'field.model': 'Servo model', 'field.baud': 'Baud rate',
   'field.bus': 'Bus', 'field.buses': 'How the servos are split over buses', 'field.axis': 'Axis', 'field.at': 'Joint position',
@@ -199,7 +198,6 @@ export const en = {
   'err.bad_seconds': 'A move takes more than 0 and at most 60 seconds.', 'err.bad_torque': 'Please press Hold or Relax again.',
   'err.robots_unavailable': 'The robot part cannot start. Restart the app or install it again.', 'err.closed': 'The app is closing.',
   'err.bad_settings': 'The settings could not be saved. Please try again.',
-  'err.preview_virtual': 'The preview only works with virtual robots. Connect a real one in the app.',
   'err.preview_gone': 'The preview program has stopped. Start it again, then reload this page.',
   'err.preview_full': 'Too many preview tabs are open in this browser. Close another tab.',
 };

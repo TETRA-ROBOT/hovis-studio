@@ -16,6 +16,8 @@ const wire = require('./wire');
 
 const PAGE = 'src/renderer/index.html';
 const BRIDGE = 'preview/bridge.js';
+/** Relative, like every address of the page itself: some editors in a browser serve a forwarded port below a folder of theirs. */
+const BRIDGE_FROM_PAGE = `../../${BRIDGE}`;
 /** Any port: VS Code may forward this one to another number on the user's PC. */
 const HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i;
 const BODY_LIMIT = 32 * 1024 * 1024;
@@ -76,7 +78,7 @@ function pagePolicy(html) {
 function withBridge(html) {
   const at = html.indexOf('<script');
   if (at < 0) throw new Error('index.html has no script');
-  return `${html.slice(0, at)}<script src="/${BRIDGE}"></script>\n  ${html.slice(at)}`;
+  return `${html.slice(0, at)}<script src="${BRIDGE_FROM_PAGE}"></script>\n  ${html.slice(at)}`;
 }
 
 /** wire.js + bridge.js + the app's own preload.js, which gets the stand-in when it asks for Electron. @param {string} root */
@@ -200,7 +202,7 @@ function createPreviewServer({ root, handle }) {
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('content-security-policy', policy);
     res.setHeader('referrer-policy', 'no-referrer');
-    if (!HOST.test(req.headers.host ?? '')) throw refusal(403, '미리보기는 http://localhost 주소로만 열 수 있어요.');
+    if (!HOST.test(req.headers.host ?? '')) throw refusal(403, '미리보기는 http://localhost 주소로만 열 수 있어요. VS Code 라면 PORTS(포트) 탭에 나온 localhost 주소로 열어 주세요.');
     const [pathname, query = ''] = (req.url ?? '').split('?', 2);
     const channel = /^\/api\/(\w+)$/.exec(pathname)?.[1];
     if (channel) {
@@ -210,7 +212,7 @@ function createPreviewServer({ root, handle }) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw refusal(405, '여기서는 볼 수만 있어요.');
     if (pathname === '/events' && req.method === 'GET') return openStream(req, res, new URLSearchParams(query).get('browser') ?? '');
     if (pathname === '/' || pathname === '/index.html') { // the browser keeps what is behind the #
-      res.writeHead(302, { location: `/${PAGE}`, 'cache-control': 'no-store' });
+      res.writeHead(302, { location: PAGE, 'cache-control': 'no-store' });
       res.end();
       return undefined;
     }

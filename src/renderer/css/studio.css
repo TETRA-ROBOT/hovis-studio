@@ -43,6 +43,8 @@
   .motion-list li { padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; gap: 6px; }
   .motion-list li.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .motion-list li .dirty { color: var(--warn); }
+  #motion-shelf { margin: 0; }
+  #motion-shelf:empty { display: none; }
   .joints-box { flex: 1; min-height: 0; }
   .joint-list { overflow: auto; display: flex; flex-direction: column; gap: 2px; }
   .joint { display: grid; grid-template-columns: 28px 92px 1fr 58px; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 8px; }

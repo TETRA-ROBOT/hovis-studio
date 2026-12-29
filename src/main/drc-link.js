@@ -9,9 +9,15 @@ const { EventEmitter } = require('node:events');
 const drc = require('../core/drc');
 const boot = require('../core/bootloader');
 const H = require('../core/herkulex');
-const { BusError, writeToPort } = require('../core/servo/serial-bus');
+const { BusError, classifyOpenError, writeToPort } = require('../core/servo/serial-bus');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 'busy' means a robot at work in the Studio, so a port that another program has gets a name of its own. @param {any} err */
+function openError(err) {
+  const known = classifyOpenError(err);
+  return known.code === 'busy' ? new BusError('port_busy', known.message) : known;
+}
 
 /** Emits 'close' when the port goes away by itself (cable out, port broken), not after close(). */
 class DrcLink extends EventEmitter {
@@ -51,7 +57,7 @@ class DrcLink extends EventEmitter {
     const SerialPort = this.SerialPort ?? require('serialport').SerialPort;
     const port = new SerialPort({ path: this.path, baudRate: this.baudRate, autoOpen: false });
     await new Promise((resolve, reject) => {
-      port.open((/** @type {any} */ err) => (err ? reject(err) : resolve(undefined)));
+      port.open((/** @type {any} */ err) => (err ? reject(openError(err)) : resolve(undefined)));
     });
     this.port = port;
     port.on('data', (/** @type {Buffer} */ d) => {

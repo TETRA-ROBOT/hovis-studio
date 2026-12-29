@@ -10,6 +10,7 @@ const { parseRobot, jointAngle } = require('../src/core/robot-def');
 const { toRadians, toDegrees } = require('../src/core/robot-ros');
 const { RosbridgeClient } = require('../src/core/rosbridge');
 const { VirtualRobot, startVirtualRobot } = require('../src/sim/virtual-robot');
+const { startFakeRosbridge } = require('../src/sim/rosbridge-server');
 
 const duck = parseRobot(fs.readFileSync(path.join(__dirname, 'fixtures/robots/duck/robot.yaml'), 'utf8'));
 const NEUTRAL = { neck: 0, left_hip: 0, left_ankle: 5, right_hip: 0, right_ankle: 5 }; // ankles cannot be 0
@@ -218,6 +219,31 @@ function script(t, args, enough = () => false) {
     child.on('close', (code) => resolve({ code, out }));
   });
 }
+
+test('a web page that finds the port cannot connect, and long messages are not kept', async (t) => {
+  const server = await startFakeRosbridge(); // what every virtual robot stands behind
+  t.after(() => server.close());
+  /** What a WebSocket gets for an answer to its hello. */
+  const hello = (headers) => new Promise((resolve) => {
+    const socket = net.connect(server.port, '127.0.0.1');
+    let text = '';
+    socket.on('data', (d) => { text += d; socket.destroy(); });
+    socket.on('close', () => resolve(text.split('\r\n')[0]));
+    socket.write(['GET / HTTP/1.1', 'Host: 127.0.0.1', 'Upgrade: websocket', 'Connection: Upgrade', 'Sec-WebSocket-Version: 13',
+      'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', ...headers, '', ''].join('\r\n'));
+  });
+  assert.equal(await hello([]), 'HTTP/1.1 101 Switching Protocols');
+  for (const page of ['https://example.com', 'http://localhost:4273', 'null']) assert.equal(await hello([`Origin: ${page}`]), '', page);
+
+  const client = new RosbridgeClient(server.url);
+  t.after(() => client.close());
+  await client.connect();
+  client.publish('/note', 'std_msgs/String', { data: 'short' });
+  client.publish('/note', 'std_msgs/String', { data: 'x'.repeat(100000) });
+  client.publish('/note', 'std_msgs/String', { data: 'last' });
+  while (!server.published.some((p) => p.msg.data === 'last')) await new Promise((r) => { setTimeout(r, 5); });
+  assert.deepEqual([server.published.map((p) => p.msg.data), server.received.length], [['short', 'last'], 3], 'advertise and the two short ones');
+});
 
 test('scripts/fake-robot.js: starts on this computer only, and explains what is wrong', async (t) => {
   const started = await script(t, ['arm_s', '0'], (o) => /앱에서:.*\n/.test(o));

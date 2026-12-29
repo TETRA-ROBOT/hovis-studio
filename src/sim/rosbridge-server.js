@@ -10,14 +10,16 @@
  *   server.services.set('/hovis/stop', (args) => ({ success: true, message: 'ok' }));
  *   await server.close();
  *
- * It also runs inside the app, so nothing a client sends may throw out of here.
+ * It also runs inside the app, so nothing a client sends may throw out of here, and nobody but programs
+ * on this computer may connect: every web page the user has open can reach localhost, too.
  */
 const http = require('node:http');
 const crypto = require('node:crypto');
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const LOG_MAX = 1000; // entries kept in `published` and `received`: plenty for a test, and practice may run for hours
-const MESSAGE_MAX = 16 * 1024 * 1024; // bytes; no robot message comes near this
+const LOG_ENTRY_MAX = 4096; // letters; a longer message is handled but not kept
+const MESSAGE_MAX = 1024 * 1024; // bytes; what the app sends to a robot does not come near this
 
 /** @param {string} text @returns {Buffer} */
 function frame(text) {
@@ -67,8 +69,9 @@ function readFrames(buf) {
   return { frames, rest: buf.subarray(off) };
 }
 
-/** @param {any[]} log @param {any} entry */
-function remember(log, entry) {
+/** @param {any[]} log @param {any} entry @param {number} length of its text */
+function remember(log, entry, length) {
+  if (length > LOG_ENTRY_MAX) return;
   log.push(entry);
   if (log.length > LOG_MAX) log.shift();
 }
@@ -103,7 +106,8 @@ function startFakeRosbridge(opts = {}) {
 
   server.on('upgrade', (req, socket) => {
     const key = req.headers['sec-websocket-key'];
-    if (!key) {
+    // Browsers always say which page a connection comes from, and a page cannot hide it. The app does not send this.
+    if (!key || req.headers.origin !== undefined) {
       socket.destroy();
       return;
     }
@@ -140,11 +144,11 @@ function startFakeRosbridge(opts = {}) {
       return;
     }
     if (!msg || typeof msg !== 'object') return;
-    remember(received, msg);
+    remember(received, msg, text.length);
     if (msg.op === 'subscribe') client.subs.set(msg.id, msg.topic);
     else if (msg.op === 'unsubscribe') client.subs.delete(msg.id);
     else if (msg.op === 'publish') {
-      remember(published, { topic: msg.topic, msg: msg.msg });
+      remember(published, { topic: msg.topic, msg: msg.msg }, text.length);
       try {
         topicHandlers.get(msg.topic)?.(msg.msg);
       } catch {

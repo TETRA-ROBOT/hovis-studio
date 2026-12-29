@@ -64,7 +64,10 @@ const BROKEN = [
   ['unverified_field', (d) => { hip(d).unverified = 'limit'; }, /left_hip.*목록/],
   ['twin_bus', (d) => { hip(d).servos[1].bus = 'right'; hip(d).servos[1].id = 9; }, /left_hip.*L1a, L1b.*bus/],
   ['twin_model', (d) => { Object.assign(hip(d).servos[1], { model: 'DRS-0601', zero: 1024 }); }, /left_hip.*L1a, L1b.*DRS-0601/],
-  ['twin_dir', (d) => { hip(d).servos[1].dir = 1; }, /left_hip.*L1a, L1b.*dir이 모두 같아요/],
+  ['twin_dir', (d) => { hip(d).servos[1].dir = 1; }, /left_hip.*L1a, L1b.*dir이 모두 같아요.*same_dir: true/],
+  ['twin_dir', (d) => { Object.assign(hip(d), { note: { ko: '전선 조심', en: 'Mind the cables' } }); hip(d).servos[1].dir = 1; }, /dir이 모두 같아요/], // a note is no permission
+  ['permission', (d) => { hip(d).same_dir = true; }, /left_hip.*same_dir/], // they are opposite
+  ['permission', (d) => { joint(d, 'neck').mixed_models = true; }, /neck.*mixed_models/], // only one servo
   ['tree_loop', (d) => { hip(d).child = 'body'; }, /left_hip.*같은 링크\(body\)/],
   ['tree_loop', (d) => { hip(d).parent = 'left_foot'; }, /고리처럼.*left_hip, left_ankle/],
   ['tree_two_parents', (d) => { hip(d).child = 'head'; }, /left_hip.*"head".*neck/],

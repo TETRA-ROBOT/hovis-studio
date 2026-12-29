@@ -8,7 +8,7 @@ const path = require('node:path');
 const { PortOwner, takeTurns } = require('../src/main/port-owner');
 const { ServoService } = require('../src/main/servo-service');
 const { StudioService } = require('../src/main/studio-service');
-const { serialWorld, servos, controller, silent } = require('./servo/fake-serial');
+const { serialWorld, servos, controller, controllerWithMemory, silent } = require('./servo/fake-serial');
 
 const A = '/pretend/ttyA';
 const B = '/pretend/ttyB';
@@ -101,8 +101,51 @@ test('a port that does not open is not kept', async (t) => {
   await assert.rejects(servo.connect({ kind: 'serial', path: B }), code('not_found'));
   await assert.rejects(servo.connect({ kind: 'serial', path: A, baud: Number('fast') }));
   await assert.rejects(servo.scanBauds({ path: A }), code('permission'));
-  await assert.rejects(studio.connect(A));
+  await assert.rejects(studio.connect(A), code('permission'));
+  await assert.rejects(studio.connect(B), code('not_found'));
   assert.deepEqual(ports.list(), []);
+});
+
+test('finding a robot says why when a port cannot even be opened, but only if nothing answers', async (t) => {
+  const { world, ports, studio } = app(t, { [A]: servos({ openError: 'Error: Permission denied, cannot open' }) });
+  await assert.rejects(studio.findRobot(), code('permission'));
+  world.plug(A, controller({ openError: 'Error Resource temporarily unavailable Cannot lock port' }));
+  await assert.rejects(studio.findRobot(), code('port_busy')); // not 'busy': that is a robot at work in the Studio
+  await assert.rejects(studio.connect(A), code('port_busy'));
+  assert.deepEqual(ports.list(), []);
+  world.plug(B, controller());
+  assert.equal((await studio.findRobot())?.path, B);
+});
+
+/** Three motions long enough to be in the middle of. */
+const MOTIONS = ['one', 'two', 'three'].map((name) => ({
+  name, motion: { name, axes: 1, kind: 0, frames: Array.from({ length: 40 }, () => ({ flag: 0, positions: [512], time: 100, delay: 0 })) },
+}));
+
+test('nobody cuts a download: connecting, disconnecting and finding a robot have to wait', async (t) => {
+  const device = controllerWithMemory();
+  const { world, ports, studio, heard } = app(t, { [A]: device, [B]: controller() });
+  await studio.connect(A);
+  const job = studio.download(MOTIONS);
+  while (!heard('download').some((p) => p.step === 'motion' && p.done === 1)) await sleep(1);
+  for (const cut of [() => studio.disconnect(), () => studio.connect(B), () => studio.connect('virtual'), () => studio.findRobot(), () => ports.free(A)]) {
+    await assert.rejects(cut(), code('busy', { owner: 'studio' }));
+  }
+  assert.deepEqual((await job).map((m) => m.name.trim()), ['one', 'two', 'three']);
+  assert.equal(device.mode, 'normal');
+  assert.deepEqual([studio.connection()?.path, world.openPorts()], [A, [A]]);
+  await studio.disconnect();
+});
+
+test('the cable comes out during a download: that is what the user hears', async (t) => {
+  const { world, ports, studio, heard } = app(t, { [A]: controllerWithMemory() });
+  await studio.connect(A);
+  const job = studio.download(MOTIONS);
+  while (!heard('download').some((p) => p.step === 'motion' && p.done === 1)) await sleep(1);
+  world.unplug(A);
+  await assert.rejects(job, code('unplugged', { path: A }));
+  await sleep(20);
+  assert.deepEqual([studio.connection(), heard('connection').at(-1), ports.list()], [null, null, []]);
 });
 
 test('hand-over: the Studio takes the cable from the playground and back', async (t) => {

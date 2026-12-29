@@ -9,6 +9,7 @@ const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const H = require('../../src/core/herkulex');
 const drc = require('../../src/core/drc');
+const boot = require('../../src/core/bootloader');
 const { SimBus } = require('../../src/core/servo/sim-bus');
 
 /** @typedef {{ baud: number, answer: (bytes: Buffer) => Buffer[], openError?: string, writeError?: string }} Device */
@@ -24,6 +25,28 @@ function controller(extra = {}) {
   const answer = (/** @type {Buffer} */ bytes) => (H.parsePackets(bytes).packets.some((p) => p.id === drc.DRC_ID && p.cmd === drc.CMD.STAT)
     ? [H.buildPacket(drc.DRC_ID, drc.CMD.STAT | H.ACK_FLAG, [0, 0])] : []);
   return { baud: 115200, answer, ...extra };
+}
+
+/** The same with its memory: rebooted it waits for a download, and `mode` says so until it is told to quit. */
+function controllerWithMemory() {
+  const fake = new boot.FakeDrc();
+  const normal = controller();
+  const reboot = drc.reboot();
+  const device = {
+    ...normal, fake, mode: 'normal',
+    answer(/** @type {Buffer} */ bytes) {
+      if (device.mode === 'normal') {
+        if (!bytes.equals(reboot)) return normal.answer(bytes);
+        device.mode = 'download';
+        return [];
+      }
+      for (const b of bytes) fake.feed(b);
+      if (bytes.length === 1 && bytes[0] === 0x51 && !fake.active) device.mode = 'normal'; // 'Q'
+      const reply = Buffer.from(fake.out.splice(0));
+      return reply.length ? [reply] : [];
+    },
+  };
+  return device;
 }
 
 /** Something on a cable that never says a word. @param {Partial<Device>} [extra] @returns {Device} */
@@ -132,4 +155,4 @@ function serialWorld(plugged) {
   };
 }
 
-module.exports = { serialWorld, servos, controller, silent };
+module.exports = { serialWorld, servos, controller, controllerWithMemory, silent };
