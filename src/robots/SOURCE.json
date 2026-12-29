@@ -14,7 +14,7 @@
     "arm_s/meshes/wrist_seat.stl": "ed298c9b159624c72ea05bb9e5b216a0c30b4760c242ac378478ed284e9a74e8",
     "arm_s/robot.yaml": "71dd13774b4d8e5613dcce5f0dbf62af92bceaf55bf46dd9ae89add34c402fab",
     "arm_s/shape.json": "e52ae7c4676b8cd4c55eea73ced96bbf39933fd85140eebe96fa0229dfc76df3",
-    "hovis_lite/robot.yaml": "be1661d450cf588a36f2d073f9c2fef9a6adff583a66051bd9373f87d9bb04a8",
+    "hovis_lite/robot.yaml": "8b5b8ea3f27162357d0f6ba9e756b96666db8b49999eab4b9cfd40592c0f098a",
     "hovis_lite/shape.json": "360e8b130d6a9c3178fb7555fa3575251a90d15f5946f4c0b8eb8c4792014749"
   }
 }

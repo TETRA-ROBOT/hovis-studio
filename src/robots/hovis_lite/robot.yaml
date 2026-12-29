@@ -10,7 +10,7 @@
 #   서보 번호(id)         같은 파일. herkulex_buddy의 config/hovis_lite.yaml도 0-19예요
 #   방향(dir)             같은 파일의 joint.dir. 좌표를 ROS로 바꾸면 dir 0 → 1, dir 1 → -1이에요
 #   각도 범위(limit)      같은 파일. hovis-app의 LiteJoints.kt에도 서보 각도로 똑같이 적혀 있어요
-#                         (dir이 -1인 관절은 부호가 반대이고 두 값의 순서가 바뀌어요)
+#                         (dir이 -1인 관절은 부호가 반대이고 두 값의 순서가 바뀌어요). right_hip_yaw만 달라요: 주인이 확인한 값이에요
 #   서보 모델(model)      herkulex_buddy의 config/hovis_lite.yaml과 hovis.py: DRS-0101.
 #                         herkulex_robot_3d의 "다리는 0201"은 새로 설계한 Mini 이야기라서 따르지 않았어요
 #   가운데 값(zero)       hovis-studio/src/core/kit.js의 center 512. 로봇마다 조금 다른 값은 영점 보정으로 서보 안에 저장해요
@@ -129,7 +129,7 @@ joints:
     child: right_hip_frame
     at: [-11.7, -36.7, -50.1]
     axis: [0, 0, 1]        # +는 발끝을 왼쪽(안쪽)으로
-    limit: [-90, 80]        # 왼쪽(-90~90)과 달라요. 두 원본 모두 이렇게 적혀 있어서 그대로 두었어요
+    limit: [-90, 90]        # 원본에는 80으로 적혀 있었어요. 로봇 주인이 양쪽 모두 -90~90이라고 확인했어요
     servos: [{name: RL_Pan, model: DRS-0101, id: 16, dir: -1, zero: 512, bus: main}]
   - name: right_hip_roll
     label: {ko: 오른다리 엉덩이 옆 (벌리기), en: "Right hip, sideways"}
