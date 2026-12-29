@@ -170,6 +170,7 @@ const PARTS = {
     await wait(400);
     await click('#prog-run');
     await until('the program ran', "document.getElementById('prog-state').textContent === '끝났어요'");
+    await quiet();
     await shot('15-blocks');
     await js("window.studio.call('connect', 'virtual', 115200)");
     await until('virtual DRC-005T', 'window.__studio.state.connection?.virtual');
