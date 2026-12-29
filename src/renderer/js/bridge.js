@@ -1,5 +1,5 @@
 // "3D 로봇에 입혀 보기": takes a motion made in the playground to the Studio's motion editor.
-import { state, addMotion, homePose, playMotion, selectRobot, stopPlayback } from './app.js';
+import { state, addMotion, homePose, playMotion, robotName, selectRobot, stopMoving } from './app.js';
 import { h, modal, toast } from './common/ui.js';
 import { t } from './common/i18n.js';
 
@@ -24,7 +24,7 @@ async function chooseRobot(servos) {
         b.setAttribute('aria-checked', String(b === e.currentTarget));
       }
     },
-  }, h('b', {}, r.name), h('span', {}, t('bridge.dof', { n: r.dof })))));
+  }, h('b', {}, robotName(r)), h('span', {}, t('bridge.dof', { n: r.dof })))));
   const ok = await modal({
     emoji: '🤖', title: t('bridge.title'),
     body: h('div', {}, h('p', {}, t('bridge.desc', { n: servos })), list, h('p', { class: 'muted small' }, t('bridge.lights'))),
@@ -44,7 +44,7 @@ export async function openInStudio(motion, show) {
   asking = true;
   const id = await chooseRobot(servos).finally(() => { asking = false; });
   if (!id) return false;
-  stopPlayback();
+  stopMoving();
   if (state.robot?.id !== id) await selectRobot(id);
   const { motion: made, clamped } = toStudioMotion(motion, state.robot, homePose());
   addMotion(`${motion.emoji ? `${motion.emoji} ` : ''}${motion.name}`, made, { own: true });

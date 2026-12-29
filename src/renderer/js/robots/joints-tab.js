@@ -31,7 +31,7 @@ const s = {
   selected: null,
   busy: false,
   active: false,
-  halted: false,     // after Stop the goal follows the robot, until somebody moves it again
+  follows: false,    // after connecting and after Stop the goal is where the robot is, until somebody moves it
 };
 /** @type {{ onChange: () => void, onMoved: () => void }} */
 let hooks = { onChange() {}, onMoved() {} };
@@ -75,6 +75,7 @@ async function choose(id) {
   view.setAngles(s.now);
   view.frame((s.robot.def.poses ?? []).map((p) => p.deg));
   render();
+  await rejoin();
 }
 
 async function addFolder() {
@@ -126,7 +127,7 @@ async function move(targets, { least = 0.5 } = {}) {
     follow();
     return false;
   }
-  s.halted = false;
+  s.follows = false;
   s.goal = { ...s.goal, ...targets };
   follow();
   if (!s.link) {
@@ -147,7 +148,7 @@ async function move(targets, { least = 0.5 } = {}) {
 /** While a slider is dragged: the newest value goes out every 90 ms, not every pixel. */
 function drag(name, deg) {
   pending = { ...pending, [name]: deg };
-  s.halted = false;
+  s.follows = false;
   s.goal = { ...s.goal, [name]: deg };
   follow(name);
   if (sendTimer) return;
@@ -180,7 +181,7 @@ function preview(seconds) {
 
 async function stop() {
   pending = null;
-  s.halted = true; // what the robot says from now on is where it should stay
+  s.follows = true; // what the robot says from now on is where it should stay
   cancelAnimationFrame(glide);
   sound('boop');
   if (s.link) {
@@ -210,19 +211,22 @@ async function connect(options) {
 function onRobot(event) {
   if (event.type === 'connection') {
     const lost = s.link && !event.connection && event.reason && event.reason !== 'disconnected';
-    s.link = event.connection;
+    // The preview may be open in two tabs: the other one can have connected another robot.
+    if (event.connection && !s.robot) s.id = event.connection.id; // shown when the screen comes up
+    s.link = event.connection?.id === s.id ? event.connection : null;
     s.status = null;
+    s.follows = true;
     s.goal = { ...s.now };
     pending = null;
     cancelAnimationFrame(glide);
     if (lost) toast(t('robots.state.lost'), 'error', '🔌');
-    render();
+    if (s.robot) render();
     hooks.onChange();
+  } else if (!s.link || !s.robot) {
+    // of a robot that is not on this screen
   } else if (event.type === 'joints') {
-    // Until somebody moves a slider the goal is simply where the robot is.
-    const first = !s.status;
     s.now = { ...s.now, ...event.deg };
-    if (first || relaxed() || s.halted) s.goal = { ...s.now };
+    if (relaxed() || s.follows) s.goal = { ...s.now };
     follow();
   } else if (event.type === 'status') {
     const before = s.status;
@@ -488,13 +492,10 @@ export function setupJointsTab(given) {
   return { s, view, select, move, choose }; // for the walk-through scripts
 }
 
-/** The page was reloaded while a robot was connected: it still is. */
+/** Takes over what is connected already: since before the page was reloaded, or by another tab of the preview. */
 export async function rejoin() {
   const link = await call('connection').catch(() => null);
-  if (!link || s.robot) return;
-  s.id = link.id; // this robot is shown when the screen comes up
-  s.link = link;
-  hooks.onChange();
+  if (link) onRobot({ type: 'connection', connection: link });
 }
 
 /** The screen came up or went away. The first time it also loads the robots. */
@@ -505,11 +506,9 @@ export async function showJoints(on) {
     await loadList();
     const good = s.list.filter((r) => !r.error);
     const first = good.find((r) => r.id === s.id) ?? good[0];
-    s.link = null; // choose() would hang up; what is still connected comes back below
+    s.link = null; // or choose() would hang up instead of taking it over
     if (first) await choose(first.id);
     else render();
-    const link = await call('connection');
-    if (link && link.id === s.id) onRobot({ type: 'connection', connection: link });
   } catch (e) {
     toast(errorText(e), 'error');
   }

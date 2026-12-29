@@ -59,6 +59,8 @@ const PARTS = {
     }
     await until('four poses', "document.querySelectorAll('#area-play .film .frame').length === 4");
     await wait(900); // the flash of the last snap
+    const inSight = (selector) => `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })()`;
+    check('the servos and the play buttons are in sight together', (await js(inSight('#area-play .playbar'))) && (await js(inSight('#area-play .dial'))));
     await shot('03-teach');
     await press('3D 로봇', '#area-play');
     await until('robot question', "document.querySelector('.bridge-robots')");
@@ -105,7 +107,7 @@ const PARTS = {
   },
 
   /** The Studio: building, motions, blocks, loading a DRC-005T, zero calibration. */
-  async studio({ js, shot, wait, until, check, click, go, quiet, yes }) {
+  async studio({ js, shot, wait, until, check, click, go, quiet, yes, key }) {
     await js("window.__studio.selectRobot('kit:humanoid-20')");
     await go('studio', 'build');
     await js("document.querySelectorAll('#build-steps li')[4]?.click()");
@@ -115,8 +117,23 @@ const PARTS = {
     await go('studio', 'motion');
     await js('window.__studio.selectFrame(2)');
     await quiet();
+    const list = await js("document.querySelector('.joints-box').getBoundingClientRect().height");
+    check('there is room for the list of joints', list >= 200, `${Math.round(list)} px`);
     await shot('14-motion');
     await go('studio', 'blocks');
+    const blockText = "window.__blocks.workspace.getBlocksByType('hovis_motion')[0]?.getField('M').getText()";
+    await js(`(() => { const ws = window.__blocks.workspace; ws.clear();
+      Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'hovis_motion', x: 60, y: 50, fields: { M: window.__studio.state.motions.at(-1).key } }] } }, ws); })()`);
+    const name = await js(blockText);
+    await click('#prog-run');
+    await until('the motion block plays', 'window.__studio.state.playing');
+    await click('#prog-stop');
+    await until('a program that was stopped says so', "document.getElementById('prog-state').textContent === '멈췄어요'");
+    await js("window.__studio.selectRobot('kit:3dof-gripper')");
+    await until('a motion that another robot has not is marked in its block', `${blockText} === '(없음) ${name}'`);
+    await js("window.__studio.selectRobot('kit:humanoid-20')");
+    await until('the block has its motion back', `${blockText} === ${JSON.stringify(name)}`);
+    await click('#motion-list li:last-child');
     await js(`(() => { const ws = window.__blocks.workspace; ws.clear(); const num = (n) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
       Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'controls_repeat_ext', x: 60, y: 50,
         inputs: { TIMES: num(1), DO: { block: { type: 'hovis_joint', fields: { J: '4', MS: 300 }, inputs: { DEG: num(45) },
@@ -133,6 +150,11 @@ const PARTS = {
     await until('motions are in the virtual robot', "document.querySelectorAll('#robot-motions li[value]').length > 0", 40000);
     await quiet();
     await shot('16-load-robot');
+    await click('#play-motion');
+    await until('the robot plays a motion from its memory', "window.__studio.state.stored.has('motion') && window.__studio.state.playing");
+    await key('Space', ' ');
+    await until('the space bar stops the robot', "/멈추라고/.test(document.getElementById('toasts').textContent) && !window.__studio.state.stored.size && !window.__studio.state.playing");
+    await quiet();
     await go('studio', 'calib');
     await click('#calib-read');
     await until('servos were read', "document.querySelectorAll('#calib-rows td.ok, #calib-rows td.warn').length > 10");
@@ -216,6 +238,10 @@ const PARTS = {
     await shot('27-fleet-empty');
     await click('#fleet-practice');
     await until('practice HOVIS is connected', st, 10000);
+    await js("document.getElementById('fleet-motion-no').value = ''");
+    await click('#fleet-motion-play');
+    await until('no motion without a number', "/번호를 적어/.test(document.getElementById('toasts').textContent)");
+    check('and the robot stands still', (await js(`${st}.mode`)) !== 'motion', await js(`${st}.mode`));
     await click('#fleet-mapping');
     await until('mapping started', `${st}?.mapping`);
     const drive = async (vx, wz, ms) => {
@@ -244,10 +270,11 @@ module.exports = async (app) => {
   const size = /^(\d+)x(\d+)$/.exec(process.env.WALK_SIZE ?? '');
   if (size) app.win.setContentSize(Number(size[1]), Number(size[2]));
   const tools = helpers(app);
+  const shot = async (name) => { await app.wait(400); await app.shot(name); }; // five apps at once: the last change takes a moment to reach the screen
   for (const name of process.env.WALK ? [process.env.WALK] : Object.keys(PARTS)) {
     await app.js("window.__app.go('home'); if (document.documentElement.lang !== 'ko') document.getElementById('lang-btn').click()");
     await app.wait(300);
-    await PARTS[name]({ ...app, ...tools }).catch((e) => tools.check(`${name} went through`, false, e.message));
+    await PARTS[name]({ ...app, ...tools, shot }).catch((e) => tools.check(`${name} went through`, false, e.message));
   }
   if (tools.failures.length) process.exitCode = 1;
 };

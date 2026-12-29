@@ -4,8 +4,8 @@
  * Updates from GitHub Releases, without a separate update server:
  *   check    -> GET /repos/<repo>/releases/latest, compare with this version
  *   download -> the file that fits how this copy was installed, checked against GitHub's sha256
- *   install  -> Windows installer: run it and quit; portable/AppImage: start the new file beside
- *               the old one and quit; deb: open it in the software installer; dev: open the page
+ *   install  -> Windows installer, portable/AppImage: quit, then run the new file; deb: open it in
+ *               the software installer; dev: open the page
  *
  * STUDIO_UPDATE_URL points the check at another "latest release" JSON (for trying it out locally).
  */
@@ -30,6 +30,8 @@ class Updater {
     /** @type {string | null} */
     this.file = null;
     this.busy = false;
+    /** @type {(() => void) | null} starts the new version */
+    this.next = null;
   }
 
   /** @returns {Promise<{ current: string, latest: string, newer: boolean, notes: string, page: string, kind: string, asset: { name: string, size: number } | null }>} */
@@ -127,15 +129,37 @@ class Updater {
         return { quitting: false, file, message: '설치 창에서 설치를 누르고, 끝나면 앱을 다시 켜 주세요.' };
       }
       const args = this.kind === 'appimage' && process.argv.includes('--no-sandbox') ? ['--no-sandbox'] : [];
-      spawn(file, args, { detached: true, stdio: 'ignore', cwd: path.dirname(file) }).unref();
-      setTimeout(() => app.quit(), 400);
+      this.quitFor(file, args);
       return {
         quitting: true, file,
-        message: this.kind === 'win-setup' ? '설치 프로그램을 켰어요. 앱을 닫을게요.' : '새 버전을 켰어요. 이 창은 닫을게요.',
+        message: this.kind === 'win-setup' ? '앱을 닫고 설치 프로그램을 켤게요.' : '앱을 닫고 새 버전을 켤게요.',
       };
     } finally {
       this.busy = false;
     }
+  }
+
+  /**
+   * The new version starts when this one is really gone. Two at once cannot be: the second one would see the
+   * first and quit. And the user may still say no when the window asks before it closes.
+   * @param {string} file @param {string[]} args
+   */
+  quitFor(file, args) {
+    if (this.next) return; // it is quitting already
+    this.next = () => {
+      app.releaseSingleInstanceLock();
+      spawn(file, args, { detached: true, stdio: 'ignore', cwd: path.dirname(file) }).unref();
+    };
+    app.once('quit', this.next);
+    setTimeout(() => app.quit(), 400); // after the answer to the page
+  }
+
+  /** The app stays open after all (main.js asked): the new version has to wait until somebody presses the button again. */
+  stay() {
+    if (!this.next) return;
+    app.removeListener('quit', this.next);
+    this.next = null;
+    this.send('update', { state: 'stayed' });
   }
 }
 

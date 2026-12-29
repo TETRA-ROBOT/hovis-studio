@@ -213,7 +213,7 @@ export const EN = {
   모름: 'unknown',
   '😥 제어기가 대답 안 함': '😥 Controller does not answer',
   '🎬 {n}번 모션': '🎬 Motion {n}',
-  '🧍 쉬는 중': '🧍 Resting',
+  '🧍 가만히 있어요': '🧍 Standing still',
   '🗺️ 지도 그리는 중': '🗺️ mapping',
   '🎮 가상': '🎮 virtual',
   '(지도)': '(map)', '(걸음 수로 셈)': '(counted by steps)',
@@ -364,6 +364,7 @@ export const EN = {
   '가상 로봇에는 태스크가 없어요. 진짜 로봇에서 써 보세요.': 'A virtual robot has no tasks. Try this with a real robot.',
   '로봇에 태스크를 시작하라고 했어요.': 'The robot was told to start its task.',
   '로봇에 태스크를 멈추라고 했어요.': 'The robot was told to stop its task.',
+  '로봇에 모션을 멈추라고 했어요.': 'The robot was told to stop its motion.',
   '다 넣었어요. 아래 "모션 실행" 으로 확인해 보세요.': 'All done. Try them with "Play motion" below.',
   '로봇을 다운로드 모드로 바꾸는 중…': 'Switching the robot to download mode…',
   '모션 쓰는 중… ({i}/{n})': 'Writing motions… ({i}/{n})',
@@ -397,6 +398,10 @@ export const EN = {
 
   // ─── blocks.js ───
   '(모션 없음)': '(no motion)',
+  '(없음) {name}': '(missing) {name}',
+  '모션 {n}': 'Motion {n}',
+  '이 파일은 블록 프로그램이 아닌 것 같아요.': 'This file does not look like a block program.',
+  '“{name}” 모션이 지금은 없어요. 🎬 모션 탭에서 다시 만들거나 열고, 블록에서 골라 주세요.': 'The motion “{name}” is not here now. Make or open it again in the 🎬 Motion tab, then choose it in the block.',
   '🎬 모션 %1 실행': '🎬 play motion %1',
   '모션 목록에 있는 모션을 처음부터 끝까지 실행해요': 'Plays a motion of the motion list from start to end',
   '🦾 관절 %1 을 %2 도로 %3 ms 동안': '🦾 move joint %1 to %2 ° in %3 ms',
@@ -440,8 +445,9 @@ export const EN = {
   '미리보기에서는 새 버전을 확인하지 않아요.': 'The preview does not look for new versions.',
   '릴리즈 페이지를 열었어요.': 'The release page is open.',
   '설치 창에서 설치를 누르고, 끝나면 앱을 다시 켜 주세요.': 'Press install in the installer, then start the app again.',
-  '설치 프로그램을 켰어요. 앱을 닫을게요.': 'The installer is running. This app closes now.',
-  '새 버전을 켰어요. 이 창은 닫을게요.': 'The new version is running. This window closes now.',
+  '앱을 닫고 설치 프로그램을 켤게요.': 'This app closes now, then the installer starts.',
+  '앱을 닫고 새 버전을 켤게요.': 'This app closes now, then the new version starts.',
+  '앱을 닫지 않았어요. 준비되면 다시 눌러 주세요.': 'The app was not closed. Press again when you are ready.',
 
   // ─── robot names from src/main/library.js ───
   'HOVIS Lite 20축': 'HOVIS Lite (20 joints)', 'HOVIS Lite 19축': 'HOVIS Lite (19 joints)', 'HOVIS Lite 19축 (머리 없음)': 'HOVIS Lite (19 joints, no head)',

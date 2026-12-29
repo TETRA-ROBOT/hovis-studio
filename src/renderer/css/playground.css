@@ -127,12 +127,13 @@
   .modal-actions { display: flex; gap: 12px; justify-content: center; }
 
   /* ─── toasts ──────────────────────────────── */
+  /* A press goes through them: what lies below may be a stop button, or the map that waits for a goal. */
   #toasts { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events: none; }
   .toast {
     display: flex; align-items: center; gap: 12px; max-width: min(640px, 90vw);
     padding: 14px 20px; border-radius: 18px; background: var(--ink); color: #fff;
     font-size: 16px; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    animation: pg-bounce-in 0.25s cubic-bezier(0.3, 1.6, 0.6, 1); user-select: text; pointer-events: auto;
+    animation: pg-bounce-in 0.25s cubic-bezier(0.3, 1.6, 0.6, 1);
   }
   .toast-emoji { font-size: 24px; }
   .toast-ok { background: #1f9d55; }
@@ -239,6 +240,8 @@
   }
   .toggle.on { background: #e8fbf1; color: #187a46; border-color: #b6ecd0; box-shadow: 0 4px 0 #b6ecd0; }
   .toggle:active { transform: translateY(3px); box-shadow: none; }
+  .toggle span, .toggle small { display: block; line-height: 1.2; }
+  .toggle small { font-size: 12.5px; font-weight: 600; }
   .color-row, .frame-colors { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
   .frame-colors { gap: 4px; }
   .color-dot {
@@ -269,6 +272,7 @@
   .servo-card.compact .badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
   .servo-card.compact .mood { font-size: 28px; }
   .servo-card.compact .toggle { min-height: 40px; font-size: 15px; }
+  .servo-card.compact .toggle small { font-size: 11px; }
   .servo-card.compact .card-hint { font-size: 12px; text-align: center; }
 
   /* ─── switch ──────────────────────────────── */
@@ -387,8 +391,13 @@
   .frame-time input { flex: 1; min-width: 0; accent-color: var(--purple); }
   .frame-seconds { width: 40px; text-align: right; font-weight: 800; }
   .frame-actions { display: flex; justify-content: space-between; }
-  .playbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 2px dashed var(--line); }
+  /* Always at the bottom edge: in a low window, too, the servos are in sight when Play or Stop is pressed. */
+  .playbar {
+    position: sticky; bottom: 0; z-index: 3; background: #fff; border-radius: 22px 22px 14px 14px; box-shadow: 0 0 26px rgba(43, 45, 66, 0.22);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px 14px;
+  }
 
+  .film-count { margin-left: auto; font-weight: 800; color: var(--ink-soft); }
   .btn-3d { background: #eaf4ff; border-color: #a9cdf5; box-shadow: 0 4px 0 #a9cdf5; color: #1757ac; }
   .btn-3d:hover { background: #f4f9ff; }
   .offer:empty { display: none; }

@@ -263,7 +263,7 @@ async function run(win, dir) {
     const demo = process.env.STUDIO_DEMO_MOTION;
     if (demo && fs.existsSync(demo)) {
       const m = toPlain(dmt.parseDmt(fs.readFileSync(demo), path.basename(demo, '.dmt')));
-      await js(`(() => { const s = window.__studio.state; s.motions.push({ name: ${JSON.stringify(m.name)}, file: '', motion: ${JSON.stringify(m)}, dirty: false });
+      await js(`(() => { const s = window.__studio.state; s.motions.push({ key: 'demo', name: ${JSON.stringify(m.name)}, file: '', motion: ${JSON.stringify(m)}, dirty: false });
         s.active = s.motions.length - 1; s.frame = -1; window.__studio.refresh(); })()`);
       await wait(300);
       await js('window.__studio.selectFrame(3)');

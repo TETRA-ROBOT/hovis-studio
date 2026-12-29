@@ -79,6 +79,10 @@ async function check(auto) {
 }
 
 api.on('update', (p) => {
+  if (p.state === 'stayed') {
+    $('update-install').disabled = false;
+    $('update-state').textContent = tr('앱을 닫지 않았어요. 준비되면 다시 눌러 주세요.');
+  }
   if (p.state !== 'downloading' && p.state !== 'downloaded') return;
   $('update-progress').classList.remove('hidden');
   const pct = p.total ? Math.round((p.received / p.total) * 100) : 0;

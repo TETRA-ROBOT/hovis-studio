@@ -1,6 +1,7 @@
 // Block programming: Blockly blocks for HOVIS / GENIBO and a small interpreter that runs them on the
 // 3D robot (and on the real robot when "진짜 로봇도 같이" is on). No eval: the page's CSP forbids it.
-import { state, on, emit, toast, showError, playMotion, stopPlayback, setPose, sendPose, homePose, jointLabel } from './app.js';
+import { state, on, emit, toast, showError, playMotion, stopMoving, stopPlayback, setPose, sendPose, homePose, jointLabel } from './app.js';
+import { startMotion } from './robot-tab.js';
 import { rawToDeg, degToRaw } from './viewer.js';
 import { language, onLanguage } from './common/i18n.js';
 import { tr } from './tr.js';
@@ -9,14 +10,73 @@ const Blockly = globalThis.Blockly;
 const api = window.studio;
 const $ = (id) => document.getElementById(id);
 let workspace = null;
-let run = null; // { stop: boolean }
+let run = null; // { stop: boolean, moving: boolean }
 
-const motionOptions = () => (state.motions.length ? state.motions.map((m, i) => [m.name, String(i)]) : [[tr('(모션 없음)'), '-1']]);
+/** Names of the motions that blocks use, by key. Some are not in the list: made before a restart, or for another robot. */
+const used = new Map();
+const motionBlocks = () => workspace.getBlocksByType('hovis_motion');
+const motionBy = (field, value) => state.motions.find((m) => m[field] === value);
+
+function motionOptions() {
+  const there = state.motions.map((m) => [m.name, m.key]);
+  const gone = [...used].filter(([key]) => !motionBy('key', key)).map(([key, name]) => [tr('(없음) {name}', { name }), key]);
+  return [...(there.length ? there : [[tr('(모션 없음)'), '-1']]), ...gone];
+}
 const jointOptions = () => {
   const r = state.robot;
   if (!r) return [['-', '-1']];
   return r.motors.slice(0, r.motorCount).map((_, i) => [`${i} ${jointLabel(i)}`, String(i)]);
 };
+
+/** The program as it is kept. The names of its motions go along: after a restart nothing else is left of them. */
+function programOf() {
+  const keys = new Set(motionBlocks().map((b) => b.getFieldValue('M')));
+  for (const m of state.motions) if (keys.has(m.key)) used.set(m.key, m.name);
+  return { ...Blockly.serialization.workspaces.save(workspace), motions: Object.fromEntries([...used].filter(([key]) => keys.has(key))) };
+}
+
+/** Puts a kept program on the table. A motion that is not there stays in its block and says so; no other one takes its place. @param {any} kept */
+function load({ motions = {}, ...program }) {
+  const keyNow = (key) => {
+    const name = Object.hasOwn(motions, key) ? String(motions[key]) : null;
+    // Older versions kept only the place in the list.
+    const item = motionBy('key', key) ?? (name === null ? state.motions[Math.max(0, Number(key))] : motionBy('name', name));
+    if (!item) used.set(key, name ?? tr('모션 {n}', { n: Number(key) + 1 || '?' }));
+    return item?.key ?? key;
+  };
+  const visit = (part) => {
+    if (!part || typeof part !== 'object') return;
+    if (part.type === 'hovis_motion' && part.fields) part.fields.M = keyNow(String(part.fields.M));
+    Object.values(part).forEach(visit);
+  };
+  visit(program);
+  Blockly.serialization.workspaces.load(program, workspace);
+}
+
+/** Motion blocks show the list as it is now: a new name, a motion that is back, or one that left with its robot. */
+function followMotions() {
+  const replaced = new Set();
+  Blockly.Events.disable(); // nobody did this, so there is nothing to undo
+  try {
+    for (const block of motionBlocks()) {
+      const field = block.getField('M');
+      const key = field.getValue();
+      let now = key;
+      if (key === '-1') now = state.motions[0]?.key ?? key; // made when there was no motion at all
+      else if (!motionBy('key', key)) {
+        if (!used.has(key)) used.set(key, field.getText()); // so far its name stands only on the block
+        now = motionBy('name', used.get(key))?.key ?? key;
+      }
+      field.getOptions(false);
+      field.setValue(now);
+      field.forceRerender();
+      if (now !== key) replaced.add(key);
+    }
+  } finally {
+    Blockly.Events.enable();
+  }
+  for (const key of replaced) used.delete(key);
+}
 
 /** Blockly's own words; index.html brings the Korean ones, the others are fetched when first needed. */
 const messages = { ko: { ...Blockly.Msg } };
@@ -111,7 +171,6 @@ const LEG_MS = 2500;
 
 /** Eases the 3D pose to `target` over ms, and the robot with it. */
 async function moveTo(target, ms) {
-  const { robot } = state;
   const from = state.pose.slice();
   /** The pose on the way, from 0 to 1. */
   const at = (k) => from.map((p, i) => p + ((target[i] ?? p) - p) * k);
@@ -123,11 +182,9 @@ async function moveTo(target, ms) {
   };
   const start = performance.now();
   tell(0);
+  run.moving = true;
   while (true) {
-    if (run?.stop) {
-      if (state.robot === robot) setPose(state.pose, { fromPlayback: true }); // and the robot stops where the picture does
-      throw new Stop();
-    }
+    if (run.stop) throw new Stop();
     const now = performance.now() - start;
     if (told < ms && now >= told) tell(now);
     const k = ms > 0 ? Math.min(1, now / ms) : 1;
@@ -137,7 +194,16 @@ async function moveTo(target, ms) {
     if (k >= 1) break;
     await sleep(16);
   }
+  run.moving = false;
   setPose(target, { fromRobot: true }); // it is there already
+}
+
+/** A joint on its way stops where the picture is, and the robot with it: now, because another robot may come next. */
+function endProgram() {
+  if (!run || run.stop) return;
+  run.stop = true;
+  stopPlayback();
+  if (run.moving) setPose(state.pose, { fromPlayback: true });
 }
 
 async function value(block, name, fallback = 0) {
@@ -190,14 +256,11 @@ async function execute(block) {
 async function step(b) {
   switch (b.type) {
     case 'hovis_motion': {
-      const item = state.motions[Number(b.getFieldValue('M'))];
+      const key = b.getFieldValue('M');
+      const item = motionBy('key', key);
+      if (!item && used.has(key)) throw new Error(tr('“{name}” 모션이 지금은 없어요. 🎬 모션 탭에서 다시 만들거나 열고, 블록에서 골라 주세요.', { name: used.get(key) }));
       if (!item) throw new Error(tr('실행할 모션이 없어요. 🎬 모션 탭에서 모션을 먼저 만들거나 열어 주세요.'));
-      const done = playMotion(item.motion);
-      while (state.playing) {
-        if (run?.stop) { stopPlayback(); throw new Stop(); }
-        await sleep(30);
-      }
-      await done;
+      await playMotion(item.motion);
       return;
     }
     case 'hovis_joint': {
@@ -215,7 +278,7 @@ async function step(b) {
     case 'hovis_wait': await wait(await value(b, 'MS', 500)); return;
     case 'hovis_robot_motion':
       if (!state.connection) throw Object.assign(new Error(''), { code: 'not_connected' });
-      await api.call('playMotion', Number(b.getFieldValue('N')), false);
+      await startMotion(Number(b.getFieldValue('N')));
       return;
     case 'hovis_buzz':
       if (!state.connection) throw Object.assign(new Error(''), { code: 'not_connected' });
@@ -267,12 +330,13 @@ async function runProgram() {
   const tops = workspace.getTopBlocks(true).filter((b) => b.previousConnection === null || !b.getPreviousBlock());
   const starts = tops.filter((b) => !b.outputConnection);
   if (!starts.length) return toast(tr('실행할 블록이 없어요. 왼쪽에서 블록을 끌어다 놓아 주세요.'));
-  run = { stop: false };
+  run = { stop: false, moving: false };
   state.running = true;
   vars.clear();
   $('prog-state').textContent = state.live && state.connection ? tr('실행 중 (진짜 로봇도 같이)') : tr('실행 중 (3D 시뮬레이션)');
   try {
     for (const b of starts) await execute(b);
+    if (run.stop) throw new Stop(); // in the middle of the last block
     $('prog-state').textContent = tr('끝났어요');
     emit('program-done');
   } catch (e) {
@@ -290,26 +354,24 @@ export function setupBlocks() {
   // Joint dropdowns need the robot's joint list, so restore the saved program
   // only after the first robot has loaded; otherwise every joint choice is lost.
   let restored = false;
+  const save = () => { if (restored) localStorage.setItem('program', JSON.stringify(programOf())); };
 
   /** Block texts are fixed when a block is made, so another language means a new workspace with the same program. */
   const build = () => {
-    const program = workspace && restored ? Blockly.serialization.workspaces.save(workspace) : null;
+    const program = workspace && restored ? programOf() : null;
     workspace?.dispose();
     defineBlocks();
     workspace = Blockly.inject($('blockly'), {
       toolbox: toolbox(), media: '../../node_modules/blockly/media/', sounds: false, trashcan: true,
       zoom: { controls: true, wheel: true, startScale: 0.9 }, grid: { spacing: 24, length: 3, colour: '#e3e8f2', snap: true },
     });
-    if (program) Blockly.serialization.workspaces.load(program, workspace);
-    workspace.addChangeListener((e) => {
-      if (e.isUiEvent || !restored) return;
-      localStorage.setItem('program', JSON.stringify(Blockly.serialization.workspaces.save(workspace)));
-    });
+    if (program) load(program);
+    workspace.addChangeListener((e) => { if (!e.isUiEvent) save(); });
     window.__blocks = { workspace, runProgram };
   };
   build();
   onLanguage(async (lang) => {
-    if (run) run.stop = true;
+    endProgram();
     $('prog-state').textContent = '';
     await useMessages(lang);
     if (lang === language()) build(); // not when somebody switched back meanwhile
@@ -319,21 +381,32 @@ export function setupBlocks() {
     restored = true;
     const saved = localStorage.getItem('program');
     try {
-      if (saved) Blockly.serialization.workspaces.load(JSON.parse(saved), workspace);
+      if (saved) load(JSON.parse(saved));
     } catch { /* old program from another version */ }
   };
   on('robot', restore);
   restore();
+  for (const event of ['robot', 'motions']) {
+    on(event, () => {
+      if (!motionBlocks().length) return;
+      followMotions();
+      save();
+    });
+  }
   on('tab', (name) => { if (name === 'blocks') setTimeout(() => Blockly.svgResize(workspace), 0); });
-  on('stop', () => { if (run) run.stop = true; });
+  on('stop', endProgram);
   $('prog-run').addEventListener('click', runProgram);
-  $('prog-stop').addEventListener('click', () => { if (run) run.stop = true; stopPlayback(); });
+  $('prog-stop').addEventListener('click', () => stopMoving(true));
   $('prog-save').addEventListener('click', async () => {
-    const r = await api.call('saveProgram', Blockly.serialization.workspaces.save(workspace)).catch(showError);
+    const r = await api.call('saveProgram', programOf()).catch(showError);
     if (r) toast(tr('저장했어요.'));
   });
   $('prog-open').addEventListener('click', async () => {
     const r = await api.call('openProgram').catch(showError);
-    if (r) Blockly.serialization.workspaces.load(r.program, workspace);
+    try {
+      if (r) load(r.program);
+    } catch {
+      toast(tr('이 파일은 블록 프로그램이 아닌 것 같아요.'), true);
+    }
   });
 }

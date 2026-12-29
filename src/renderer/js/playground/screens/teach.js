@@ -15,8 +15,10 @@ const newDraft = () => ({ name: t('teach.defaultName'), emoji: '🎬', frames: [
 /** The dance on the table stays on this computer until a new one is begun, so a reload does not lose it. */
 const KEPT = 'dance';
 function keep({ name, emoji, frames }) {
-  if (frames.length) localStorage.setItem(KEPT, JSON.stringify({ name, emoji, frames }));
-  else localStorage.removeItem(KEPT);
+  try {
+    if (frames.length) localStorage.setItem(KEPT, JSON.stringify({ name, emoji, frames }));
+    else localStorage.removeItem(KEPT);
+  } catch { /* no room left: it lives as long as the page */ }
 }
 function keptDraft() {
   try {
@@ -50,6 +52,7 @@ export function mountTeach(root, { hooks = {} } = {}) {
 
   const poseRow = h('div', { class: 'pose-row' });
   const film = h('div', { class: 'film' });
+  const count = h('span', { class: 'film-count' });
   const nameInput = h('input', { class: 'motion-name', value: draft.name, maxlength: 40, 'aria-label': t('teach.name'),
     oninput: (e) => { draft.name = e.target.value; draft.untouched = false; keep(draft); } });
   const emojiBtn = h('button', { class: 'avatar small', title: t('teach.emoji'), onclick: () => {
@@ -73,8 +76,8 @@ export function mountTeach(root, { hooks = {} } = {}) {
     void flash.offsetWidth; // restart the CSS animation
     flash.classList.add('go');
     draft.frames.push({ seconds: 0.8, hold: 0, angles, colors: {} });
-    renderFilm(draft.frames.length - 1);
-    film.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'end' });
+    changed(draft.frames.length - 1);
+    film.scrollTo({ left: film.scrollWidth, behavior: 'smooth' }); // sideways only: the servos stay in sight for the next pose
   }
 
   function setHand(relax) {
@@ -92,7 +95,7 @@ export function mountTeach(root, { hooks = {} } = {}) {
       const target = index + delta;
       if (target < 0 || target >= draft.frames.length) return;
       [draft.frames[index], draft.frames[target]] = [draft.frames[target], draft.frames[index]];
-      renderFilm();
+      changed();
     };
     return h('div', { class: `frame ${index === current ? 'current' : ''}`, style: { '--frame-led': LED_CSS[colorOf] ?? 'transparent' } },
       h('div', { class: 'frame-num' }, index + 1),
@@ -106,7 +109,7 @@ export function mountTeach(root, { hooks = {} } = {}) {
         title: c === 'keep' ? t('teach.keep') : t(`color.${c}`), style: { '--dot': LED_CSS[c] ?? '#fff' },
         onclick: () => {
           frame.colors = c === 'keep' ? {} : Object.fromEntries(Object.keys(frame.angles).map((id) => [id, c]));
-          renderFilm();
+          changed();
         },
       }))),
       h('div', { class: 'frame-actions' },
@@ -115,10 +118,10 @@ export function mountTeach(root, { hooks = {} } = {}) {
         h('button', { class: 'icon-btn', title: t('teach.left'), onclick: () => move(-1) }, '◀'),
         h('button', { class: 'icon-btn', title: t('teach.right'), onclick: () => move(1) }, '▶'),
         h('button', { class: 'icon-btn', title: t('teach.dup'), onclick: () => {
-          draft.frames.splice(index + 1, 0, structuredClone(frame)); renderFilm(index + 1);
+          draft.frames.splice(index + 1, 0, structuredClone(frame)); changed(index + 1);
         } }, '⧉'),
         h('button', { class: 'icon-btn danger', title: t('teach.delete'), onclick: () => {
-          draft.frames.splice(index, 1); sound('boop'); renderFilm();
+          draft.frames.splice(index, 1); sound('boop'); changed();
         } }, '🗑')));
   }
 
@@ -129,6 +132,12 @@ export function mountTeach(root, { hooks = {} } = {}) {
       : [h('p', { class: 'empty' }, `📷 ${t('teach.empty')}`)]));
     film.children[fresh]?.classList.add('fresh');
     if (tryBtn) tryBtn.hidden = !draft.frames.length;
+    count.textContent = draft.frames.length ? `📷 ${t('teach.count', { n: draft.frames.length })}` : '';
+  }
+
+  /** The dance is another one now. Only then it is kept: a second tab that just shows it must not put an older one back. @param {number} [fresh] */
+  function changed(fresh) {
+    renderFilm(fresh);
     keep(draft);
   }
 
@@ -150,8 +159,15 @@ export function mountTeach(root, { hooks = {} } = {}) {
     }
   }
 
+  /** Nothing to play or save: then it says how to begin. */
+  function nothingYet() {
+    if (draft.frames.length) return false;
+    toast(t('teach.empty'), 'info', '📷');
+    return true;
+  }
+
   async function play() {
-    if (!draft.frames.length) return;
+    if (nothingYet()) return;
     sound('click');
     await attempt(async () => {
       await playMotion(motion(), 'draft', { loop, speed });
@@ -165,7 +181,7 @@ export function mountTeach(root, { hooks = {} } = {}) {
     nameInput.value = draft.name;
     emojiBtn.textContent = draft.emoji;
     clear(offer);
-    renderFilm();
+    changed();
   }
 
   async function open() {
@@ -176,11 +192,11 @@ export function mountTeach(root, { hooks = {} } = {}) {
     emojiBtn.textContent = draft.emoji;
     clear(offer);
     sound('success');
-    renderFilm();
+    changed();
   }
 
   async function save() {
-    if (!draft.frames.length) return;
+    if (nothingYet()) return;
     const file = await attempt(() => window.playground.files('saveMotion', motion()));
     if (!file) return;
     sound('success');
@@ -221,12 +237,13 @@ export function mountTeach(root, { hooks = {} } = {}) {
           h('button', { class: 'btn', onclick: open }, `📂 ${t('teach.open')}`),
           h('button', { class: 'btn', onclick: save }, `💾 ${t('teach.save')}`))),
       offer,
-      film,
-      h('div', { class: 'playbar' },
-        h('button', { class: 'btn btn-primary btn-big', onclick: play }, `▶ ${t('teach.play')}`),
-        tryBtn,
-        loopBtn, speedRow,
-        h('button', { class: 'btn btn-danger', onclick: () => { sound('boop'); attempt(() => api('stopMotion')); } }, `⏹ ${t('teach.stop')}`))));
+      film),
+    h('div', { class: 'playbar' },
+      h('button', { class: 'btn btn-primary btn-big', onclick: play }, `▶ ${t('teach.play')}`),
+      tryBtn,
+      loopBtn, speedRow,
+      h('button', { class: 'btn btn-danger', onclick: () => { sound('boop'); attempt(() => api('stopMotion')); } }, `⏹ ${t('teach.stop')}`),
+      count));
   root.append(view);
 
   // Enter = snap, so both hands can hold the servos; a focused button or text box keeps its own Enter.

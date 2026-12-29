@@ -169,7 +169,7 @@ function renderDetail() {
     if (!st.connected) mode = tr('😥 제어기가 대답 안 함');
     else if (st.mode === 'walking') mode = `🚶 ${walkingText(st.walk)}`;
     else if (st.mode === 'motion') mode = tr('🎬 {n}번 모션', { n: st.playing_motion });
-    else mode = tr('🧍 쉬는 중');
+    else mode = tr('🧍 가만히 있어요');
     if (st.mapping) mode += ` · ${tr('🗺️ 지도 그리는 중')}`;
     if (st.simulated) mode += ` · ${tr('🎮 가상')}`;
   }
@@ -870,9 +870,14 @@ function setupButtons() {
     if (!(await ask([tr('이렇게 로봇에 저장할까요?'), h('br'), text], { emoji: '📏' }))) return null;
     return call('fleetSetWalk', id, setting);
   }));
-  const motionNo = () => Number($('fleet-motion-no').value);
-  $('fleet-motion-play').addEventListener('click', withRobot((id) => call('fleetMotion', id, motionNo(), false)));
-  $('fleet-motion-ready').addEventListener('click', withRobot((id) => call('fleetMotion', id, motionNo(), true)));
+  const playMotionNo = (ready) => withRobot((id) => {
+    const n = $('fleet-motion-no').value.trim();
+    if (n) return call('fleetMotion', id, Number(n), ready);
+    toast(tr('몇 번 모션인지 번호를 적어 주세요.')); // emptied is not number 0
+    return null;
+  });
+  $('fleet-motion-play').addEventListener('click', playMotionNo(false));
+  $('fleet-motion-ready').addEventListener('click', playMotionNo(true));
   $('fleet-motion-stop').addEventListener('click', withRobot((id) => call('fleetMotion', id, -1, false)));
   $('fleet-torque-on').addEventListener('click', withRobot((id) => call('fleetTorque', id, true)));
   $('fleet-torque-off').addEventListener('click', withRobot(async (id) => {

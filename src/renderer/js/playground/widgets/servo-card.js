@@ -52,10 +52,12 @@ export function createServoCard(id, { compact = false } = {}) {
   const badge = h('div', { class: 'badge' });
   const hint = h('div', { class: 'card-hint' });
 
+  const torqueNow = h('span', {});
+  const torqueNext = h('small', {});
   const torqueBtn = h('button', { class: 'toggle', onclick: () => {
     sound('click');
     attempt(() => api('torque', id, !latest?.strong));
-  } });
+  } }, torqueNow, torqueNext);
 
   const quick = h('div', { class: 'quick-row' }, [-90, 0, 90].map((deg) =>
     h('button', { class: 'btn btn-small', onclick: () => { sound('click'); dial.setGoal(deg); attempt(() => api('move', id, deg, state.settings.speedMs)); } },
@@ -124,8 +126,9 @@ export function createServoCard(id, { compact = false } = {}) {
     if (!s.strong && !dial.isDragging()) dial.setGoal(null);
     el.style.setProperty('--led', LED_CSS[s.color]);
     mood.textContent = s.mood;
-    torqueBtn.textContent = s.strong ? `💪 ${t('card.isStrong')}` : `😴 ${t('card.isRelaxed')}`; // how it is now, not what a click does
-    torqueBtn.title = t(s.strong ? 'card.strongTip' : 'card.relaxedTip');
+    // How it is now, and below it what a press does.
+    torqueNow.textContent = s.strong ? `💪 ${t('card.isStrong')}` : `😴 ${t('card.isRelaxed')}`;
+    torqueNext.textContent = t(s.strong ? 'card.strongTip' : 'card.relaxedTip');
     torqueBtn.classList.toggle('on', s.strong);
     hint.textContent = s.online && !s.strong ? (isSim() ? `🖐️ ${t('card.hand')}` : `✋ ${t('card.handReal')}`) : '';
     colorRow.querySelectorAll('.color-dot').forEach((d) => d.classList.toggle('active', d.dataset.color === s.color));

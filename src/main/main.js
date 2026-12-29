@@ -89,8 +89,12 @@ function askBeforeLeaving(win) {
     asking = false;
     if (win.isDestroyed()) return;
     agreed[why] = response === 1;
-    if (agreed[why]) go();
-    else Object.assign(agreed, { busy: false, unsaved: false });
+    if (agreed[why]) {
+      go();
+      return;
+    }
+    Object.assign(agreed, { busy: false, unsaved: false });
+    backend?.services.studio.updater?.stay();
   };
   win.on('close', (event) => {
     closing = agreed.busy || !backend?.services.studio.busy;

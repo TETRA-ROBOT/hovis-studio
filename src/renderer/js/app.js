@@ -26,8 +26,9 @@ export const state = {
   selectedJoint: -1,
   connection: null,
   live: false,
-  playing: null,     // { start, from, loop }
+  playing: null,     // { motion, resolve, raf, onlyShow }
   running: false,    // a block program
+  stored: new Set(), // 'motion', 'task': what the robot does from its own memory. The app cannot see the end, so it stands here until somebody stops it
 };
 
 export const viewer = new Viewer($('viewer'));
@@ -290,11 +291,14 @@ export function activeMotion() {
   return state.motions[state.active]?.motion || null;
 }
 
+/** A motion block knows its motion by this: names change, and other robots bring other lists. */
+const newKey = () => `m${Math.random().toString(36).slice(2, 12)}`;
+
 /** Adds a ready-made motion to the list and selects it. @param {string} name @param {any} motion @param {{ own?: boolean }} [o] own: the user made it (a kit's demo can be had again) */
 export function addMotion(name, motion, { own = false } = {}) {
-  state.motions.push({ name, file: '', motion, dirty: true, own });
+  state.motions.push({ key: newKey(), name, file: '', motion, dirty: true, own });
   state.active = state.motions.length - 1;
-  state.frame = 0;
+  state.frame = -1; // the robot stands in another pose: a card that looked chosen would be overwritten with it
   renderMotions();
   renderFrames();
   emit('motions');
@@ -307,7 +311,7 @@ function newMotion() {
     name: '', axes: n, kind: 2, header: new Array(41).fill(0), trailer: [70, 69],
     sourceFrames: 1, frames: [{ flag: 1, positions: state.pose.slice(0, n), time: 1000, delay: 0, extra: new Array(30).fill(0) }],
   };
-  state.motions.push({ name: tr('새 모션 {n}', { n: state.motions.length + 1 }), file: '', motion, dirty: true, own: false });
+  state.motions.push({ key: newKey(), name: tr('새 모션 {n}', { n: state.motions.length + 1 }), file: '', motion, dirty: true, own: false });
   state.active = state.motions.length - 1;
   state.frame = 0;
   renderMotions();
@@ -323,7 +327,7 @@ async function openMotions() {
       skipped += 1;
       continue;
     }
-    state.motions.push({ name: f.motion.name, file: f.file, motion: f.motion, dirty: false });
+    state.motions.push({ key: newKey(), name: f.motion.name, file: f.file, motion: f.motion, dirty: false });
     state.active = state.motions.length - 1;
   }
   if (skipped) toast(tr('관절 수가 지금 로봇({axes}축)과 다른 모션 {n}개는 열지 않았어요.', { axes: state.robot?.motorCount, n: skipped }), true);
@@ -406,10 +410,18 @@ function renderFrames() {
     const [time, delay] = el.querySelectorAll('input');
     time.title = tr('이 자세까지 가는 시간 (ms)');
     delay.title = tr('다음 프레임까지 더 기다리는 시간 (ms, 음수면 겹쳐서 시작)');
-    time.addEventListener('change', () => { f.time = Math.max(0, Number(time.value) || 0); markDirty(); updateTime(); });
-    delay.addEventListener('change', () => { f.delay = Number(delay.value) || 0; markDirty(); updateTime(); });
+    const edit = (box, field, least) => box.addEventListener('change', () => {
+      if (box.value.trim()) {
+        f[field] = Math.max(least, Number(box.value));
+        markDirty();
+        updateTime();
+      }
+      box.value = String(f[field]); // emptied is not 0
+    });
+    edit(time, 'time', 0);
+    edit(delay, 'delay', -5000);
     el.addEventListener('click', (e) => {
-      if (e.target.tagName === 'INPUT') return;
+      if (e.target.tagName === 'INPUT' && i === state.frame) return; // a pose on its way into this card stays
       selectFrame(i);
     });
     host.append(el);
@@ -453,7 +465,7 @@ function updateFrame() {
 
 function copyFrame() {
   const m = activeMotion();
-  if (!m || state.frame < 0) return;
+  if (!m || state.frame < 0) return toast(tr('먼저 아래에서 프레임을 골라 주세요.'));
   const f = m.frames[state.frame];
   m.frames.splice(state.frame + 1, 0, { ...f, positions: f.positions.slice(), extra: (f.extra || []).slice() });
   state.frame += 1;
@@ -463,7 +475,7 @@ function copyFrame() {
 
 function deleteFrame() {
   const m = activeMotion();
-  if (!m || state.frame < 0) return;
+  if (!m || state.frame < 0) return toast(tr('먼저 아래에서 프레임을 골라 주세요.'));
   m.frames.splice(state.frame, 1);
   state.frame = Math.min(state.frame, m.frames.length - 1);
   markDirty();
@@ -493,10 +505,6 @@ function scrubTo(t) {
   updateTime(t);
 }
 
-/**
- * Plays a motion in the 3D view and, when "진짜 로봇도 같이" is on, on the robot frame by frame.
- * @param {any} motion @param {{ loop?: boolean }} [opts] @returns {Promise<void>} resolves at the end
- */
 /**
  * Plays a motion on the 3D robot, and on the real one when it moves along.
  * @param {any} motion @param {{ loop?: boolean, onlyShow?: boolean }} [opts] onlyShow: the robot plays it by itself, this is the picture of it
@@ -670,7 +678,7 @@ const TABS = [...STUDIO_TABS, 'joints', 'fleet'];
 export function showTab(name) {
   for (const tab of TABS) $(`tab-${tab}`).classList.toggle('hidden', tab !== name);
   $('area-studio').dataset.tab = name ?? '';
-  if (!STUDIO_TABS.includes(name)) stopMoving(); // out of sight, nobody is left to stop the robot
+  if (!STUDIO_TABS.includes(name)) stopMoving(); // out of sight. What the robot does by itself goes on: the space bar ends that everywhere
   emit('tab', name);
   if (name) setTimeout(() => viewer.resize(), 0);
 }
@@ -717,16 +725,18 @@ $('frame-copy').addEventListener('click', copyFrame);
 $('frame-delete').addEventListener('click', deleteFrame);
 $('play-btn').addEventListener('click', () => {
   const m = activeMotion();
-  if (m?.frames.length) playMotion(m, { loop: $('loop-toggle').checked });
+  if (!m?.frames.length) return;
+  stopMoving(); // a block program, too: one thing at a time
+  playMotion(m, { loop: $('loop-toggle').checked });
 });
-$('pause-btn').addEventListener('click', stopPlayback);
+$('pause-btn').addEventListener('click', () => stopMoving(true));
 document.addEventListener('keydown', (e) => { // the space bar means stop, as in every area
-  if (e.code !== 'Space' || !(state.playing || state.running) || isTyping() || isModalOpen()) return;
+  if (e.code !== 'Space' || !(state.playing || state.running || state.stored.size) || isTyping() || isModalOpen()) return;
   e.preventDefault();
   stopMoving(true);
 }, true);
 // A clicked button would keep the space bar for itself, and start again what has just ended.
-for (const id of ['play-btn', 'prog-run', 'build-demo']) $(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });
+for (const id of ['play-btn', 'prog-run', 'build-demo', 'play-motion', 'play-ready', 'task-run']) $(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });
 $('scrub').addEventListener('input', () => {
   stopPlayback();
   const m = activeMotion();

@@ -38,14 +38,16 @@
   .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .box-head { display: flex; align-items: center; gap: 6px; font-weight: 600; }
   .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .motion-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+  .motion-side { display: flex; flex-direction: column; gap: 10px; flex: 1 0 auto; }
   .motion-list { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow: auto; }
   .motion-list li { padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; gap: 6px; }
   .motion-list li.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .motion-list li .dirty { color: var(--warn); }
   #motion-shelf { margin: 0; }
   #motion-shelf:empty { display: none; }
-  .joints-box { flex: 1; min-height: 0; }
+  /* The sliders are what this screen is for: in a low window the panel scrolls, they do not shrink away. */
+  .joints-box { flex: 1 0 250px; min-height: 0; }
+  .joints-box .box-head { flex-wrap: wrap; }
   .joint-list { overflow: auto; display: flex; flex-direction: column; gap: 2px; }
   .joint { display: grid; grid-template-columns: 28px 92px 1fr 58px; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 8px; }
   .joint.selected { background: var(--accent-soft); }
@@ -152,14 +154,14 @@
 
   /* 영점 보정 */
   &[data-tab='calib'] .timeline { display: none; }
-  &[data-tab='calib'] main { grid-template-columns: minmax(0, 1fr) clamp(380px, 32vw, 470px); }
+  &[data-tab='calib'] main { grid-template-columns: minmax(0, 1fr) clamp(420px, 32vw, 470px); }
   .calib-box { flex: 1 0 290px; min-height: 0; }
   .calib-scroll { overflow: auto; min-height: 0; flex: 1; }
-  .calib-table td, .calib-table th { padding: 3px 6px; font-variant-numeric: tabular-nums; }
-  .calib-table td, .calib-table th { white-space: nowrap; }
+  .calib-table td, .calib-table th { padding: 3px 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .calib-table td:first-child, .calib-table th:first-child { width: 24px; }
   .calib-table td:nth-child(3), .calib-table .why { white-space: normal; }
-  .calib-table td:nth-child(3) { min-width: 7.5em; }
-  .calib-table td, .calib-table th { padding-left: 4px; padding-right: 4px; }
+  .calib-table td:nth-child(3) { min-width: 6.5em; }
+  .calib-table th { font-size: 12px; }
   .calib-table tr { cursor: pointer; }
   .calib-table tr.sel td { background: #f2f6ff; }
   .calib-table td.bad { color: var(--bad); font-weight: 600; }

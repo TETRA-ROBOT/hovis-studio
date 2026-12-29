@@ -1,5 +1,5 @@
 // "조립하기": step-by-step assembly for the built-in kits, a servo ID table and a demo motion.
-import { state, on, toast, setPose, homePose, playMotion, stopPlayback, addMotion, viewer, jointLabel, robotName } from './app.js';
+import { state, on, toast, setPose, homePose, playMotion, stopMoving, addMotion, viewer, jointLabel, robotName } from './app.js';
 import { degToRaw } from './viewer.js';
 import { onLanguage } from './common/i18n.js';
 import { pickText, tr } from './tr.js';
@@ -88,7 +88,7 @@ export function setupBuildTab() {
     if (!m) return toast(tr('이 로봇에는 시범 동작이 없어요.'), true);
     step = kit().steps?.length || 0;
     render();
-    stopPlayback();
+    stopMoving();
     setPose(homePose());
     playMotion(m);
   });
