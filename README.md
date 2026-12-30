@@ -24,7 +24,7 @@
 | 📂 DR-SIM 호환 | DR-SIM 의 로봇 파일(`.dhf`)과 3D 부품(`.dat`)을 그대로 읽고, 모션 파일(`.dmt`)을 읽고 써요. DR-SIM 이 만든 `.dmt` 를 열었다 저장하면 바이트까지 똑같아요. |
 | 🧩 블록 프로그래밍 | Blockly 블록으로 "모션 재생", "관절 움직이기", "기다리기", "반복" 등을 조립해 3D 로봇으로 먼저 실행해 봐요. |
 | ⬇️ 로봇에 넣기 | USB 케이블로 연결한 DRC-005T 에 모션을 직접 다운로드하고, 로봇에 저장된 모션·태스크를 실행/정지해요. 힘주기·힘빼기도 돼요. |
-| 🤖 진짜 로봇과 같이 움직이기 | 체크하면 3D 로봇이 먼저 실제 로봇과 같은 자세가 되고, 그다음부터 3D 로봇을 움직일 때 실제 로봇도 따라 움직여요. 처음에 자세가 많이 다르면 천천히 따라와요. |
+| 🤖 진짜 로봇과 같이 움직이기 | 체크하면 3D 로봇이 먼저 실제 로봇과 같은 자세가 되고, 그다음부터 3D 로봇을 움직일 때 실제 로봇도 따라 움직여요. 처음에 자세가 많이 다르면 천천히 따라와요. 고른 모델과 다른 로봇이 연결돼 있으면 움직이지 않고 알려 줘요. |
 | 🔍 로봇 찾기 | 컴퓨터에 꽂힌 포트를 하나씩 확인해서 로봇(DRC-005T)이 대답하는 포트와 통신 속도로 바로 연결해요. 상태만 물어봐서 로봇은 움직이지 않아요. |
 | 🤖 진짜 로봇으로 자세 만들기 | 모션 탭의 순서 안내를 따라 연결 → 힘빼기 → 손으로 자세 잡기 → 📥 현재 자세 읽기(바로 프레임 추가) → 힘주기 를 버튼으로 해요. 읽기는 DR-SIM 의 로봇 자세 캡처와 같은 방식이에요. |
 | 🧪 가상 로봇 | 로봇이 없어도 "가상 로봇"으로 연결해 다운로드 과정을 연습할 수 있어요. |
@@ -182,7 +182,7 @@ HOVIS 로봇의 3D 모델은 휴림에이텍 로봇사업부의 DR-SIM 에 들�
 
 단종된 HOVIS Eco Plus, HOVIS Genie, GENIBO SD·Edu 는 목록에서 뺐어요.
 
-DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.kr)의 소프트웨어 메뉴에 있어요. 설치 폴더 이름은 예전 회사 이름(`Dongbu Robot`)으로 만들어져요.
+DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](http://www.hovis.co.kr)의 소프트웨어 메뉴에 있어요. 설치 폴더 이름은 예전 회사 이름(`Dongbu Robot`)으로 만들어져요.
 
 ## 설치
 
@@ -211,6 +211,26 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](https://hovis.co.k
 - **관제의 실제 ROS 검증**: 길찾기(nav2)·지도 그리기(slam_toolbox)는 가짜 로봇과 ROS 를 흉내 낸 시험으로만 확인했어요. 실제 ROS 2 Jazzy 와 로봇에서는 아직 시험하지 못해서, nav2 설정은 로봇에 맞춰 고쳐야 할 수 있어요.
 - **실제 로봇 검증**: 다운로드 절차는 DR-SIM 을 분석해 그대로 구현했고 가상 로봇으로 시험했지만, 실제 DRC-005T 로봇에서는 아직 시험하지 못했어요. 처음 쓰실 때는 중요한 모션을 DR-SIM 으로 백업해 두세요.
 - **Windows 에서 켜 보기**: 놀이터를 합친 지금 버전은 Ubuntu 에서만 시험했어요. Windows 와 설치 파일로 만든 앱에서는 아직 확인하지 못했어요. 화면 배율이 125%, 150% 일 때의 다이얼과 카드 크기도요.
+
+## 더 알아보기
+
+| 용도 | 주소 |
+|:--|:--|
+| 제품 소개·데모 | [tetra-robot.github.io](https://tetra-robot.github.io/) |
+| HOVIS·HerkuleX 자료실 | [hovis.co.kr](http://www.hovis.co.kr) |
+| 홈페이지 | [www.hyulimatech.co.kr](https://hyulimatech.co.kr/) |
+| YouTube | [채널 바로가기](https://www.youtube.com/channel/UCZTXzgIu6t9ZUQBHAdPTGMg) |
+
+PC에서 보고 있으면 휴대폰 카메라로 찍어서 바로 열 수 있어요. 앱의 처음 화면에도 있어요.
+
+<table>
+  <tr>
+    <td align="center"><a href="https://tetra-robot.github.io/"><img src="src/renderer/images/qr/tetra.svg" alt="제품 소개·데모 QR 코드" width="164"></a><br><sub>제품 소개·데모</sub></td>
+    <td align="center"><a href="http://www.hovis.co.kr"><img src="src/renderer/images/qr/hovis.svg" alt="HOVIS·HerkuleX 자료실 QR 코드" width="164"></a><br><sub>HOVIS·HerkuleX 자료실</sub></td>
+    <td align="center"><a href="https://hyulimatech.co.kr/"><img src="src/renderer/images/qr/hyulim.svg" alt="휴림에이텍 홈페이지 QR 코드" width="164"></a><br><sub>휴림에이텍 홈페이지</sub></td>
+    <td align="center"><a href="https://www.youtube.com/channel/UCZTXzgIu6t9ZUQBHAdPTGMg"><img src="src/renderer/images/qr/youtube.svg" alt="YouTube 채널 QR 코드" width="164"></a><br><sub>YouTube 채널</sub></td>
+  </tr>
+</table>
 
 ## 개발
 

@@ -47,6 +47,8 @@ export const ko = {
   'home.step.blocks': '블록으로 코딩하기', 'home.step.blocks.d': '블록을 쌓아서 로봇에게 일을 시켜요',
   'home.step.joints': '로봇 한 대 움직이기', 'home.step.joints.d': '사람 로봇과 로봇팔의 관절을 조절해요',
   'home.direct': '찾는 화면이 있다면',
+  'home.links': '더 알아보기', 'home.links.d': '휴대폰 카메라로 찍거나 눌러서 열어요', 'home.links.qr': '{name} QR 코드',
+  'home.link.tetra': '제품 소개·데모', 'home.link.hovis': 'HOVIS·HerkuleX 자료실', 'home.link.hyulim': '휴림에이텍 홈페이지', 'home.link.youtube': 'YouTube 채널',
 
   /* playground motion on a 3D robot */
   'bridge.title': '어떤 로봇에 입혀 볼까요?',
@@ -148,6 +150,8 @@ export const en = {
   'home.step.blocks': 'Code with blocks', 'home.step.blocks.d': 'Stack blocks to tell the robot what to do',
   'home.step.joints': 'Move a whole robot', 'home.step.joints.d': 'Control the joints of a humanoid and an arm',
   'home.direct': 'Looking for something?',
+  'home.links': 'Find out more', 'home.links.d': 'Scan with a phone camera, or click to open', 'home.links.qr': 'QR code: {name}',
+  'home.link.tetra': 'Products and demos', 'home.link.hovis': 'HOVIS and HerkuleX downloads', 'home.link.hyulim': 'HYULIM A-TECH website', 'home.link.youtube': 'YouTube channel',
 
   'bridge.title': 'Which robot should dance it?',
   'bridge.desc': 'This move was made with {n} servos. Robots with a similar number of joints come first.',

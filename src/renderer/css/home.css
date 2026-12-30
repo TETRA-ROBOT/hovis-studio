@@ -60,6 +60,17 @@
   .home-direct button { border: 0; background: none; padding: 7px 11px; border-radius: 10px; color: #333a56; font-weight: 600; cursor: pointer; }
   .home-direct button:hover { background: rgba(255, 255, 255, .85); }
   .home-direct .home-last { background: #fff; }
+
+  /* pages of the makers; the QR codes keep a white edge so phones can read them */
+  .home-links { display: grid; grid-template-columns: minmax(130px, .8fr) repeat(4, minmax(0, 1fr)); align-items: center; gap: 12px; }
+  .home-links p { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: #5d6480; word-break: keep-all; }
+  .home-links p b { font-size: 16px; color: #2b2d42; }
+  .home-links a { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border: 1px solid #dfe4f2; border-radius: 14px; background: #fff; color: #2b2d42; text-decoration: none; }
+  .home-links a:hover { border-color: #6d5bee; }
+  .home-links img { width: 92px; height: 92px; flex: none; }
+  .home-links a span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .home-links a b { font-size: 14px; line-height: 1.35; word-break: keep-all; }
+  .home-links small { font-size: 12px; color: #5d6480; overflow-wrap: anywhere; }
 }
 @keyframes home-blink { 50% { opacity: .35; } }
 
@@ -74,6 +85,10 @@
     .home-step b { margin-top: 8px; font-size: 15px; }
     .home-desc { font-size: 13px; }
     .home-bubble { font-size: 14px; padding: 9px 14px; }
+    .home-links { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; }
+    .home-links p { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 10px; }
+    .home-links a { gap: 6px; padding: 6px 8px 6px 4px; }
+    .home-links a b { font-size: 13.5px; }
   }
 }
 @media (prefers-reduced-motion: reduce) {

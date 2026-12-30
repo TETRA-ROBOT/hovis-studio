@@ -18,6 +18,14 @@ export const STEPS = [
 /** For people who know what they are looking for. */
 const DIRECT = [['studio', 'build', '🔧'], ['studio', 'calib', '🎯'], ['studio', 'robot', '⬇️'], ['robot', 'fleet', '🛰️'], ['play', 'care', '🛠️']];
 
+/** Pages of the makers. The QR codes are for a phone; a click opens the page on this computer. */
+const LINKS = [
+  ['tetra', 'https://tetra-robot.github.io/', 'tetra-robot.github.io'],
+  ['hovis', 'http://www.hovis.co.kr', 'hovis.co.kr'],
+  ['hyulim', 'https://hyulimatech.co.kr/', 'www.hyulimatech.co.kr'],
+  ['youtube', 'https://www.youtube.com/channel/UCZTXzgIu6t9ZUQBHAdPTGMg', 'youtube.com'],
+];
+
 export const isDone = (name) => Boolean(prefs.progress?.[name]);
 
 /** A step was done for the first time. @returns {boolean} true when it is news */
@@ -106,5 +114,11 @@ export function renderHome(root, o) {
     h('nav', { class: 'home-direct', 'aria-label': t('home.direct') }, h('span', {}, t('home.direct')),
       last && !STEPS.some((s) => s.to[1] === last.tab && s === next) && last.tab !== 'connect'
         ? h('button', { class: 'home-last', onclick: () => o.go(last.area, last.tab) }, `↩ ${t('home.last', { place: o.placeName(last) })}`) : null,
-      DIRECT.map(([area, tab, emoji]) => h('button', { onclick: () => o.go(area, tab) }, `${emoji} ${o.placeName({ area, tab })}`)))));
+      DIRECT.map(([area, tab, emoji]) => h('button', { onclick: () => o.go(area, tab) }, `${emoji} ${o.placeName({ area, tab })}`))),
+
+    h('section', { class: 'home-links', 'aria-label': t('home.links') },
+      h('p', {}, h('b', {}, t('home.links')), h('span', {}, t('home.links.d'))),
+      LINKS.map(([name, href, shown]) => h('a', { href, target: '_blank', rel: 'noopener' },
+        h('img', { src: `images/qr/${name}.svg`, alt: t('home.links.qr', { name: t(`home.link.${name}`) }) }),
+        h('span', {}, h('b', {}, t(`home.link.${name}`)), h('small', {}, shown)))))));
 }

@@ -45,7 +45,8 @@ function electronHost(getWindow) {
     },
     pickFolder: async ({ title }) => (await open({ title, properties: ['openDirectory'] }))[0] ?? null,
     async openExternal(url) {
-      if (!/^https:\/\//i.test(url)) throw Object.assign(new Error(`not a web page: ${url}`), { code: 'bad_link' });
+      // hovis.co.kr has no https
+      if (!/^https:\/\//i.test(url) && !/^http:\/\/www\.hovis\.co\.kr(\/|$)/i.test(url)) throw Object.assign(new Error(`not a web page: ${url}`), { code: 'bad_link' });
       await shell.openExternal(url);
     },
   };
