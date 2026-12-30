@@ -1,7 +1,7 @@
 // "영점 보정": hold the robot in the 3D model's home pose, read every servo, and store how far each
 // one is off in the servo itself (HerkuleX calibration difference). Works over the USB link to the
 // DRC-005T or through a 관제 robot's hovis_node.
-import { state, on, toast, showError, viewer, homePose, setPose, jointLabel, followRobot } from './app.js';
+import { state, on, toast, showError, viewer, homePose, setPose, jointLabel, followRobot, checkRobot } from './app.js';
 import { rawToDeg } from './viewer.js';
 import { confirmBox } from './common/ui.js';
 import { onLanguage } from './common/i18n.js';
@@ -192,6 +192,7 @@ function setupButtons() {
     viewer.view('front');
   });
   $('calib-pose').addEventListener('click', () => work(tr('기본 자세로 보내는 중…'), async () => {
+    await checkRobot(); // before the torque comes on
     const targets = calib.rows.map((r) => ({ id: r.id, position: Math.max(0, Math.min(1023, r.target)) }));
     await api.call('torque', true);
     await api.call('livePose', targets, 1500);
@@ -205,6 +206,7 @@ function setupButtons() {
   }));
   $('calib-apply').addEventListener('click', () => work(tr('영점을 맞추는 중… 자세를 그대로 잡고 있어 주세요.'), async () => {
     const picked = calib.rows.filter((r) => r.picked);
+    if (isUsb()) await checkRobot();
     if (!(await confirmBox(tr('서보 {n}개의 영점을 지금 자세에 맞춰 서보 안에 저장할까요? 로봇을 3D 와 같은 자세로 잡고 있어야 해요.', { n: picked.length }), { emoji: '🎯' }))) {
       $('calib-state').textContent = '';
       return;

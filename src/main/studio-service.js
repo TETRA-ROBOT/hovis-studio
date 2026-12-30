@@ -13,6 +13,7 @@ const dmt = require('../core/dmt');
 const drc = require('../core/drc');
 const boot = require('../core/bootloader');
 const { Glide } = require('../core/glide');
+const match = require('../core/robot-match');
 const { Fleet } = require('./fleet');
 const cal = require('../core/calibration');
 
@@ -20,7 +21,7 @@ const METHODS = [
   'getSettings', 'addDrsimFolder', 'removeDrsimFolder', 'listRobots', 'loadRobot',
   'openMotion', 'saveMotion', 'openProgram', 'saveProgram',
   'listPorts', 'findRobot', 'connect', 'disconnect', 'connection',
-  'livePose', 'readPose', 'playMotion', 'stopMotion', 'buzz', 'torque', 'playTask',
+  'livePose', 'readPose', 'checkRobot', 'playMotion', 'stopMotion', 'buzz', 'torque', 'playTask',
   'robotMotions', 'download',
   'fleetList', 'fleetAdd', 'fleetRemove', 'fleetConnect', 'fleetDisconnect', 'fleetWatch', 'fleetDrive',
   'fleetStop', 'fleetMotion', 'fleetTorque', 'fleetMapping', 'fleetSaveMap', 'fleetResetPose', 'saveMapImage',
@@ -394,7 +395,7 @@ class StudioService {
   /** @param {number[]} ids */
   async locate(ids) {
     await this.withLink(async (link) => {
-      const at = await link.readPositions(ids);
+      const at = await this.readChosen(link, ids);
       // Servos of the virtual robot are nowhere until they are moved: they may start anywhere.
       if (link instanceof VirtualDrc && at.every((p) => p === null)) at.fill(512);
       this.glide.know(ids, at);
@@ -408,10 +409,37 @@ class StudioService {
   async readPose(ids) {
     const list = ids.map((id) => id | 0);
     return this.withLink(async (link) => {
-      const at = await link.readPositions(list);
+      const at = await this.readChosen(link, list);
       if (at.some((p) => p !== null)) this.glide.know(list, at);
       return at;
     });
+  }
+
+  /**
+   * Throws 'wrong_robot' when another robot than the chosen one is on the cable: before something goes to it
+   * that was made for the chosen one. @param {number[]} ids all servo IDs of the chosen robot
+   */
+  async checkRobot(ids) {
+    await this.withLink((link) => this.readChosen(link, ids.map((id) => id | 0)));
+  }
+
+  /**
+   * Reads the chosen robot's servos, and asks for the ones only another robot has. Each time: the cable may
+   * have moved to another robot while the port stayed open.
+   * @param {DrcLink | VirtualDrc} link @param {number[]} ids @returns {Promise<(number | null)[]>}
+   */
+  async readChosen(link, ids) {
+    const at = await link.readPositions(ids);
+    if (link instanceof VirtualDrc) return at; // it is whatever robot was chosen
+    const others = match.ALL.filter((id) => !ids.includes(id));
+    const there = await link.readEach(others, 50); // they answer in about 16 ms
+    const present = [...ids.filter((_, k) => at[k] !== null), ...others.filter((_, k) => there[k] !== null)];
+    const info = match.otherRobot(ids, present);
+    if (info) {
+      this.glide.forget();
+      throw Object.assign(new Error('wrong_robot'), { code: 'wrong_robot', info });
+    }
+    return at;
   }
 
   /** @param {number} no @param {boolean} ready */

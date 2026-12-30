@@ -38,9 +38,19 @@ export function toast(text, bad = false) {
   bubble(text, bad ? 'error' : 'info');
 }
 
+/** @param {{ robot: string, extra: number[], missing: number[], count: number }} info see core/robot-match.js */
+function wrongRobotText({ robot, extra, missing, count }) {
+  const chosen = state.robot ? robotName(state.robot) : '';
+  const what = robot
+    ? tr('연결된 로봇은 {robot} 같아요. 그런데 "{chosen}" 모델을 골라서 멈췄어요. 위쪽 로봇 목록에서 맞는 모델을 골라 주세요.', { robot: tr(robot), chosen })
+    : tr('연결된 로봇은 "{chosen}" 모델이 아닌 것 같아요 (서보 {n}개가 대답했고, {ids}번은 이 모델에 없어요). 위쪽 로봇 목록에서 맞는 모델을 골라 주세요.', { chosen, n: count, ids: extra.join(', ') });
+  return extra.length ? what : `${what} ${tr('맞게 골랐다면 대답 없는 {ids}번 서보의 선을 확인해 주세요.', { ids: missing.join(', ') })}`;
+}
+
 export function errorText(err) {
   const code = err?.code;
   if (code === 'not_connected') return tr('먼저 로봇을 연결해 주세요.');
+  if (code === 'wrong_robot') return wrongRobotText(err.info);
   if (code === 'busy') return tr('로봇이 다른 일을 하고 있어요. 잠시 뒤에 다시 해 주세요.');
   if (code === 'port_busy') return commonErrorText({ ...err, code: 'busy' }); // another program has the port
   if (code === 'not_bootloader') return tr('로봇이 다운로드 모드로 들어가지 않았어요. 전원과 케이블, 통신 속도를 확인해 주세요.');
@@ -221,7 +231,7 @@ function renderJoints() {
     if (state.robot.family === 'hovis' && group !== lastGroup && m.nickName.includes('.')) {
       const g = document.createElement('div');
       g.className = 'group-title';
-      g.textContent = { RA: tr('오른팔'), LA: tr('왼팔'), RL: tr('오른다리'), LL: tr('왼다리'), RF: tr('오른발'), LF: tr('왼발') }[group] || group;
+      g.textContent = { RA: tr('오른팔'), LA: tr('왼팔'), RL: tr('오른다리'), LL: tr('왼다리'), R: tr('오른다리'), L: tr('왼다리'), RF: tr('오른발'), LF: tr('왼발') }[group] || group;
       list.append(g);
     }
     lastGroup = group;
@@ -611,6 +621,11 @@ async function readRobotPose(done = tr('로봇 자세를 읽었어요 (관절 {n
 }
 
 let following = 0;
+/** Rejects when another robot is connected than the chosen one. For what is about to be put into it. */
+export async function checkRobot() {
+  await api.call('checkRobot', motorIds().map(servoId));
+}
+
 /**
  * "진짜 로봇도 같이": before the real robot moves along, the 3D robot takes its pose. Otherwise the first touch of
  * a slider would send every joint to where the 3D robot happens to stand. Stays off when the robot cannot be read.
@@ -728,7 +743,7 @@ on('connection', (c) => {
 });
 $('pose-home').addEventListener('click', () => setPose(homePose(), { ms: 800 }));
 $('pose-mirror').addEventListener('click', mirrorPose);
-$('pose-read').addEventListener('click', readRobotPose);
+$('pose-read').addEventListener('click', () => readRobotPose());
 $('find-btn').addEventListener('click', findRobot);
 $('teach-find').addEventListener('click', findRobot);
 $('teach-free').addEventListener('click', () => api.call('torque', false)

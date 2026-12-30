@@ -271,6 +271,11 @@ export const EN = {
 
   // ─── app.js ───
   '먼저 로봇을 연결해 주세요.': 'Please connect a robot first.',
+  '연결된 로봇은 {robot} 같아요. 그런데 "{chosen}" 모델을 골라서 멈췄어요. 위쪽 로봇 목록에서 맞는 모델을 골라 주세요.':
+    'The connected robot seems to be a {robot}, but "{chosen}" is chosen, so this was stopped. Please choose the right model in the robot list at the top.',
+  '연결된 로봇은 "{chosen}" 모델이 아닌 것 같아요 (서보 {n}개가 대답했고, {ids}번은 이 모델에 없어요). 위쪽 로봇 목록에서 맞는 모델을 골라 주세요.':
+    'The connected robot does not seem to be "{chosen}" ({n} servos answered, and this model has no number {ids}). Please choose the right model in the robot list at the top.',
+  '맞게 골랐다면 대답 없는 {ids}번 서보의 선을 확인해 주세요.': 'If the model is right, check the cable of servo {ids}, which does not answer.',
   '로봇이 다른 일을 하고 있어요. 잠시 뒤에 다시 해 주세요.': 'The robot is busy. Please try again in a moment.',
   '로봇이 다운로드 모드로 들어가지 않았어요. 전원과 케이블, 통신 속도를 확인해 주세요.':
     'The robot did not enter download mode. Please check power, cable and baud rate.',

@@ -1,5 +1,5 @@
 // "로봇에 넣기": download motions to the DRC-005T and run what is stored there.
-import { state, on, toast, showError, playMotion, stopMoving, stopPlayback, followRobot } from './app.js';
+import { state, on, toast, showError, playMotion, stopMoving, stopPlayback, followRobot, checkRobot } from './app.js';
 import { confirmBox } from './common/ui.js';
 import { onLanguage } from './common/i18n.js';
 import { tr } from './tr.js';
@@ -63,6 +63,11 @@ async function download() {
   const picked = [...$('download-list').querySelectorAll('input:checked')].map((c) => state.motions[Number(c.dataset.index)]);
   if (!picked.length) return toast(tr('넣을 모션을 골라 주세요.'));
   if (!state.connection) return showError({ code: 'not_connected' });
+  try {
+    await checkRobot(); // motions for another robot would make this one fall
+  } catch (e) {
+    return showError(e);
+  }
   const question = tr('로봇에 있던 모션 목록을 지우고 모션 {n}개를 0번부터 새로 넣을까요? 넣는 동안 로봇이 다시 시작하고, 케이블을 빼면 안 돼요.', { n: picked.length });
   if (!(await confirmBox(question, { emoji: '⬇️' }))) return;
   $('download-progress').classList.remove('hidden');
