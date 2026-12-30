@@ -85,6 +85,10 @@ class SerialBus extends EventEmitter {
     this.port = null;
     /** @type {Buffer[] | null} replies collected by raw() */
     this.collecting = null;
+    /** Bytes heard since the last request() was sent. */
+    this.heard = 0;
+    /** The last request() got bytes, but no answer that makes sense (e.g. two servos talking at once). */
+    this.garbled = false;
   }
 
   async open() {
@@ -112,6 +116,7 @@ class SerialBus extends EventEmitter {
   }
 
   onData(chunk) {
+    this.heard += chunk.length;
     const { packets, rest } = P.parsePackets(Buffer.concat([this.buffer, chunk]));
     this.buffer = Buffer.from(rest);
     for (const p of packets) {
@@ -154,7 +159,9 @@ class SerialBus extends EventEmitter {
   request(packet, id, cmd, timeoutMs = 40) {
     return this.exclusive(() => new Promise((resolve, reject) => {
       this.buffer = Buffer.alloc(0);
-      const timer = setTimeout(() => { this.waiting = null; resolve(null); }, timeoutMs);
+      this.heard = 0;
+      this.garbled = false;
+      const timer = setTimeout(() => { this.waiting = null; this.garbled = this.heard > 0; resolve(null); }, timeoutMs);
       this.waiting = { id, cmd, resolve: (p) => { clearTimeout(timer); resolve(p); } };
       this.write(packet).catch((err) => { clearTimeout(timer); this.waiting = null; reject(err); });
     }));

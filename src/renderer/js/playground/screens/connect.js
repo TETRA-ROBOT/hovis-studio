@@ -3,6 +3,7 @@ import { attempt, clear, confirmBox, h, toast } from '../../common/ui.js';
 import { errorText, t } from '../../common/i18n.js';
 import { sound } from '../../common/sound.js';
 import { api, emit, metaOf, on, saveSettings, state } from '../state.js';
+import { clashSteps, idList } from '../widgets/clash.js';
 import { createMascot } from '../widgets/mascot.js';
 
 /**
@@ -14,15 +15,20 @@ function startSearch(run, allBaudsPath = '') {
   // job.result becomes null when the connection was dropped meanwhile
   const job = { path: allBaudsPath, progress: null, failed: false, result: null };
   state.search = job;
+  state.clashes = [];
   const off = window.playground.on('scan-progress', (progress) => { job.progress = progress; emit('search', progress); });
   job.result = run().catch((error) => {
     if (state.search === job) toast(errorText(error), 'error');
     job.failed = true;
     return [];
-  }).then((found) => {
+  }).then(async (found) => {
     off();
     if (state.search !== job) return null;
     if (job.path) return found; // servos at different speeds: the screen asks what to do with them
+    const clashes = await api('scanClashes').catch(() => []);
+    if (state.search !== job) return null;
+    state.clashes = clashes;
+    if (clashes.length) toast(t('scan.clash', { ids: idList(clashes) }), 'warn', '👯'); // also for who looks at another screen
     state.search = null;
     state.ids = found.map((f) => f.id);
     emit('ids', state.ids);
@@ -196,6 +202,7 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
     if (disposed || !found) return;
     bar.style.width = '100%';
     if (job.path) showSpeeds(job, found); // stays in state.search until the user decides
+    else if (state.clashes.length) showClash(found);
     else if (found.length) {
       sound('success');
       status.textContent = t('scan.found', { n: found.length });
@@ -204,16 +211,32 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
     } else showNone();
   }
 
+  /** Closes the connection and goes back to choosing a cable. */
+  async function goBack() {
+    if (state.connection) {
+      await api('disconnect').catch(() => undefined);
+      emit('connection', null);
+    }
+    showSerial();
+  }
+
+  /** Several servos have the same ID, so nobody can talk to them. @param {{ id: number }[]} found the others */
+  function showClash(found) {
+    sound('error');
+    const ids = idList(state.clashes);
+    clear(view).append(
+      hero('think', t('scan.clash', { ids })),
+      h('section', { class: 'panel tips' }, h('h2', {}, `👯 ${t('scan.clash', { ids })}`),
+        clashSteps(),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn', onclick: once(goBack) }, `← ${t('connect.back')}`),
+          found.length ? h('button', { class: 'btn', onclick: () => onConnected() }, `▶ ${t('scan.clashPlay', { ids: idList(found.map((f) => f.id)) })}`) : null,
+          h('button', { class: 'btn btn-primary', onclick: once(() => startSearch(() => api('scan', { quick }))) }, `🔭 ${t('scan.retry')}`))));
+  }
+
   /** @param {string} [path] set after looking at every baud rate: no port is open then */
   function showNone(path = '') {
     sound('error');
-    const goBack = async () => {
-      if (state.connection) {
-        await api('disconnect').catch(() => undefined);
-        emit('connection', null);
-      }
-      showSerial();
-    };
     const again = async () => {
       quick = false;
       if (path) await searchAllBauds(path);
@@ -237,9 +260,12 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
   function showSpeeds({ path, failed }, groups) {
     if (failed) showSerial();
     else if (!groups.length) showNone(path);
-    else if (groups.length === 1) connectAt(path, groups[0].baud, groups[0].found.map((f) => f.id));
+    else if (groups.length === 1) connectAt(path, groups[0].baud, everyId(groups[0]));
     else showMixed(path, groups);
   }
+
+  /** Also the shared IDs: the search after connecting then tells about them. */
+  const everyId = (g) => [...g.found.map((f) => f.id), ...g.clashes].sort((a, b) => a - b);
 
   function connectAt(path, baud, ids) {
     state.settings.lastBaud = baud;
@@ -267,7 +293,7 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
         if (!ok) return;
       }
       toast(t('scan.matched', { baud: toBaud }), 'ok', '⚡');
-      await connectAt(path, toBaud, groups.flatMap((g) => g.found.map((f) => f.id)));
+      await connectAt(path, toBaud, groups.flatMap(everyId));
     };
     const matchBtn = h('button', { class: 'btn btn-danger', onclick: once(match) }, matchLabel());
     sound('error');
@@ -280,12 +306,14 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
           h('strong', { class: 'baud-label' }, `⚡ ${t('scan.atBaud', { baud: g.baud })}`),
           h('div', { class: 'friends left' }, g.found.map((f) => h('div', { class: 'friend-bubble' },
             h('span', { class: 'friend-emoji' }, metaOf(f.id).emoji), h('span', {}, `#${f.id} ${f.model}`)))),
-          h('button', { class: 'btn btn-small', onclick: once(() => connectAt(path, g.baud, g.found.map((f) => f.id))) }, `▶ ${t('scan.playAt', { baud: g.baud })}`))),
+          g.clashes.length ? h('p', {}, `👯 ${t('scan.clash', { ids: idList(g.clashes) })}`) : null,
+          h('button', { class: 'btn btn-small', onclick: once(() => connectAt(path, g.baud, everyId(g))) }, `▶ ${t('scan.playAt', { baud: g.baud })}`))),
         h('div', { class: 'inline' }, target, matchBtn),
         h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => showSerial() }, `← ${t('connect.back')}`))));
   }
 
   if (state.search) follow(state.search);               // came back while it is still looking, or to what it found
+  else if (state.connection && state.clashes.length) showClash([]);
   else if (state.connection) showNone();                // connected, but nobody answered
   else if (autoSim) connect({ kind: 'sim' }).then(() => { if (!disposed && !state.connection) showChoice(); });
   else showChoice();

@@ -27,8 +27,8 @@ const QUICK_IDS = [...Array.from({ length: 21 }, (_, i) => i), 219, 253];
 const isPollPacket = (bytes) => (bytes[4] & ~P.ACK_FLAG) === P.CMD.RAM_READ && bytes[7] === P.BLOCK.START && bytes[8] === P.BLOCK.LENGTH;
 
 const METHODS = [
-  'info', 'listPorts', 'connect', 'disconnect', 'scan', 'stopScan', 'addServo',
-  'move', 'moveMany', 'spin', 'stop', 'center', 'color', 'torque', 'fix', 'handTurn',
+  'info', 'listPorts', 'connect', 'disconnect', 'scan', 'scanClashes', 'stopScan', 'addServo',
+  'move', 'moveMany', 'spin', 'stop', 'center', 'color', 'torque', 'fix', 'easeVoltage', 'handTurn',
   'reboot', 'changeId', 'factoryReset', 'setBaud', 'readGains', 'writeGains',
   'readRegisters', 'writeRegisters', 'capturePose', 'builtinMotion', 'playMotion', 'stopMotion',
   // expert lab (modelled on HerkuleX Manager)
@@ -225,12 +225,18 @@ class ServoService {
     }));
   }
 
+  /** IDs that several servos share, from the last scan. */
+  scanClashes() { return [...(this.client?.clashes ?? [])]; }
+
   stopScan() { this.scanStop = true; }
 
   async addServo(id, model) {
     const client = this.requireClient();
     return this.exclusive(async () => {
-      if (!(await client.ping(id, 60))) throw new BusError('no_answer', `servo ${id} did not answer`);
+      if (!(await client.ping(id, 60))) {
+        if (await client.isClash(id)) throw new BusError('id_clash', `several servos have ID ${id}`);
+        throw new BusError('no_answer', `servo ${id} did not answer`);
+      }
       return client.add(id, model || null);
     });
   }
@@ -242,6 +248,7 @@ class ServoService {
   color(id, name) { return this.requireClient().color(id, name); }
   torque(id, strong) { return this.requireClient().torque(id, strong); }
   fix(id) { return this.requireClient().fix(id); }
+  easeVoltage(id) { return this.exclusive(() => this.requireClient().easeVoltage(id)); }
   center(ms) { this.player.stop(); return this.requireClient().center(ms); }
   stop() { this.player.stop(); return this.requireClient().stop(null); }
 
@@ -377,16 +384,16 @@ class ServoService {
     return this.inTurn(async (superseded) => {
       const stop = () => this.scanStop || superseded(); // somebody else wants the port, or a connection
       await this.closeBus();
-      /** @type {{ baud: number, found: { id: number, model: string }[] }[]} */
+      /** @type {{ baud: number, found: { id: number, model: string }[], clashes: number[] }[]} */
       const results = [];
       for (let b = 0; b < list.length && !stop(); b += 1) {
-        const found = await this.atBaud(String(path), list[b], (client) => client.scan({
+        const { found, clashes } = await this.atBaud(String(path), list[b], async (client) => ({ found: await client.scan({
           ids, shouldStop: stop,
           onProgress: (id, hits, done) => this.emit('scan-progress', {
             id, baud: list[b], done: b * ids.length + done, total, found: [...hits],
           }),
-        }));
-        if (found.length) results.push({ baud: list[b], found });
+        }), clashes: client.clashes }));
+        if (found.length || clashes.length) results.push({ baud: list[b], found, clashes });
       }
       return results;
     });

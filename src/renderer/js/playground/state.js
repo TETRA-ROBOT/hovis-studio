@@ -12,6 +12,7 @@ export const state = {
   states: new Map(),          // id -> latest ServoState
   opening: false,             // a connection is being opened
   search: null,               // the search for friends that is going on (see screens/connect.js)
+  clashes: [],                // ids that several servos share, from the last search
   playing: '',                // the built-in motion being played, or 'draft' for one's own
   spinning: new Map(),        // id -> speed of the servos turning like a wheel
   settings: prefs,

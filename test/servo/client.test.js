@@ -62,6 +62,34 @@ test('relaxed servo turns by (virtual) hand; problems show up and get fixed', as
   assert.deepEqual((await client.readState(1)).problems, []);
 });
 
+test('easeVoltage raises the limit in RAM only, clears the alarm and leaves the torque alone', async () => {
+  const { bus, client } = world();
+  await client.scan({ last: 3 });
+  const [servo] = bus.servos;
+  const alarm = (min, max) => { servo.ram.set([min, max], P.RAM.MIN_VOLTAGE); servo.ram[P.RAM.STATUS_ERROR] = 0x01; };
+  servo.eep.set([91, 95], 12);
+  alarm(91, 95); // the virtual supply is 99..101 counts
+  assert.deepEqual((await client.readState(1)).problems, ['power']);
+  const { maxVolts } = await client.easeVoltage(1);
+  const state = await client.readState(1);
+  assert.deepEqual(state.problems, []);
+  assert.equal(state.strong, false);
+  const limit = servo.ram[P.RAM.MAX_VOLTAGE];
+  assert.ok(limit >= 106 && limit <= 108, String(limit));
+  assert.equal(maxVolts, Math.round(limit * 0.74) / 10);
+  assert.equal(servo.eep[13], 95);
+  await client.ramToEep(1);
+  assert.equal(servo.eep[13], 95, 'saving other settings does not keep the raised limit');
+
+  alarm(110, 137);
+  await assert.rejects(client.easeVoltage(1), /voltage_low/);
+  assert.equal(servo.ram[P.RAM.STATUS_ERROR], 0x01);
+  servo.refreshRam = () => { servo.ram[P.RAM.VOLTAGE] = 160; }; // 11.8 V
+  alarm(91, 137);
+  await assert.rejects(client.easeVoltage(1), /voltage_high/);
+  assert.equal(servo.ram[P.RAM.MAX_VOLTAGE], 137);
+});
+
 test('changeId, gains and factory reset', async () => {
   const { client } = world();
   await client.scan({ last: 3 });

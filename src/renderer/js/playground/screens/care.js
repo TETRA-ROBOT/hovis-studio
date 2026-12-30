@@ -1,8 +1,10 @@
 // Care: check-up, name tag (ID), restart, find friends. Expert tools live in care-expert.js.
-import { h, attempt, confirmBox, toast } from '../../common/ui.js';
+import { h, attempt, confirmBox, modal, toast } from '../../common/ui.js';
 import { t } from '../../common/i18n.js';
 import { sound } from '../../common/sound.js';
 import { api, emit, metaOf, on, setMeta, state } from '../state.js';
+import { clashSteps, idList } from '../widgets/clash.js';
+import { easeVoltageButton } from '../widgets/ease-voltage.js';
 import { expertCards } from './care-expert.js';
 
 export function mountCare(root, { hooks = {} } = {}) {
@@ -10,6 +12,7 @@ export function mountCare(root, { hooks = {} } = {}) {
   const picker = h('div', { class: 'picker' });
   const cards = h('div', { class: 'care-grid' });
   const health = h('div', { class: 'health' });
+  let verdictKey = '';          // what the check-up says now
   const view = h('div', { class: 'care' },
     h('h2', { class: 'section-title' }, `🩺 ${t('care.pick')}`), picker, cards);
   root.append(view);
@@ -23,18 +26,23 @@ export function mountCare(root, { hooks = {} } = {}) {
 
   function renderHealth() {
     const s = state.states.get(selected);
-    if (!s) { health.replaceChildren(h('p', { class: 'muted' }, '...')); return; }
-    health.replaceChildren(
+    if (!s) { verdictKey = ''; health.replaceChildren(h('p', { class: 'muted' }, '...')); return; }
+    const now = [
       h('div', { class: 'health-mood' }, s.mood),
       h('dl', { class: 'facts' },
         h('dt', {}, t('care.model')), h('dd', {}, s.model),
         h('dt', {}, `🔋 ${t('card.power')}`), h('dd', {}, `${s.voltage.toFixed(1)} V`),
         h('dt', {}, `🌡️ ${t('card.heat')}`), h('dd', {}, `${s.heatPercent}%`),
-        h('dt', {}, `📐 ${t('card.angle')}`), h('dd', {}, `${Math.round(s.angle)}°`)),
-      s.problems.length
-        ? h('div', { class: 'problems' }, s.problems.map((c) => h('p', {}, t(`problem.${c}`))),
-          h('button', { class: 'btn btn-primary', onclick: () => { sound('success'); attempt(() => api('fix', selected)); } }, `🩹 ${t('card.fix')}`))
-        : h('p', { class: 'ok-text' }, `✅ ${t('care.healthy')}`));
+        h('dt', {}, `📐 ${t('card.angle')}`), h('dd', {}, `${Math.round(s.angle)}°`))];
+    // The states come many times a second: a button that is replaced each time would miss clicks.
+    const key = `${s.id}:${s.problems.join(',')}`;
+    if (key === verdictKey) { now.forEach((el, i) => health.children[i].replaceWith(el)); return; }
+    verdictKey = key;
+    health.replaceChildren(...now, s.problems.length
+      ? h('div', { class: 'problems' }, s.problems.map((c) => h('p', {}, t(`problem.${c}`))),
+        h('button', { class: 'btn btn-primary', onclick: () => { sound('success'); attempt(() => api('fix', s.id)); } }, `🩹 ${t('card.fix')}`),
+        easeVoltageButton(s.id, s.problems))
+      : h('p', { class: 'ok-text' }, `✅ ${t('care.healthy')}`));
   }
 
   function idCard() {
@@ -72,12 +80,14 @@ export function mountCare(root, { hooks = {} } = {}) {
       sound('click');
       const found = await attempt(() => api('scan', { quick: false }));
       if (!found) return;
+      const clashes = await api('scanClashes').catch(() => []);
       state.ids = found.map((f) => f.id);
       emit('ids', state.ids);
       selected = state.ids[0];
       toast(t('scan.found', { n: found.length }), found.length ? 'ok' : 'warn', '🔎');
       renderPicker();
       renderCards();
+      if (clashes.length) await modal({ emoji: '👯', title: t('scan.clash', { ids: idList(clashes) }), body: clashSteps() });
     };
     const add = async () => {
       const id = Number(input.value);

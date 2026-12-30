@@ -4,6 +4,7 @@ import { t } from '../../common/i18n.js';
 import { sound } from '../../common/sound.js';
 import { api, isSim, metaOf, nextAvatar, setMeta, state } from '../state.js';
 import { createDial, LED_CSS } from './dial.js';
+import { easeVoltageButton } from './ease-voltage.js';
 import { createMeter } from './meters.js';
 
 const COLORS = ['off', 'red', 'yellow', 'green', 'cyan', 'blue', 'pink', 'white'];
@@ -147,7 +148,8 @@ export function createServoCard(id, { compact = false } = {}) {
     problems.replaceChildren(...(codes.length ? [
       ...codes.map((code) => h('p', {}, t(`problem.${code}`))),
       h('button', { class: 'btn btn-small btn-primary', onclick: () => { sound('success'); attempt(() => api('fix', id)); } }, `🩹 ${t('card.fix')}`),
-    ] : []));
+      easeVoltageButton(id, codes),
+    ].filter(Boolean) : []));
   }
 
   /** Forgets the command that still waits for its turn: after a stop or on the way out it would start the servo again. */

@@ -8,6 +8,13 @@ const P = require('../herkulex');
 const M = require('./models');
 const S = require('./status');
 const R = require('./registers');
+const { MODEL_POWER } = require('./lessons');
+
+/** easeVoltage() puts the limit this far above the voltage now... */
+const EASE_MARGIN_V = 0.5;
+/** ...but never further than this above the factory limit: the alarm is there to protect the motor. */
+const EASE_MAX_EXTRA_V = 1;
+const CLASH_TRIES = 4;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,8 +28,11 @@ class ServoClient {
   /** @param {any} bus SerialBus | SimBus */
   constructor(bus) {
     this.bus = bus;
-    /** @type {Map<number, { model: string, maxHeat: number, strong: boolean, color: string }>} */
+    /** @type {Map<number, { model: string, maxHeat: number, strong: boolean, color: string,
+     *   eased?: { from: number, to: number } }>} eased = the Max. Voltage that easeVoltage() raised for now */
     this.servos = new Map();
+    /** @type {number[]} IDs that several servos share, from the last scan() */
+    this.clashes = [];
   }
 
   ids() { return [...this.servos.keys()].sort((a, b) => a - b); }
@@ -34,7 +44,20 @@ class ServoClient {
   }
 
   /**
+   * Several servos with the same ID answer at the same moment, and their bytes get mixed up. One garbled
+   * answer can be noise, so it asks again; a servo that is alone answers properly.
+   */
+  async isClash(id) {
+    let garbled = 0;
+    for (let i = 0; i < CLASH_TRIES; i += 1) {
+      if (!(await this.ping(id, 40)) && this.bus.garbled) garbled += 1;
+    }
+    return garbled >= CLASH_TRIES - 1;
+  }
+
+  /**
    * Calls every ID (in `ids`, or first..last) and adds those that answer.
+   * IDs that more than one servo has are not added; they are in `clashes` afterwards.
    * @param {{ first?: number, last?: number, ids?: number[],
    *   onProgress?: (id: number, found: number[], done: number, total: number) => void,
    *   shouldStop?: () => boolean }} [options]
@@ -43,12 +66,23 @@ class ServoClient {
     const list = ids ?? Array.from({ length: last - first + 1 }, (_, i) => first + i);
     /** @type {number[]} */
     const found = [];
+    this.clashes = [];
     for (let i = 0; i < list.length; i += 1) {
       if (shouldStop?.()) break;
       const id = list[i];
-      if (await this.ping(id)) {
+      let answered = await this.ping(id);
+      // Mixed-up answers can look right once by chance, but then the model does not read.
+      const model = answered ? await this.detectModel(id) : null;
+      if (!model && this.bus.garbled) {
+        if (await this.isClash(id)) {
+          this.clashes.push(id);
+          this.forget(id);
+          answered = false;
+        } else answered ||= await this.ping(id, 60);
+      }
+      if (answered) {
         found.push(id);
-        await this.add(id);
+        await this.add(id, model);
       }
       onProgress?.(id, found, i + 1, list.length);
     }
@@ -193,7 +227,7 @@ class ServoClient {
 
   async changeId(oldId, newId) {
     if (!Number.isInteger(newId) || newId < 0 || newId > P.MAX_ID) throw new Error('id_range');
-    if (newId !== oldId && (await this.ping(newId))) throw new Error('id_taken');
+    if (newId !== oldId && ((await this.ping(newId)) || (await this.isClash(newId)))) throw new Error('id_taken');
     const model = this.modelOf(oldId);
     await this.bus.send(P.eepWrite(oldId, P.EEP.ID, [newId]));
     await this.reboot(oldId);
@@ -206,6 +240,34 @@ class ServoClient {
   async factoryReset(id, keepId = true, keepBaud = true) {
     await this.bus.send(P.rollback(id, keepId, keepBaud));
     await this.reboot(id);
+  }
+
+  /**
+   * Switches off a "voltage too high" alarm: raises Max. Voltage in RAM only (a power cycle brings the old
+   * limit back) and clears the error flags. The torque stays as it is, so nothing starts to move.
+   * @returns {Promise<{ volts: number, maxVolts: number }>}
+   */
+  async easeVoltage(id) {
+    const info = this.servos.get(id);
+    const limits = await this.readRegisters('ram', id, P.RAM.MIN_VOLTAGE, 2);
+    const now = await this.readRegisters('ram', id, P.RAM.VOLTAGE, 1);
+    if (!info || !limits || !now) throw new Error('no_answer');
+    const [min, max] = limits;
+    const [raw] = now;
+    if (raw < min) throw new Error('voltage_low');
+    const unit = M.voltPerCount(info.model);
+    const top = Math.floor(((MODEL_POWER[info.model]?.eep.maxV ?? MODEL_POWER[M.DEFAULT_MODEL].eep.maxV) + EASE_MAX_EXTRA_V) / unit);
+    if (raw >= top) throw new Error('voltage_high');
+    const limit = Math.max(max, Math.min(top, raw + Math.ceil(EASE_MARGIN_V / unit)));
+    if (limit !== max) {
+      await this.writeRegisters('ram', id, P.RAM.MAX_VOLTAGE, [limit]);
+      if ((await this.readRegisters('ram', id, P.RAM.MAX_VOLTAGE, 1))?.[0] !== limit) throw new Error('no_answer');
+      info.eased = { from: info.eased?.to === max ? info.eased.from : max, to: limit };
+    }
+    await this.clearStatus(id);
+    await sleep(200); // time for the servo to look at the voltage again
+    if ((await this.readState(id)).statusError & 0x01) throw new Error('alarm_back');
+    return { volts: Math.round(raw * unit * 10) / 10, maxVolts: Math.round(limit * unit * 10) / 10 };
   }
 
   /** Clears the error flags only (fix() also turns the torque back on). */
@@ -233,6 +295,9 @@ class ServoClient {
     const length = R.mapLength(R.ramMap(this.modelOf(id)).filter((e) => e.mirror));
     const ram = await this.readRegisters('ram', id, 0, length);
     if (!ram) throw new Error('no_answer');
+    // A limit raised only for now must not become the servo's own.
+    const eased = this.servos.get(id)?.eased;
+    if (eased && ram[P.RAM.MAX_VOLTAGE] === eased.to) ram[P.RAM.MAX_VOLTAGE] = eased.from;
     for (const run of R.mirrorRuns(this.modelOf(id))) {
       await this.writeRegisters('eep', id, run.eep, ram.slice(run.ram, run.ram + run.length));
     }

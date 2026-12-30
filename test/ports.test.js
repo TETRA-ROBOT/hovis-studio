@@ -80,6 +80,28 @@ test('pulling the cable frees the port and tells the page once', async (t) => {
   assert.deepEqual((await servo.scan({ ids: [0, 1, 2] })).map((s) => s.id), [1, 2]);
 });
 
+test('servos that share an ID are reported, not lost; one garbled answer is not a clash', async (t) => {
+  const device = servos();
+  const { answer } = device;
+  let noise = 1;
+  device.answer = (bytes) => answer(bytes).map((reply) => {
+    if (reply[3] === 2 || (reply[3] === 3 && noise-- > 0)) reply[5] ^= 0x54; // two talk at once: the checksum is wrong
+    return reply;
+  });
+  const { servo } = app(t, { [A]: device });
+  await servo.connect({ kind: 'serial', path: A });
+  assert.deepEqual((await servo.scan({ ids: [0, 1, 2, 3, 4] })).map((s) => s.id), [1, 3]);
+  assert.deepEqual(servo.scanClashes(), [2]);
+  await assert.rejects(servo.addServo(2), code('id_clash'));
+  await assert.rejects(servo.addServo(9), code('no_answer'));
+  await assert.rejects(servo.changeId(1, 2), /id_taken/);
+  await servo.scan({ ids: [1] });
+  assert.deepEqual(servo.scanClashes(), []);
+  await servo.disconnect();
+  const speeds = await servo.scanBauds({ path: A, bauds: [57600, 115200] });
+  assert.deepEqual(speeds.map((r) => [r.baud, r.found.map((s) => s.id), r.clashes]), [[115200, [1, 3], [2]]]);
+});
+
 test('a port that breaks while writing: an error for the caller, the port is free, nothing hangs', async (t) => {
   const device = servos();
   const { ports, servo, studio, heard } = app(t, { [A]: device, [B]: controller({ writeError: 'EIO: write failed' }) });
