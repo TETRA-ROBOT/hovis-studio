@@ -372,7 +372,11 @@ test('takes the next port when one is in use, and closes twice without trouble',
   assert.ok(second.port > first.port);
   assert.equal(second.url, `http://localhost:${second.port}/`);
   await Promise.all([second.close(), second.close()]);
-  await assert.rejects(request(second.port, '/'), { code: 'ECONNREFUSED' });
+  // The port is free: somebody else can have it. (Asking it for a page is no proof on Windows, where the
+  // question may leave from this very port and then answers itself.)
+  const next = http.createServer();
+  await new Promise((resolve, reject) => { next.once('error', reject).listen(second.port, '127.0.0.1', () => resolve(undefined)); });
+  await new Promise((resolve) => { next.close(resolve); });
 });
 
 test('the port on the command line', () => {

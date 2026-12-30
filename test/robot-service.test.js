@@ -152,11 +152,18 @@ test('meshes come only from inside the robot folder', (t) => {
   const dir = makeRobot(path.join(root, 'mine', 'duck'));
   const body = path.join(DUCK, 'meshes/body.stl');
   fs.copyFileSync(body, path.join(root, 'x.stl'));
-  fs.symlinkSync(path.join(root, 'x.stl'), path.join(dir, 'link.stl'));
+  const files = ['../../x.stl', '../../x', path.join(root, 'x.stl'), 'meshes/../ok.stl', 'lost.stl'];
+  try {
+    fs.symlinkSync(path.join(root, 'x.stl'), path.join(dir, 'link.stl'));
+    files.push('link.stl');
+  } catch (err) {
+    if (process.platform !== 'win32' || err.code !== 'EPERM') throw err; // Windows: only administrators make links
+    t.diagnostic('no right to make a link here: links are not tested');
+  }
   fs.copyFileSync(body, path.join(dir, 'ok.stl'));
   const { service } = setup(t, { bundledDir: path.join(root, 'mine') });
   const draw = (file) => fs.writeFileSync(path.join(dir, 'shape.json'), JSON.stringify({ format: 1, robot: 'duck', links: { body: [{ type: 'mesh', file, color: '#ffffff' }] } }));
-  for (const file of ['../../x.stl', '../../x', path.join(root, 'x.stl'), 'link.stl', 'meshes/../ok.stl', 'lost.stl']) {
+  for (const file of files) {
     draw(file);
     assert.match(service.list()[0].error, /shape\.json/, file);
     assert.throws(() => service.load('duck'), { code: 'bad_robot' }, file);

@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const RENDERER = path.join(__dirname, '..', 'src', 'renderer');
 const read = (name) => fs.readFileSync(path.join(RENDERER, name), 'utf8');
@@ -13,7 +14,9 @@ const MODULES = ['app', 'build-tab', 'robot-tab', 'calib-tab', 'blocks', 'update
 /** Not shown to anybody: a pattern that recognises Korean joint names. */
 const NOT_TEXT = ['/오른/'];
 
-const load = () => import(path.join(RENDERER, 'js', 'tr.js')).then(async (m) => ({ ...m, ...(await import(path.join(RENDERER, 'js', 'studio-en.js'))) }));
+/** Windows imports a file by its URL only. */
+const importPage = (name) => import(pathToFileURL(path.join(RENDERER, 'js', name)).href);
+const load = async () => ({ ...(await importPage('tr.js')), ...(await importPage('studio-en.js')) });
 const holes = (text) => [...text.matchAll(/\{(\w+)\}|%\d/g)].map((m) => m[0]).sort().join();
 
 /** The body without comments and scripts, as text pieces between tags and as attributes. */
@@ -70,7 +73,7 @@ test('no dead translations: every entry is a text of the page, a module or the m
 
 test('tr() picks the language, fills the holes, and answers with numbers are translated too', async () => {
   const { tr, trReply, pickText } = await load();
-  const { setLanguage } = await import(path.join(RENDERER, 'js', 'common', 'i18n.js'));
+  const { setLanguage } = await importPage('common/i18n.js');
   assert.strictEqual(tr('{n}번 프레임에 저장했어요.', { n: 3 }), '3번 프레임에 저장했어요.');
   setLanguage('en');
   try {
