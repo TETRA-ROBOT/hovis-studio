@@ -1,5 +1,5 @@
 // "로봇에 넣기": download motions to the DRC-005T and run what is stored there.
-import { state, on, toast, showError, playMotion, stopMoving, stopPlayback } from './app.js';
+import { state, on, toast, showError, playMotion, stopMoving, stopPlayback, followRobot } from './app.js';
 import { confirmBox } from './common/ui.js';
 import { onLanguage } from './common/i18n.js';
 import { tr } from './tr.js';
@@ -166,6 +166,7 @@ async function task(start) {
 async function torque(on) {
   await api.call('torque', on);
   toast(on ? tr('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.') : tr('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.'));
+  if (on) await followRobot(); // it may have been posed by hand
 }
 
 export function setupRobotTab() {

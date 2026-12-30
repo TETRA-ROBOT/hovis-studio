@@ -191,21 +191,21 @@ export function emit(event, payload) {
   for (const fn of listeners.get(event) || []) fn(payload);
 }
 
-/** Sends a pose to the robot when "진짜 로봇도 같이" is on. @param {number[]} raw per axis @param {number} ms time to get there */
-export async function sendPose(raw, ms) {
+/** Sends a pose to the robot when "진짜 로봇도 같이" is on. @param {number[]} raw per axis @param {number} ms time to get there @param {boolean} [stop] the 3D robot was stopped here */
+export async function sendPose(raw, ms, stop = false) {
   if (!state.live || !state.connection || !state.robot?.canDownload) return;
-  await api.call('livePose', motorIds().map((i) => ({ id: servoId(i), position: Math.max(0, Math.min(1023, raw[i])) })), ms);
+  await api.call('livePose', motorIds().map((i) => ({ id: servoId(i), position: Math.max(0, Math.min(1023, raw[i])) })), ms, stop);
 }
 
 let liveTimer = null;
-/** @param {number[]} raw @param {{ ms?: number, fromPlayback?: boolean, fromRobot?: boolean }} [opts] fromRobot: the robot is there already, nothing is sent */
+/** @param {number[]} raw @param {{ ms?: number, fromPlayback?: boolean, fromRobot?: boolean }} [opts] fromPlayback: what was playing stops here; fromRobot: the robot is there already, nothing is sent */
 export function setPose(raw, opts = {}) {
   state.pose = raw.slice();
   viewer.setPose(state.pose);
   updateJointInputs();
   clearTimeout(liveTimer); // an older pose must not arrive after this one
   if (opts.fromRobot) return;
-  const send = () => sendPose(state.pose, opts.ms ?? 200).catch(showError);
+  const send = () => sendPose(state.pose, opts.ms ?? 200, opts.fromPlayback).catch(showError);
   if (opts.fromPlayback) send();
   else liveTimer = setTimeout(send, 60);
 }
@@ -581,7 +581,7 @@ export function stopMoving(asked = false) {
 /* ---------- connection ---------- */
 
 /** Reads where the real robot's joints are (torque off, pose it by hand, then read), like DR-SIM's pose capture. */
-async function readRobotPose() {
+async function readRobotPose(done = tr('로봇 자세를 읽었어요 (관절 {n}개). "지금 자세 추가"로 모션에 넣을 수 있어요.', { n: motorIds().length })) {
   if (!state.robot) return false;
   if (!state.connection) {
     showError({ code: 'not_connected' });
@@ -602,12 +602,29 @@ async function readRobotPose() {
     }
     setPose(pose, { fromRobot: true });
     if (missing.length) toast(tr('관절 {n}개를 읽었어요. 대답 없는 관절: {names}', { n: axes.length - missing.length, names: missing.join(', ') }), true);
-    else toast(tr('로봇 자세를 읽었어요 (관절 {n}개). "지금 자세 추가"로 모션에 넣을 수 있어요.', { n: axes.length }));
+    else toast(done);
     return true;
   } catch (e) {
     showError(e);
     return false;
   }
+}
+
+let following = 0;
+/**
+ * "진짜 로봇도 같이": before the real robot moves along, the 3D robot takes its pose. Otherwise the first touch of
+ * a slider would send every joint to where the 3D robot happens to stand. Stays off when the robot cannot be read.
+ */
+export async function followRobot() {
+  const box = $('live-toggle');
+  const turn = following += 1;
+  state.live = false;
+  if (box.checked && state.connection && !state.connection.virtual && state.robot?.canDownload) {
+    const ok = await readRobotPose(tr('3D 로봇을 진짜 로봇과 같은 자세로 맞췄어요. 이제 같이 움직여요.'));
+    if (turn !== following) return; // switched, connected or changed again meanwhile
+    if (!ok) box.checked = false;
+  }
+  state.live = box.checked;
 }
 
 /** Finds the port the robot answers on and connects there. */
@@ -699,8 +716,15 @@ $('view-side').addEventListener('click', () => viewer.view('side'));
 $('view-back').addEventListener('click', () => viewer.view('back'));
 $('view-top').addEventListener('click', () => viewer.view('top'));
 $('live-toggle').addEventListener('change', (e) => {
-  state.live = e.target.checked;
-  if (state.live && !state.connection) toast(tr('로봇을 연결하면 3D 로봇과 같이 움직여요.'));
+  if (e.target.checked && !state.connection) toast(tr('로봇을 연결하면 3D 로봇과 같이 움직여요.'));
+  followRobot();
+});
+on('robot', followRobot);
+let followed = null; // the port of the robot that was asked for its pose
+on('connection', (c) => {
+  if ((c?.path ?? null) === followed) return;
+  followed = c?.path ?? null;
+  followRobot();
 });
 $('pose-home').addEventListener('click', () => setPose(homePose(), { ms: 800 }));
 $('pose-mirror').addEventListener('click', mirrorPose);
@@ -710,7 +734,7 @@ $('teach-find').addEventListener('click', findRobot);
 $('teach-free').addEventListener('click', () => api.call('torque', false)
   .then(() => toast(tr('힘을 뺐어요. 이제 손으로 자세를 잡아 주세요.'))).catch(showError));
 $('teach-hold').addEventListener('click', () => api.call('torque', true)
-  .then(() => toast(tr('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.'))).catch(showError));
+  .then(() => toast(tr('힘을 줬어요. 로봇이 지금 자세를 잡고 있어요.'))).then(followRobot).catch(showError));
 $('teach-read').addEventListener('click', async () => {
   if ((await readRobotPose()) && $('teach-auto').checked) addFrame();
 });

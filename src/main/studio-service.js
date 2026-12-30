@@ -12,6 +12,7 @@ const { portError, takeTurns } = require('./port-owner');
 const dmt = require('../core/dmt');
 const drc = require('../core/drc');
 const boot = require('../core/bootloader');
+const { Glide } = require('../core/glide');
 const { Fleet } = require('./fleet');
 const cal = require('../core/calibration');
 
@@ -55,6 +56,11 @@ class StudioService {
     /** @type {DrcLink | VirtualDrc | null} */
     this.link = null;
     this.busy = false;
+    this.glide = new Glide();
+    /** @type {Promise<void> | null} the robot's place is being read before it follows */
+    this.locating = null;
+    /** @type {object | null} the newest pose that waits for that */
+    this.waitingPose = null;
     this.inTurn = takeTurns();
     ports.register(OWNER, () => this.giveUpPort());
     /** @type {Set<string>} files picked in a dialog since the start: only these are written without asking */
@@ -265,6 +271,7 @@ class StudioService {
     const link = portPath === 'virtual' ? new VirtualDrc() : await this.openPort(portPath, baud);
     link.on('close', () => { if (!this.busy) this.lost(link); }); // while busy: looked at when the job ends
     this.link = link;
+    this.glide.forget();
     this.send('connection', this.connection());
   }
 
@@ -343,6 +350,7 @@ class StudioService {
    * @param {() => void} [leaving] called before the controller goes back to normal @returns {Promise<T>}
    */
   async withFlash(link, job, leaving = () => undefined) {
+    this.glide.forget();
     const flash = await link.enterBootloader();
     let value;
     try {
@@ -357,9 +365,40 @@ class StudioService {
     return value;
   }
 
-  /** @param {{ id: number, position: number }[]} targets @param {number} ms */
-  async livePose(targets, ms) {
-    await this.requireLink().write(drc.moveServos(targets, ms));
+  /**
+   * The real robot follows the 3D robot. When nobody knows where it is, its servos are read first, and a pose
+   * far away is taken slowly (see glide.js).
+   * @param {{ id: number, position: number }[]} targets @param {number} ms
+   * @param {boolean} [stop] the 3D robot was stopped: a robot still on its way to it stops where it is
+   */
+  async livePose(targets, ms, stop = false) {
+    if (!this.locating) this.requireLink();
+    if (stop && (this.locating || !this.glide.known)) {
+      this.waitingPose = null; // it has not started yet
+      return;
+    }
+    if (this.locating || !this.glide.known) {
+      const mine = {};
+      this.waitingPose = mine;
+      this.locating ??= this.locate(targets.map((t) => t.id)).finally(() => { this.locating = null; });
+      await this.locating;
+      if (this.waitingPose !== mine) return; // a newer pose goes instead
+      this.waitingPose = null;
+    }
+    const link = this.requireLink();
+    const here = stop ? this.glide.brake() : null;
+    if (here) await link.write(drc.moveServos(here, 100));
+    else await link.write(drc.moveServos(targets, this.glide.next(targets, ms)));
+  }
+
+  /** @param {number[]} ids */
+  async locate(ids) {
+    await this.withLink(async (link) => {
+      const at = await link.readPositions(ids);
+      // Servos of the virtual robot are nowhere until they are moved: they may start anywhere.
+      if (link instanceof VirtualDrc && at.every((p) => p === null)) at.fill(512);
+      this.glide.know(ids, at);
+    });
   }
 
   /**
@@ -367,15 +406,22 @@ class StudioService {
    * @param {number[]} ids servo IDs @returns {Promise<(number | null)[]>} null for a servo that did not answer
    */
   async readPose(ids) {
-    return this.withLink((link) => link.readPositions(ids.map((id) => id | 0)));
+    const list = ids.map((id) => id | 0);
+    return this.withLink(async (link) => {
+      const at = await link.readPositions(list);
+      if (at.some((p) => p !== null)) this.glide.know(list, at);
+      return at;
+    });
   }
 
   /** @param {number} no @param {boolean} ready */
   async playMotion(no, ready) {
+    this.glide.forget();
     await this.requireLink().write(drc.playMotion(no, ready));
   }
 
   async stopMotion() {
+    this.glide.forget();
     await this.requireLink().write(drc.stopMotion());
   }
 
@@ -386,11 +432,13 @@ class StudioService {
 
   /** @param {boolean} on */
   async torque(on) {
+    this.glide.forget(); // without torque it is moved by hand
     await this.requireLink().write(drc.torqueAll(on));
   }
 
   /** @param {number} instruction */
   async playTask(instruction) {
+    this.glide.forget();
     await this.requireLink().write(drc.playTask(instruction));
   }
 
@@ -499,6 +547,7 @@ class StudioService {
 
   /** @param {number[]} ids @param {(io: cal.ServoIo, id: number, k: number) => Promise<any>} fn @param {string} done */
   async usbCalibrate(ids, fn, done) {
+    this.glide.forget(); // the same place has another number afterwards
     return this.withLink(async (link) => {
       const io = servoIo(link);
       /** @type {{ id: number, error: string }[]} */

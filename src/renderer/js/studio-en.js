@@ -316,6 +316,7 @@ export const EN = {
     'The servos of the robot did not answer. Please check that it is switched on and that the baud rate is right.',
   '관절 {n}개를 읽었어요. 대답 없는 관절: {names}': 'Joints read: {n}. No answer from: {names}',
   '로봇 자세를 읽었어요 (관절 {n}개). "지금 자세 추가"로 모션에 넣을 수 있어요.': 'Read the pose of the robot ({n} joints). "Add this pose" puts it into the motion.',
+  '3D 로봇을 진짜 로봇과 같은 자세로 맞췄어요. 이제 같이 움직여요.': 'The 3D robot now stands like the real one. From here on they move together.',
   '로봇을 찾는 중이에요… 포트마다 잠깐씩 확인해요.': 'Looking for the robot… one port after another.',
   '{port} ({baud}) 에서 로봇을 찾아 연결했어요.': 'Found the robot at {port} ({baud}) and connected.',
   '로봇을 찾지 못했어요.': 'No robot found.',

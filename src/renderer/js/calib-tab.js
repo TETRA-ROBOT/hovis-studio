@@ -1,7 +1,7 @@
 // "영점 보정": hold the robot in the 3D model's home pose, read every servo, and store how far each
 // one is off in the servo itself (HerkuleX calibration difference). Works over the USB link to the
 // DRC-005T or through a 관제 robot's hovis_node.
-import { state, on, toast, showError, viewer, homePose, setPose, jointLabel } from './app.js';
+import { state, on, toast, showError, viewer, homePose, setPose, jointLabel, followRobot } from './app.js';
 import { rawToDeg } from './viewer.js';
 import { confirmBox } from './common/ui.js';
 import { onLanguage } from './common/i18n.js';
@@ -162,8 +162,10 @@ function take(result, pickOff) {
 }
 
 async function torque(on) {
-  if (isUsb()) await api.call('torque', on);
-  else await api.call('fleetTorque', source(), on);
+  if (isUsb()) {
+    await api.call('torque', on);
+    if (on) await followRobot(); // it may have been posed by hand
+  } else await api.call('fleetTorque', source(), on);
 }
 
 function setupButtons() {
