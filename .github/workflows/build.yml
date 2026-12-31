@@ -1,9 +1,12 @@
-# Builds the Ubuntu and Windows installers on every version tag (v0.1.0 ...) or by hand.
+# Builds the Ubuntu and Windows installers and the Android APK on every version tag (v0.1.0 ...) or by hand.
 # Windows builds run on a Windows runner, so NSIS and the serialport prebuilds need nothing extra.
 # A version tag also publishes the installers as a GitHub Release (the tag must match package.json).
 # Make it an annotated tag whose message says what changed (git tag -a v0.5.0 --cleanup=whitespace -F notes.md,
 # whitespace keeps "## headings" that the default cleanup would drop as comments):
 # that text heads the release and shows in the app's update dialog.
+# The APK is signed with the release key from the repository secrets HOVIS_KEYSTORE_BASE64, HOVIS_KEYSTORE_PASSWORD,
+# HOVIS_KEY_ALIAS and HOVIS_KEY_PASSWORD: the key of the former HOVIS app, or phones refuse to install over it.
+# A tag build fails without that key; a build by hand signs with a debug key instead.
 name: build
 on:
   push:
@@ -39,9 +42,70 @@ jobs:
             dist/*.exe
           if-no-files-found: error
 
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # The runner image ships an Android SDK; accept its licences and add the platform this app compiles against.
+      - name: Android SDK licences and platform
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "platforms;android-37.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HOVIS_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              echo "::error::HOVIS_KEYSTORE_BASE64 is not set: a release must be signed with the release key" >&2
+              exit 1
+            fi
+            echo "::warning::No release key: this APK is signed with the runner's debug key"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/hovis-release.jks"
+          echo "HOVIS_KEYSTORE=$RUNNER_TEMP/hovis-release.jks" >> "$GITHUB_ENV"
+      - run: ./gradlew test assembleRelease
+        env:
+          HOVIS_KEYSTORE_PASSWORD: ${{ secrets.HOVIS_KEYSTORE_PASSWORD }}
+          HOVIS_KEY_ALIAS: ${{ secrets.HOVIS_KEY_ALIAS }}
+          HOVIS_KEY_PASSWORD: ${{ secrets.HOVIS_KEY_PASSWORD }}
+      - name: Show the package and its signing certificate
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$tools/aapt2" dump badging "$apk" | head -3
+          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          if [[ "$GITHUB_REF" == refs/tags/v* ]] && grep -q "CN=Android Debug" certs.txt; then
+            echo "::error::The release APK is signed with a debug key" >&2
+            exit 1
+          fi
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/hovis-release.jks"
+      - name: Name the APK after the version
+        run: |
+          version=$(node -p "require('../package.json').version")
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/HOVIS.Studio-Android-$version.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hovis-studio-android
+          path: android/dist/*.apk
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -79,3 +143,4 @@ jobs:
             dist/*.deb
             dist/*.AppImage
             dist/*.exe
+            dist/*.apk

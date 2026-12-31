@@ -1,6 +1,6 @@
 # HOVIS Studio
 
-**서보 하나부터 로봇 한 대까지** 한 앱에서 해요. HerkuleX 서보를 화면 속에서 돌려 보고, 춤을 만들어 3D 로봇에 입히고, 블록으로 프로그래밍하고, HOVIS 휴머노이드(Lite·Fighter)와 로봇팔을 움직여요. 서보도 로봇도 없어도 **가상 서보와 가상 로봇**으로 모두 연습할 수 있어요. 한국어와 영어로 볼 수 있고, Windows 와 Ubuntu 에서 돌아가요.
+**서보 하나부터 로봇 한 대까지** 한 앱에서 해요. HerkuleX 서보를 화면 속에서 돌려 보고, 춤을 만들어 3D 로봇에 입히고, 블록으로 프로그래밍하고, HOVIS 휴머노이드(Lite·Fighter)와 로봇팔을 움직여요. 서보도 로봇도 없어도 **가상 서보와 가상 로봇**으로 모두 연습할 수 있어요. 한국어와 영어로 볼 수 있고, Windows 와 Ubuntu 에서 돌아가요. 로봇을 조종하는 [Android 버전](docs/android.md)도 있어요.
 
 ![처음 화면: 서보 하나에서 로봇 한 대까지 여섯 단계가 한 줄에 꽂힌 서보로 그려져 있어요](docs/images/home.png)
 
@@ -99,6 +99,18 @@ USB 로 연결한 로봇(DRC-005T)에 고른 모션을 0번부터 넣어요. 넣
 
 내려받은 파일은 GitHub 이 알려 준 sha256 값과 맞는지 확인한 다음에 실행해요. 앱을 켤 때 확인하지 않으려면 업데이트 창의 "앱을 켤 때마다 새 버전 확인" 을 끄세요.
 
+## 📱 Android 버전
+
+휴대폰을 블루투스나 USB 케이블로 HOVIS 에 이어서 **조종하는 앱**이에요. 리모컨, 파이터, 모션 실행, Lite 관제, 지도·자율주행, 관절, 집기, 서보 테스트가 있고, 로봇이 없어도 체험 모드로 써 볼 수 있어요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 0.6.0 부터 여기로 합쳐졌어요.
+
+<p align="center">
+  <img src="docs/images/android/home.png" width="220" alt="Android 버전의 홈 화면: 로봇 연결과 체험 모드 버튼, 조종 화면 목록">
+  <img src="docs/images/android/lite-dash.png" width="220" alt="Lite 관제 화면: 배터리·온도·거리와 조종 패드">
+  <img src="docs/images/android/lite-map.png" width="220" alt="지도·자율주행 화면: 거리센서로 그린 지도와 로봇 위치">
+</p>
+
+**놀이터, 스튜디오(3D 모션·블록 코딩), 영점 보정은 PC 버전에만 있어요.** 설치와 연결 방법은 [docs/android.md](docs/android.md) 에 있어요.
+
 ## 내장 가상 로봇 (설치 없이 바로)
 
 로봇 목록의 **가상 로봇** 묶음에 들어 있어요. 모양은 이 앱이 직접 그린 단순한 도형이고, 관절 수와 ID 배치는 각 키트의 조립 설명서와 같아요.
@@ -194,6 +206,7 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](http://www.hovis.c
 | `HOVIS.Studio-Portable-x.y.z.exe` | Windows, 설치 없이 실행 |
 | `hovis-studio_x.y.z_amd64.deb` | Ubuntu 설치판 |
 | `HOVIS.Studio-x.y.z-x86_64.AppImage` | Ubuntu, 설치 없이 실행 |
+| `HOVIS.Studio-Android-x.y.z.apk` | Android 7.0 이상 휴대폰, 로봇 조종용 |
 
 코드 서명이 없어서 Windows 에서 처음 실행할 때 SmartScreen 경고가 떠요. Ubuntu 에서는 시리얼 포트를 쓰려면 `sudo usermod -aG dialout $USER` 후 다시 로그인하세요.
 
@@ -261,9 +274,10 @@ Windows 파일에 서명하려면 인증서를 `CSC_LINK`, 비밀번호를 `CSC_
 | `src/robots/` | 로봇 정의 파일의 복사본 (`npm run robots:sync` 가 만들어요) |
 | `src/kits/` | 내장 가상 로봇 (JSON: 링크 트리, 조립 단계, 시범 동작) |
 | `src/renderer/` | 화면. 틀과 처음 화면(`js/shell.js`, `js/home.js`), 놀이터(`js/playground/`), 스튜디오(`js/app.js` 와 `*-tab.js`), 관절 조절(`js/robots/`). 스튜디오의 영어는 `js/studio-en.js` 에 한국어 문장을 열쇠로 적어요 |
+| `android/` | Android 버전 (Kotlin + Jetpack Compose). 빌드 방법은 [docs/android.md](docs/android.md#개발) |
 | `scripts/` | 개발용: 미리보기, 가짜 로봇, 화면 검사, 가짜 릴리즈 |
 
-관련 프로젝트: 이 앱의 놀이터가 된 [HerkuleX Playground](https://github.com/TETRA-ROBOT/herkulex-playground), ROS 2 드라이버 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy).
+관련 프로젝트: 이 앱의 놀이터가 된 [HerkuleX Playground](https://github.com/TETRA-ROBOT/herkulex-playground), Android 버전이 된 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app), ROS 2 드라이버 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy).
 
 ## 라이선스
 

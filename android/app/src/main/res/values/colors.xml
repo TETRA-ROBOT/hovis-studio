@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hovis_background">#FFF7F4EC</color>
+    <color name="hovis_icon_bg">#FF1E5AA8</color>
+    <color name="hovis_icon_fg">#FFFFFFFF</color>
+    <color name="hovis_icon_accent">#FFFF9F1C</color>
+</resources>
