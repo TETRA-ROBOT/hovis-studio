@@ -139,7 +139,7 @@
     <string name="settings_buttons">My buttons</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
-    <string name="settings_about_body">The Android version of HOVIS Studio. Controls HOVIS educational robots over Bluetooth (DRI-0010) or a USB cable. Open source, Apache-2.0.</string>
+    <string name="settings_about_body">The Android version of HOVIS Studio. The playground and the studio of the PC version on your phone, and a remote control for HOVIS educational robots over Bluetooth (DRI-0010) or a USB cable. Open source, Apache-2.0.</string>
     <string name="settings_reset_done">Default buttons restored</string>
     <string name="settings_update">Updates</string>
     <string name="settings_auto_update">Check for a new version on start</string>

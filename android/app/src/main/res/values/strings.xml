@@ -144,7 +144,7 @@
     <string name="settings_buttons">내 버튼</string>
     <string name="settings_about">앱 정보</string>
     <string name="settings_version">버전 %1$s</string>
-    <string name="settings_about_body">HOVIS Studio 의 Android 버전이에요. HOVIS 교육용 로봇을 블루투스(DRI-0010)나 USB 케이블로 조종하는 앱이에요. Apache-2.0 오픈소스.</string>
+    <string name="settings_about_body">HOVIS Studio 의 Android 버전이에요. PC 버전의 놀이터와 스튜디오를 휴대폰에서 쓰고, HOVIS 교육용 로봇을 블루투스(DRI-0010)나 USB 케이블로 조종해요. Apache-2.0 오픈소스.</string>
     <string name="settings_reset_done">기본 버튼으로 되돌렸어요</string>
     <string name="settings_update">업데이트</string>
     <string name="settings_auto_update">앱을 켤 때 새 버전 확인</string>

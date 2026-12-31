@@ -1,10 +1,36 @@
 # 📱 Android 버전
 
-> HOVIS Studio 0.6.0 부터 휴대폰용 설치 파일도 함께 나와요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 이 버전으로 합쳐졌어요. **로봇을 조종하는 앱**이고, 놀이터·3D 모션·블록 코딩은 아직 PC 버전에만 있어요.
+> HOVIS Studio 0.6.0 부터 휴대폰용 설치 파일도 함께 나와요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 이 버전으로 합쳐졌어요.
 
-HOVIS 교육용 로봇을 **블루투스나 USB 케이블로 조종하는 Android 앱**이에요. 예전의 ‘로봇 리모콘(호비스 블루투스 리모콘)’과 ‘HOVIS Fighter’ 앱을 하나로 바꾼 앱이고, 버튼마다 예전 앱과 **똑같은 리모컨 코드**를 보내요.
+앱을 켜면 두 가지가 있어요.
 
-HOVIS 는 휴림에이텍 로봇사업부의 교육용 로봇이에요. 로봇 제어기(DRC)에 블루투스 모듈(DRI-0010)을 꽂거나, USB-RS232 변환기로 DRC 시리얼 포트에 연결해 쓸 수 있어요. **HOVIS Lite** 는 센서·서보 상태 보기, 누르는 동안 걷기, 지도 그리기와 자율주행, 양팔로 집기까지 할 수 있어요.
+- **🛠️ 스튜디오와 놀이터**: PC 버전과 같은 화면이에요. 놀이터, 3D 모션 만들기, 블록 코딩, 로봇에 넣기, 영점 보정, 관절 조절, 관제를 휴대폰에서 해요.
+- **🎮 리모컨으로 조종하기**: HOVIS 교육용 로봇을 **블루투스나 USB 케이블로 조종**해요. 예전의 ‘로봇 리모콘(호비스 블루투스 리모콘)’과 ‘HOVIS Fighter’ 앱을 하나로 바꾼 HOVIS 앱의 화면이고, 버튼마다 예전 앱과 **똑같은 리모컨 코드**를 보내요.
+
+## 🛠️ 스튜디오와 놀이터
+
+<!-- pictures -->
+
+PC 버전과 같은 코드가 앱 안에서 돌아서, 화면과 쓰는 방법도 같아요. ([놀이터 설명](playground.md), [기능 전체](../README.md)) 휴대폰에서 다른 점만 적을게요.
+
+| | 휴대폰에서는 |
+|---|---|
+| 화면 | 세로로 들면 3D 그림이 위, 단추가 아래예요. 가로로 돌리면 그림이 왼쪽, 단추가 오른쪽이에요. |
+| 3D 그림과 지도 | 한 손가락으로 끌면 돌아가고(지도는 옮겨져요), 두 손가락을 벌리면 가까워져요. |
+| 서보·제어기(DRC-005T) 연결 | USB-시리얼 변환기를 OTG 젠더로 꽂아요. 이름은 `USB1`, `USB2` 로 나와요. 처음에는 USB 사용 권한을 물어요. 스튜디오는 **블루투스로는 연결하지 않아요.** |
+| 관제 | 휴대폰을 로봇 컴퓨터와 같은 Wi-Fi 에 연결해요. |
+| 저장과 열기 | Android 의 파일 고르기 창에서 저장할 곳과 열 파일을 골라요. |
+| DR-SIM 로봇 | PC 의 DR-SIM 폴더를 휴대폰에 복사한 다음 **📁 DR-SIM** 에서 그 폴더를 골라요. 필요한 파일만 앱 안으로 복사해요. |
+| 업데이트 | 새 버전이 있으면 아래의 [업데이트](#업데이트) 화면으로 가요. |
+| 뒤로 단추 | 열린 창 → 처음 화면 → 앱의 첫 화면 순서로 돌아가요. 저장하지 않은 모션이 있으면 먼저 물어요. |
+
+앱이 화면 뒤로 가면 누르고 있던 걷기 단추는 뗀 것으로 봐요. 선이나 Wi-Fi 로 로봇과 이어져 있는 동안에는 화면이 저절로 꺼지지 않아요.
+
+**Android System WebView 120 이상**이 필요해요. 오래된 휴대폰에서 "WebView 를 업데이트해 주세요" 가 나오면 Play 스토어에서 Android System WebView 와 Chrome 을 업데이트하세요.
+
+## 🎮 리모컨으로 조종하기
+
+로봇 제어기(DRC)에 블루투스 모듈(DRI-0010)을 꽂거나, USB-RS232 변환기로 DRC 시리얼 포트에 연결해 쓸 수 있어요. **HOVIS Lite** 는 센서·서보 상태 보기, 누르는 동안 걷기, 지도 그리기와 자율주행, 양팔로 집기까지 할 수 있어요.
 
 <p align="center">
   <img src="images/android/home.png" width="240" alt="홈 화면: 로봇 연결·체험 모드 버튼과 조종 화면 목록">
@@ -16,7 +42,7 @@ HOVIS 는 휴림에이텍 로봇사업부의 교육용 로봇이에요. 로봇 �
   <img src="images/android/remote.png" width="480" alt="리모컨 화면: 방향 패드와 1·2·3 버튼, 아래에 보낸 패킷">
 </p>
 
-> 스크린샷은 모두 로봇 없이 **체험 모드**로 찍었어요. 여러분도 앱을 깔고 바로 똑같이 눌러 볼 수 있어요.
+> 이 아래의 스크린샷은 로봇 없이 **체험 모드**로 찍었어요. 여러분도 앱을 깔고 바로 똑같이 눌러 볼 수 있어요.
 
 | 화면 | 하는 일 |
 |---|---|
@@ -235,7 +261,7 @@ HOVIS Lite(20축)는 손(그리퍼)이 없어서 **양팔로 껴안듯** 집어�
 
 ## 아직 확인하지 못한 것
 
-- **0.6.0 을 실제 휴대폰에 설치해 보지 못했어요.** 화면과 기능은 HOVIS 앱 1.2.1 과 같은 코드예요.
+- **0.6.0 은 Android 에뮬레이터에서만 돌려 봤어요.** 실제 휴대폰에는 설치해 보지 못했어요. 스튜디오와 놀이터는 가상 서보·가상 로봇과, 네트워크 너머의 가상 HOVIS 로 시험했어요. **USB 로 꽂은 진짜 서보와 제어기, Wi-Fi 의 진짜 로봇은 휴대폰에서 아직 시험하지 못했어요.** 리모컨 화면은 HOVIS 앱 1.2.1 과 같은 코드예요.
 - **HOVIS Lite 관제를 Android 휴대폰 + 실제 로봇으로 시험하지 못했어요.** 같은 방식(같은 패킷, 같은 레지스터)을 PC 의 COM4 에 연결된 실제 HOVIS Lite(DRC-005T 펌웨어 1.39)에서 읽기만 시험했어요: 응답이 끊긴 적 없이 배터리 8.26 V, 온도 30.9 °C, 서보 20개, ADC 2번 PSD 거리센서를 읽었어요. 걷기·자율주행·집기는 가상 로봇(단위 테스트와 체험 모드)으로만 확인했어요.
 - 기본 HOVIS Lite 태스크가 리모컨 코드를 받는 동안 계속 걷는지는 아직 확인하지 못했어요(로봇이 앉아 있어서 걷기는 시험하지 않음). 걷지 않으면 Lite 설정에서 ‘모션 번호’ 방식으로 바꿔 주세요.
 - **HOVIS 파이터**는 PC 의 COM4 로 같은 패킷을 보내 실제로 시험했어요(DRC-005T 펌웨어 1.39, 서보 17개): 기본 태스크가 리모컨 코드를 받는 동안 앞·뒤·좌·우로 계속 걷고, 멈춤 코드나 비상 정지에 0.2~0.5초 안에 섰어요. 어깨·팔꿈치 움직이기, 멜로디, LED 도 됐어요. Android 휴대폰으로는 아직 시험하지 못했어요.
@@ -283,6 +309,7 @@ HOVIS Lite(20축)는 손(그리퍼)이 없어서 **양팔로 껴안듯** 집어�
 Kotlin + Jetpack Compose 예요. 쓰는 라이브러리는 AndroidX, kotlinx-coroutines, 그리고 USB-시리얼 드라이버 [usb-serial-for-android](https://github.com/mik3y/usb-serial-for-android)(JitPack)예요.
 
 ```bash
+npm ci --ignore-scripts   # 한 번: 화면에 들어가는 three.js 와 Blockly
 cd android
 ./gradlew test            # 프로토콜 단위 테스트
 ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
@@ -293,6 +320,10 @@ JDK 17 과 Android SDK(플랫폼 37)가 필요해요. `android/local.properties`
 
 | 폴더 | 내용 |
 |---|---|
+| `src/android/` | 스튜디오와 놀이터를 앱 안에서 돌리는 부분. PC 버전의 `src/renderer`, `src/main`, `src/core`, `src/sim` 을 그대로 쓰고, Node 와 Electron 이 하던 일(파일, 시리얼 포트, 네트워크)만 여기서 대신해요. |
+| `scripts/android-bundle.js` | 위의 것을 앱에 넣을 파일로 묶어요. Gradle 이 빌드할 때 불러요. |
+| `android/app/src/main/kotlin/.../studio/` | 그 화면을 띄우는 WebView 와, 파일·USB·네트워크를 이어 주는 다리 |
+| `scripts/android-walk.js` | 에뮬레이터에서 화면을 하나씩 돌며 시험하고 스크린샷을 찍어요 (`.github/workflows/android-check.yml`) |
 | `android/protocol/` | 순수 Kotlin(JVM) 모듈. 패킷 만들기·체크섬(`Packet.kt`), DRC 명령(`Drc.kt`), 화면별 버튼 코드표(`Controls.kt`), 허큘렉스 서보 명령·파서(`Herkulex.kt`)와 테스트 |
 | `android/protocol/.../lite/` | HOVIS Lite·파이터: DRC 레지스터 해석(`DrcRam.kt`), 로봇 종류와 관절표(`LiteJoints.kt`), 지도·길 찾기(`Grid.kt`), 위치 계산·자율주행(`Navigator.kt`), 폴링·걷기·집기·안전(`LiteController.kt`), 가상 로봇(`VirtualDrc.kt`). 가상 시간 테스트(`LiteTest.kt`) |
 | `android/app/src/main/kotlin/.../link/RobotLink.kt` | 블루투스 SPP 또는 USB-시리얼 연결, 보내기 줄, 요청/응답(DRC 읽기), 블루투스 자동 재연결, 체험 모드(가상 로봇), 패킷 기록 |

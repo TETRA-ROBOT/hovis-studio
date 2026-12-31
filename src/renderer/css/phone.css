@@ -38,7 +38,8 @@ html.android {
     .area-tab { min-height: 38px; padding: 6px 8px; }
     .area-tab + .area-tab { margin-left: 11px; }
     .area-tab + .area-tab::before { left: -9px; width: 5px; height: 5px; }
-    body:not([data-area='home']) :is(#brand, #lang-btn) { display: none; }
+    #lang-btn { display: none; } /* the settings have it, too */
+    body:not([data-area='home']) #brand { display: none; }
     .shell-right { min-width: 0; }
     #conn-btn { flex: 0 1 auto; min-width: 0; max-width: 116px; overflow: hidden; padding: 5px 8px; font-size: 12.5px; }
     #settings-btn { min-height: 38px; }
@@ -131,7 +132,7 @@ html.android {
 /* ─── a phone held upright ─── */
 @media (max-width: 700px) and (min-height: 501px) {
   html.android {
-    .studio-tools { flex: 1 0 100%; margin: 0; padding: 0 4px 5px; gap: 6px; }
+    .studio-tools { flex: 1 0 100%; min-width: 0; margin: 0; padding: 0 4px 5px; gap: 6px; }
     .studio-tools .field { flex: 1; min-width: 0; }
     .studio-tools #robot-select { flex: 1; min-width: 0; max-width: none; }
 

@@ -100,3 +100,30 @@ jobs:
         with:
           name: screenshots-${{ matrix.name }}
           path: screenshots
+
+  # The same pictures, small, on a branch of their own that is thrown away and written anew every time.
+  pictures:
+    needs: emulator
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screenshots-*
+          path: pictures
+          merge-multiple: true
+      - run: |
+          cd pictures
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          mogrify -resize 33.3333% *.png
+          git init -q -b android-screens
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Screenshots of ${{ github.sha }}"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q -f "https://github.com/$GITHUB_REPOSITORY" android-screens
+        env:
+          TOKEN: ${{ github.token }}

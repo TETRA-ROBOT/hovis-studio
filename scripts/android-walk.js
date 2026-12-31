@@ -31,8 +31,8 @@ const shot = async (name) => {
 async function connect() {
   for (const end = Date.now() + 40000; ; await wait(500)) {
     try {
-      const socket = /@(webview_devtools_remote_\d+)/.exec(shell('cat /proc/net/unix'))?.[1];
-      if (!socket) throw new Error('no WebView yet');
+      const socket = `webview_devtools_remote_${shell(`pidof ${APP} || true`).trim()}`; // the one of an app that was just closed can still be listed
+      if (!shell('cat /proc/net/unix').includes(`@${socket}\n`)) throw new Error('no WebView yet');
       adb('forward', `tcp:${PORT}`, `localabstract:${socket}`);
       const pages = await (await fetch(`http://localhost:${PORT}/json`)).json();
       const page = pages.find((p) => p.url.includes('studio.hovis.invalid'));

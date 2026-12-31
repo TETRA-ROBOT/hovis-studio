@@ -10,8 +10,8 @@
 Windows 설치 파일은 코드 서명이 없어서 SmartScreen 이 뜨면 **추가 정보 → 실행** 을 누르세요.
 The Windows files are unsigned: on the SmartScreen prompt choose **More info → Run anyway**.
 
-Android 버전은 로봇을 블루투스나 USB 로 조종하는 앱이에요 (예전 HOVIS 앱). 놀이터, 스튜디오, 블록 코딩은 PC 버전에만 있어요. Play 스토어 밖에서 받은 앱이라 설치할 때 **출처를 알 수 없는 앱 설치**를 허용해야 해요.
-The Android version controls the robot over Bluetooth or USB (the former HOVIS app). The playground, the studio and block coding are in the PC version only. Allow **Install unknown apps** when you open the APK.
+Android 버전에는 PC 버전과 같은 놀이터와 스튜디오, 그리고 로봇을 블루투스나 USB 로 조종하는 리모컨(예전 HOVIS 앱)이 함께 들어 있어요. Play 스토어 밖에서 받은 앱이라 설치할 때 **출처를 알 수 없는 앱 설치**를 허용해야 해요.
+The Android version has the playground and the studio of the PC version, and the remote control over Bluetooth or USB (the former HOVIS app). Allow **Install unknown apps** when you open the APK.
 
 HOVIS 로봇의 3D 모델은 DR-SIM 설치 폴더에서 읽어요. **🛠️ 스튜디오** 위쪽의 **📁 DR-SIM** 단추로 DR-SIM 이 설치된 폴더를 골라 주세요.
 HOVIS robot models are read from your DR-SIM install: open **🛠️ Studio** and pick its folder with **📁 DR-SIM**.

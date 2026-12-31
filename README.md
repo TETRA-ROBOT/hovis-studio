@@ -1,6 +1,6 @@
 # HOVIS Studio
 
-**서보 하나부터 로봇 한 대까지** 한 앱에서 해요. HerkuleX 서보를 화면 속에서 돌려 보고, 춤을 만들어 3D 로봇에 입히고, 블록으로 프로그래밍하고, HOVIS 휴머노이드(Lite·Fighter)와 로봇팔을 움직여요. 서보도 로봇도 없어도 **가상 서보와 가상 로봇**으로 모두 연습할 수 있어요. 한국어와 영어로 볼 수 있고, Windows 와 Ubuntu 에서 돌아가요. 로봇을 조종하는 [Android 버전](docs/android.md)도 있어요.
+**서보 하나부터 로봇 한 대까지** 한 앱에서 해요. HerkuleX 서보를 화면 속에서 돌려 보고, 춤을 만들어 3D 로봇에 입히고, 블록으로 프로그래밍하고, HOVIS 휴머노이드(Lite·Fighter)와 로봇팔을 움직여요. 서보도 로봇도 없어도 **가상 서보와 가상 로봇**으로 모두 연습할 수 있어요. 한국어와 영어로 볼 수 있고, Windows, Ubuntu, [Android 휴대폰](docs/android.md)에서 돌아가요.
 
 ![처음 화면: 서보 하나에서 로봇 한 대까지 여섯 단계가 한 줄에 꽂힌 서보로 그려져 있어요](docs/images/home.png)
 
@@ -101,15 +101,11 @@ USB 로 연결한 로봇(DRC-005T)에 고른 모션을 0번부터 넣어요. 넣
 
 ## 📱 Android 버전
 
-휴대폰을 블루투스나 USB 케이블로 HOVIS 에 이어서 **조종하는 앱**이에요. 리모컨, 파이터, 모션 실행, Lite 관제, 지도·자율주행, 관절, 집기, 서보 테스트가 있고, 로봇이 없어도 체험 모드로 써 볼 수 있어요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 0.6.0 부터 여기로 합쳐졌어요.
+휴대폰에서도 **PC 와 같은 화면**(놀이터, 스튜디오, 관절 조절, 관제)을 써요. 여기에 휴대폰을 리모컨으로 쓰는 화면이 더 있어요: 블루투스나 USB 케이블로 HOVIS 를 조종하는 리모컨, 파이터, 모션 실행, Lite 관제, 지도·자율주행, 집기. 로봇이 없어도 가상 로봇으로 모두 해 볼 수 있어요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 0.6.0 부터 여기로 합쳐졌어요.
 
-<p align="center">
-  <img src="docs/images/android/home.png" width="220" alt="Android 버전의 홈 화면: 로봇 연결과 체험 모드 버튼, 조종 화면 목록">
-  <img src="docs/images/android/lite-dash.png" width="220" alt="Lite 관제 화면: 배터리·온도·거리와 조종 패드">
-  <img src="docs/images/android/lite-map.png" width="220" alt="지도·자율주행 화면: 거리센서로 그린 지도와 로봇 위치">
-</p>
+<!-- pictures -->
 
-**놀이터, 스튜디오(3D 모션·블록 코딩), 영점 보정은 PC 버전에만 있어요.** 설치와 연결 방법은 [docs/android.md](docs/android.md) 에 있어요.
+서보와 제어기는 휴대폰에 **USB-시리얼 변환기 + OTG 젠더**로 꽂고, 관제는 Wi-Fi 로 이어요. DR-SIM 로봇 모델은 휴대폰에 복사해 둔 DR-SIM 폴더를 고르면 읽어요. 설치와 연결 방법은 [docs/android.md](docs/android.md) 에 있어요.
 
 ## 내장 가상 로봇 (설치 없이 바로)
 
