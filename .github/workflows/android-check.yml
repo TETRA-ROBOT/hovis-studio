@@ -85,7 +85,8 @@ jobs:
           echo no | "$tools/avdmanager" create avd -n phone -k "$image" -d pixel_6
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          # swangle: with swiftshader_indirect the emulator itself now and then quits while a WebView draws
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail -50 emulator.log; adb devices; exit 1; }
       - name: A small phone, 360 x 780
         run: |

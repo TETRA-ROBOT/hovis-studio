@@ -227,6 +227,8 @@ const parts = {
     await wait(2000);
     await shot('phone-save');
     await tap("Android's window to save it", /resource-id="android:id\/button1"/);
+    await wait(2500);
+    try { if (dump().includes('"android:id/button1"')) await tap('once more: it was still sliding in', /resource-id="android:id\/button1"/); } catch { /* it is closing */ }
     await until('it is saved', `${S}.motions[${S}.active].file && !${S}.motions[${S}.active].dirty`);
     const before = await js(`${S}.motions[${S}.active].motion.frames.length`);
     console.log(`     files: ${shell('ls -la /sdcard/Download /sdcard/Documents 2>/dev/null').replace(/\s+/g, ' ')}`);
@@ -269,7 +271,8 @@ const parts = {
     await wait(900);
     await shot('remote-home');
     await js("(document.getElementById('conn-btn').click(), 0)");
-    await wait(900);
+    await see('the list of connections', '연결 모아 보기');
+    await wait(1500);
     await shot('remote-connections');
     check('a window of the page lies on top', !text('파이터').test(dump()));
     await back();
@@ -282,13 +285,14 @@ const parts = {
     await wait(1200);
     await shot('remote-home-lower');
     for (const [name, open, inside] of [['lite', '관제 대시보드', '비상 정지'], ['joints', '슬라이더로', '비상 정지'], ['map', '탐사하며', '비상 정지'], ['grasp', '껴안듯', '비상 정지'], ['help', '도움말', '1'], ['settings', '리모컨 설정', '채널']]) {
+      if (name === 'help') { shell('input swipe 540 1900 540 700 300'); await wait(1200); } // and from here on the list stays where it was
       if (!(await tap(`${name}: open`, text(open)))) continue;
       await see(`${name}: there`, inside);
       await wait(2000);
       await shot(`remote-${name}`);
       await back();
     }
-    shell('input swipe 540 700 540 2100 200');
+    for (let i = 0; i < 3; i += 1) shell('input swipe 540 900 540 2100 200');
     await wait(1000);
     for (const [name, open, inside] of [['motion', '태스크 실행', '모션 번호'], ['pad', '1·2·3 버튼', '앞으로'], ['fighter', '패드 3개', 'READY']]) {
       if (!(await tap(`${name}: open`, text(open)))) continue;

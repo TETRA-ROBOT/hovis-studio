@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +46,7 @@ private class Tile(val emoji: String, val title: Int, val desc: Int?, val open: 
 
 /** The first screen of the 🕹️ tab: the robot, and everything the phone can do with it. [alone]: there is no Studio around it. */
 @Composable
-fun RemoteHome(link: RobotLink, prefs: Prefs, alone: Boolean, onOpen: (Screen) -> Unit, onPackets: () -> Unit) {
+fun RemoteHome(link: RobotLink, prefs: Prefs, scroll: ScrollState, alone: Boolean, onOpen: (Screen) -> Unit, onPackets: () -> Unit) {
     val state by link.state.collectAsState()
     fun tile(emoji: String, title: Int, desc: Int?, screen: Screen) = Tile(emoji, title, desc) { onOpen(screen) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -56,7 +56,7 @@ fun RemoteHome(link: RobotLink, prefs: Prefs, alone: Boolean, onOpen: (Screen) -
             else -> 2
         }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (alone) Text(stringResource(R.string.app_title), style = MaterialTheme.typography.headlineSmall)

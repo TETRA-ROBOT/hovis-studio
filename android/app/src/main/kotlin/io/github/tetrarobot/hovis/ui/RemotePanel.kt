@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -110,6 +111,7 @@ private fun RemoteScreens(ui: RemoteUi, link: RobotLink, prefs: Prefs, servoBus:
     val screen = ui.screen
     var showPackets by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val homeScroll = rememberScrollState() // back from a screen, the list is where it was
 
     BackHandler(enabled = ui.stack.size > 1 && !ui.covered) { ui.back() }
 
@@ -161,7 +163,7 @@ private fun RemoteScreens(ui: RemoteUi, link: RobotLink, prefs: Prefs, servoBus:
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 val connect = { ui.open(Screen.CONNECT) }
                 when (screen) {
-                    Screen.HOME -> RemoteHome(link, prefs, alone = ui.alone, onOpen = ui::open, onPackets = { showPackets = true })
+                    Screen.HOME -> RemoteHome(link, prefs, homeScroll, alone = ui.alone, onOpen = ui::open, onPackets = { showPackets = true })
                     Screen.CONNECT -> ConnectScreen(link = link, prefs = prefs, onDone = ui::back)
                     Screen.REMOTE -> RemoteScreen(link = link, prefs = prefs)
                     Screen.FIGHTER -> FighterScreen(link = link, prefs = prefs)
