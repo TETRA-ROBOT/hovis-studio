@@ -79,11 +79,17 @@ async function attach(url) {
   return { js, touch, close: () => ws.close() };
 }
 
+/** What is on the screen, the page's and Android's own things alike, as uiautomator tells it. */
+function dump() {
+  shell('uiautomator dump /sdcard/ui.xml');
+  return shell('cat /sdcard/ui.xml').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))); // emoji come as numbers
+}
+
 /** Taps what Android itself shows (its own windows, not the page): the first thing with this text or id. */
 async function tap(what, pattern, ms = 15000) {
   for (const end = Date.now() + ms; Date.now() < end; await wait(500)) {
     let ui = '';
-    try { shell('uiautomator dump /sdcard/ui.xml'); ui = shell('cat /sdcard/ui.xml'); } catch { continue; } // while something moves there is nothing to dump
+    try { ui = dump(); } catch { continue; } // while something moves there is nothing to dump
     const node = ui.match(/<node [^>]*>/g)?.find((n) => pattern.test(n));
     const at = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
     if (!at) continue;
@@ -245,7 +251,7 @@ const parts = {
     const see = async (what, pattern, ms = 12000) => {
       let ui = '';
       for (const end = Date.now() + ms; Date.now() < end; await wait(400)) {
-        try { shell('uiautomator dump /sdcard/ui.xml'); ui = shell('cat /sdcard/ui.xml'); } catch { continue; }
+        try { ui = dump(); } catch { continue; }
         if (text(pattern).test(ui)) { check(what, true); return true; }
       }
       check(what, false, [...ui.matchAll(/text="([^"]+)"/g)].map((m) => m[1]).slice(0, 30).join(' | '));
@@ -253,7 +259,9 @@ const parts = {
     };
     const back = async () => { shell('input keyevent BACK'); await wait(1200); };
     const robot = "document.querySelector('#conn-btn .dot-remote')";
-    await tap('the first screen leads there', text('🕹️ 리모컨'));
+    await js("([...document.querySelectorAll('#area-home button')].find((b) => b.textContent.includes('🕹️')).scrollIntoView({ block: 'center' }), 0)");
+    await wait(600);
+    await tap('the first screen leads there', text('리모컨'));
     await see('the remote is a tab of the Studio', '로봇 없이');
     check('under the header of the Studio', (await js('document.body.dataset.area')) === 'robot' && (await js("document.querySelector('.sub-tab.active').dataset.tab")) === 'remote');
     await js("(document.querySelector('.coach-close')?.click(), 0)");
@@ -262,7 +270,7 @@ const parts = {
     await js("(document.getElementById('conn-btn').click(), 0)");
     await wait(900);
     await shot('remote-connections');
-    check('a window of the page lies on top', !text('파이터').test((shell('uiautomator dump /sdcard/ui.xml'), shell('cat /sdcard/ui.xml'))));
+    check('a window of the page lies on top', !text('파이터').test(dump()));
     await back();
     await see('and gives the place back', '파이터');
     await tap('demo mode', text('체험 모드'));
@@ -304,7 +312,7 @@ const parts = {
     await shot('remote-english');
     await js("(document.getElementById('lang-btn').click(), window.__app.go('studio', 'motion'), 0)");
     await wait(1500);
-    check('gone with its tab', !text('체험 끝내기').test((shell('uiautomator dump /sdcard/ui.xml'), shell('cat /sdcard/ui.xml'))));
+    check('gone with its tab', !text('체험 끝내기').test(dump()));
     await js("(document.getElementById('conn-btn').click(), document.querySelector('[data-conn=remote] .text-btn').click(), 0)");
     await wait(1000);
     check('disconnected from the list of connections', !(await js(`Boolean(${robot})`)));
