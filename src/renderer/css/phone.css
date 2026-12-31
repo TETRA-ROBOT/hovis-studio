@@ -34,12 +34,10 @@ html.android {
     body { font-size: 13.5px; }
 
     .shell { min-height: 46px; gap: 4px; padding: 0 6px; }
-    #brand { padding: 2px 4px; }
     .area-tab { min-height: 38px; padding: 6px 8px; }
     .area-tab + .area-tab { margin-left: 11px; }
     .area-tab + .area-tab::before { left: -9px; width: 5px; height: 5px; }
-    #lang-btn { display: none; } /* the settings have it, too */
-    body:not([data-area='home']) #brand { display: none; }
+    :is(#brand, #lang-btn) { display: none; } /* 🏠 leads home, and the settings have the language */
     .shell-right { min-width: 0; }
     #conn-btn { min-height: 38px; padding: 5px 8px; font-size: 0; gap: 4px; } /* a plug and a dot for each connection; the words are in its window */
     #conn-btn::before { content: '🔌'; font-size: 15px; }

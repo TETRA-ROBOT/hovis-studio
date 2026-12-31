@@ -125,6 +125,7 @@ const parts = {
         await js("(document.querySelector('#coach:not(.hidden) .coach-close')?.click(), 0)"); // the help was seen by the walk of the PC
         if (tab === 'build' && !sideways) await js("(document.getElementById('build-demo-take').click(), window.__app.go('studio', 'build'), document.querySelectorAll('#build-steps li')[4]?.click(), 0)");
         if (tab === 'motion') { await js('(window.__studio.selectFrame(1), 0)'); await wait(800); }
+        for (let i = 0; i < 40 && await js("Boolean(document.querySelector('.toast'))"); i += 1) await wait(250);
         await js('new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 2000); }).then(() => 0)');
         if (tab === 'joints') {
           await js("(document.querySelector('.robot-card[data-robot=\"hovis_lite\"]')?.click(), 0)");
@@ -223,7 +224,11 @@ for (const name of PC_PARTS) {
 }
 
 (async () => {
-  adb('root');
+  for (let tries = 5; ; tries -= 1) { // right after the start adbd is not always ready to begin again
+    try { adb('root'); break; } catch (err) { if (!tries) throw err; }
+    await wait(3000);
+    adb('wait-for-device');
+  }
   await wait(1500);
   adb('wait-for-device');
   for (const name of wanted.length ? wanted : Object.keys(parts)) {
