@@ -40,6 +40,7 @@ const ASSET_PATTERNS = {
   'win-portable': /-Portable-[^/]*\.exe$/i,
   appimage: /\.AppImage$/i,
   deb: /_amd64\.deb$/i,
+  android: /-Android-[^/]*\.apk$/i,
 };
 
 /**

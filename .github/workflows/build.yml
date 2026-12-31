@@ -59,6 +59,13 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses > /dev/null || true
           "$sdkmanager" --install "platforms;android-37.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # The page, three.js and Blockly go into the APK; no Electron is needed for that.
+      - run: npm ci --ignore-scripts
+        working-directory: .
       - uses: gradle/actions/setup-gradle@v4
       - name: Release signing key
         env:

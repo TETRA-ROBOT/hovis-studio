@@ -122,6 +122,8 @@ const ko = {
   'err.bad_hex': '16진수를 잘못 썼어요. 예: FF FF 07 FE 07 FE 00', 'err.value_range': '그 값은 이 레지스터에 넣을 수 없어요.',
   'err.read_only': '읽기만 할 수 있는 레지스터예요.', 'err.baud_unsupported': '지원하지 않는 통신 속도예요.',
   'err.permission_win': '이 COM 포트를 열 수 없어요. HerkuleX Manager 나 아두이노 IDE 같은 다른 프로그램을 닫아 주세요.',
+  'err.permission_android': 'USB 를 쓰게 허락해야 연결할 수 있어요. 다시 연결을 누르고 휴대폰이 물으면 확인을 눌러 주세요.',
+  'err.busy_android': '다른 앱이 이 USB 선을 쓰고 있어요. 그 앱을 닫거나 선을 뺐다가 다시 꽂아 주세요.',
   'care.keepId': 'ID 유지 (ID Skip)', 'care.keepBaud': '통신 속도 유지 (Baud Skip)',
   'connect.allBauds': '모든 통신 속도로 찾기', 'connect.allBaudsHint': '서보마다 속도가 다를 때 써요 (조금 오래 걸려요)',
   'scan.baudCalling': '{baud}bps 에서 {id}번 친구를 부르는 중...',
@@ -258,6 +260,8 @@ const en = {
   'err.bad_hex': 'That hex is not valid. Example: FF FF 07 FE 07 FE 00', 'err.value_range': "That value doesn't fit this register.",
   'err.read_only': 'This register is read-only.', 'err.baud_unsupported': 'That baud rate is not supported.',
   'err.permission_win': "Can't open this COM port. Close other programs that use it, like HerkuleX Manager or the Arduino IDE.",
+  'err.permission_android': 'The app may only connect when you allow it to use the USB device. Press connect again and tap OK when the phone asks.',
+  'err.busy_android': 'Another app is using this USB cable. Close that app, or unplug the cable and plug it in again.',
   'care.keepId': 'Keep ID (ID Skip)', 'care.keepBaud': 'Keep baud rate (Baud Skip)',
   'connect.allBauds': 'Search every baud rate', 'connect.allBaudsHint': 'For servos set to different speeds (takes a bit longer)',
   'scan.baudCalling': 'Calling friend #{id} at {baud} bps...',
@@ -689,13 +693,13 @@ export function defaultName(id) { return NAMES[current][id % NAMES[current].leng
 
 /**
  * Turns an IPC error into a sentence a child can act on. A code can have a more exact sentence:
- * err.<code>_<info.owner> (who has the port) or err.<code>_win. The details in error.info fill the {holes}.
+ * err.<code>_<info.owner> (who has the port), err.<code>_win or err.<code>_android. The details in error.info fill the {holes}.
  * An error nobody has a sentence for shows what the computer said, so a grown-up can look it up.
  */
 export function errorText(error) {
   const detail = (typeof error === 'string' ? error : error?.message || error?.detail) || '';
   const code = error?.code || detail || 'unknown';
-  const windows = globalThis.window?.playground?.platform === 'win32';
-  const key = [`err.${code}_${error?.info?.owner}`, windows ? `err.${code}_win` : '', `err.${code}`].find((k) => WORDS[current][k]);
+  const system = { win32: 'win', android: 'android' }[globalThis.window?.playground?.platform];
+  const key = [`err.${code}_${error?.info?.owner}`, `err.${code}_${system}`, `err.${code}`].find((k) => WORDS[current][k]);
   return key && key !== 'err.unknown' ? t(key, error?.info) : t('err.unknown', { detail: detail || code });
 }

@@ -107,8 +107,9 @@ function errorReply(err) {
   return { ok: false, code, detail, info: err?.info };
 }
 
-/** Only the app can replace itself, and updater.js needs Electron. @param {import('./host').Host} host @param {(event: string, payload: any) => void} send */
+/** Only the app can replace itself, and updater.js needs Electron; a phone brings a way of its own. @param {import('./host').Host} host @param {(event: string, payload: any) => void} send */
 function loadUpdater(host, send) {
+  if (host.updater) return host.updater();
   if (host.kind !== 'electron') return null;
   const { Updater } = require('./updater');
   return new Updater(send);

@@ -14,7 +14,8 @@
         tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Update check: read the latest GitHub release and download its APK; the user confirms the install. -->
+    <!-- Update check: read the latest GitHub release and download its APK; the user confirms the install.
+         INTERNET is also the Wi-Fi connection to the robots of the fleet screen. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -41,6 +42,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The desktop app's screens (playground, Studio, joint control, fleet) in a WebView. -->
+        <activity
+            android:name=".studio.StudioActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize" />
         <!-- Hands a downloaded update APK (cache/updates/) to the system installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"

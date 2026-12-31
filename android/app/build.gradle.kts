@@ -59,6 +59,36 @@ android {
     }
 }
 
+/** Packs the desktop app's page and services (../../src) into the assets, see scripts/android-bundle.js. */
+abstract class BundleStudio : DefaultTask() {
+    @get:Inject abstract val processes: ExecOperations
+    @get:Internal abstract val studio: DirectoryProperty
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun pack() {
+        check(studio.file("node_modules/three").get().asFile.isDirectory) { "Run npm ci in the hovis-studio folder first" }
+        val target = output.dir("studio").get().asFile
+        processes.exec {
+            workingDir = studio.get().asFile
+            commandLine("node", "scripts/android-bundle.js", target.path)
+        }
+    }
+}
+
+val bundleStudio = tasks.register<BundleStudio>("bundleStudio") {
+    val root = rootDir.resolve("..")
+    studio.set(root)
+    sources.from(root.resolve("src"), root.resolve("scripts/android-bundle.js"), root.resolve("package-lock.json"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleStudio, BundleStudio::output)
+    }
+}
+
 dependencies {
     implementation(project(":protocol"))
 

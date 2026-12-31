@@ -253,7 +253,7 @@ class Updater(private val context: Context, private val prefs: Prefs, private va
 
     companion object {
         const val RELEASES_PAGE = "https://github.com/TETRA-ROBOT/hovis-studio/releases/latest"
-        private const val LATEST_API = "https://api.github.com/repos/TETRA-ROBOT/hovis-studio/releases/latest"
+        const val LATEST_API = "https://api.github.com/repos/TETRA-ROBOT/hovis-studio/releases/latest"
         private const val APK_MIME = "application/vnd.android.package-archive"
         /** GitHub allows 60 unauthenticated API calls an hour per address; one check every 12 hours is plenty. */
         private const val AUTO_INTERVAL_MS = 12L * 60 * 60 * 1000

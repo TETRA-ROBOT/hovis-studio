@@ -3,6 +3,7 @@
 import { on, toast, errorText } from './app.js';
 import { confirmBox, h, isModalOpen, isTyping, takesSpace } from './common/ui.js';
 import { onLanguage } from './common/i18n.js';
+import { pinch } from './common/pinch.js';
 import { tr, trReply } from './tr.js';
 
 const api = window.studio;
@@ -609,6 +610,18 @@ function screenToWorld(e) {
     fleet.view.cy - (e.clientY - rect.top - rect.height / 2) / fleet.view.scale];
 }
 
+/** The place under the mouse or between the fingers stays where it is. */
+function zoomAt(clientX, clientY, factor) {
+  const rect = canvas.getBoundingClientRect();
+  const px = clientX - rect.left - rect.width / 2;
+  const py = clientY - rect.top - rect.height / 2;
+  const [x, y] = [fleet.view.cx + px / fleet.view.scale, fleet.view.cy - py / fleet.view.scale];
+  fleet.view.scale = Math.max(5, Math.min(600, fleet.view.scale * factor));
+  fleet.view.cx = x - px / fleet.view.scale;
+  fleet.view.cy = y + py / fleet.view.scale;
+  fleet.dirty = true;
+}
+
 /** Click (or press and drag for the heading) in goal / pose mode. */
 async function pick(mode, x, y, yaw) {
   const r = selected();
@@ -675,15 +688,14 @@ function setupMapInput() {
   }
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const px = e.clientX - rect.left - rect.width / 2;
-    const py = e.clientY - rect.top - rect.height / 2;
-    const before = [fleet.view.cx + px / fleet.view.scale, fleet.view.cy - py / fleet.view.scale];
-    fleet.view.scale = Math.max(5, Math.min(600, fleet.view.scale * Math.exp(-e.deltaY * 0.0015)));
-    fleet.view.cx = before[0] - px / fleet.view.scale;
-    fleet.view.cy = before[1] + py / fleet.view.scale;
-    fleet.dirty = true;
+    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
+  pinch(canvas, ({ ratio, x, y, dx, dy }) => {
+    fleet.view.cx -= dx / fleet.view.scale;
+    fleet.view.cy += dy / fleet.view.scale;
+    if (Math.hypot(dx, dy) > 1) $('fleet-follow').checked = false;
+    zoomAt(x, y, ratio);
+  });
   new ResizeObserver(() => { fleet.dirty = true; }).observe(canvas);
   for (const id of ['fleet-follow', 'fleet-show-scan', 'fleet-show-trail']) $(id).addEventListener('change', () => { fleet.dirty = true; });
   $('fleet-fit').addEventListener('click', fit);

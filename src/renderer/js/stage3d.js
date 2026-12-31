@@ -1,6 +1,7 @@
 // What every 3D view of the app shares: renderer, lights, floor, a small orbit control and picking.
 // It draws only when something changed and the view is on screen, so an open but hidden view costs nothing.
 import * as THREE from '../../../node_modules/three/build/three.module.js';
+import { pinch } from './common/pinch.js';
 
 /**
  * The floor: 50 mm squares that fade out with the distance. Drawn square by square, because a line
@@ -176,12 +177,8 @@ export class Stage3D {
       if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
       drag.x = e.clientX;
       drag.y = e.clientY;
-      if (drag.button === 2 || drag.button === 1 || drag.shift) {
-        const s = this.orbit.dist / 900;
-        const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-        const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-        this.orbit.target.addScaledVector(right, -dx * s).addScaledVector(up, dy * s);
-      } else {
+      if (drag.button === 2 || drag.button === 1 || drag.shift) this.pan(dx, dy);
+      else {
         this.orbit.theta -= dx * 0.01;
         this.orbit.phi -= dy * 0.01;
       }
@@ -194,9 +191,25 @@ export class Stage3D {
     el.addEventListener('pointercancel', () => { drag = null; });
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
-      this.orbit.dist = Math.max(150, Math.min(5000, this.orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+      this.zoom(e.deltaY > 0 ? 1.1 : 0.9);
       this.updateCamera();
     }, { passive: false });
+    pinch(el, ({ ratio, dx, dy }) => {
+      this.zoom(1 / ratio);
+      this.pan(dx, dy);
+      this.updateCamera();
+    });
+  }
+
+  /** @param {number} factor below 1 comes closer */
+  zoom(factor) { this.orbit.dist = Math.max(150, Math.min(5000, this.orbit.dist * factor)); }
+
+  /** Moves the point the camera looks at, by a distance on the screen. */
+  pan(dx, dy) {
+    const s = this.orbit.dist / 900;
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    this.orbit.target.addScaledVector(right, -dx * s).addScaledVector(up, dy * s);
   }
 
   /** The nearest robot part under the mouse, or null. @param {PointerEvent} e @param {(o: THREE.Object3D) => boolean} wanted */

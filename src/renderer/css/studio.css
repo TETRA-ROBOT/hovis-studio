@@ -29,7 +29,7 @@
   &[data-tab='blocks'] main { grid-template-columns: minmax(320px, .8fr) minmax(0, 1.2fr); }
   .stage { position: relative; min-height: 0; background: linear-gradient(#f9fbff, #e7ecf6); }
   .viewer { position: absolute; inset: 0; }
-  .viewer canvas { display: block; }
+  .viewer canvas { display: block; touch-action: none; }
   .viewer-tools { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,.85); padding: 6px; border-radius: 10px; }
   .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 40px; color: var(--muted); }
   .empty h2 { color: var(--ink); margin: 0; }

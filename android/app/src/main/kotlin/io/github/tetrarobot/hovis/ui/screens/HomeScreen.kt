@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tetrarobot.hovis.R
@@ -35,6 +36,7 @@ import io.github.tetrarobot.hovis.data.Prefs
 import io.github.tetrarobot.hovis.link.LinkKind
 import io.github.tetrarobot.hovis.link.LinkState
 import io.github.tetrarobot.hovis.link.RobotLink
+import io.github.tetrarobot.hovis.studio.StudioActivity
 import io.github.tetrarobot.hovis.ui.Screen
 import io.github.tetrarobot.hovis.ui.components.Glyph
 import io.github.tetrarobot.hovis.ui.components.GlyphIcon
@@ -72,6 +74,9 @@ fun HomeScreen(link: RobotLink, prefs: Prefs, onOpen: (Screen) -> Unit, onPacket
                 )
             }
 
+            StudioCard()
+
+            Text(stringResource(R.string.home_remote_title), style = MaterialTheme.typography.titleMedium)
             ConnectionCard(state, link, prefs, onConnect = { onOpen(Screen.CONNECT) })
 
             Text(stringResource(R.string.home_pick_screen), style = MaterialTheme.typography.titleMedium)
@@ -121,6 +126,28 @@ fun HomeScreen(link: RobotLink, prefs: Prefs, onOpen: (Screen) -> Unit, onPacket
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
+        }
+    }
+}
+
+/** Opens the desktop app's screens (studio/StudioActivity.kt). */
+@Composable
+private fun StudioCard() {
+    val context = LocalContext.current
+    Surface(
+        onClick = { StudioActivity.open(context) },
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("🛠️", style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_studio_title), style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(2.dp))
+                Text(stringResource(R.string.home_studio_desc), style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

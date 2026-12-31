@@ -466,7 +466,7 @@ function buildDetail(j) {
   const box = $('joints-detail');
   box.classList.toggle('empty-detail', !j);
   if (!j) {
-    box.replaceChildren(...['pickHint', 'turnHint', 'stopHint'].map((k) => h('p', {}, t(`robots.${k}`))));
+    box.replaceChildren(...['pickHint', matchMedia('(pointer: coarse)').matches ? 'turnHintTouch' : 'turnHint', 'stopHint'].map((k) => h('p', {}, t(`robots.${k}`))));
     return {};
   }
   const angle = h('strong', {});

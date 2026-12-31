@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HOVIS Studio</string>
-    <string name="app_title">HOVIS 리모컨</string>
+    <string name="app_title">HOVIS Studio</string>
     <string name="home_subtitle">호비스 로봇을 휴대폰으로 조종해요</string>
 
     <!-- Connection status chip -->
@@ -26,6 +26,19 @@
     <string name="action_cancel">취소</string>
     <string name="action_save">저장</string>
     <string name="action_delete">삭제</string>
+
+    <!-- Studio: the desktop app's screens -->
+    <string name="home_studio_title">스튜디오와 놀이터</string>
+    <string name="home_studio_desc">서보 놀이터, 3D 모션 만들기, 블록 코딩, 로봇에 넣기, 관절 조절, Wi-Fi 관제. 가상 로봇으로도 할 수 있어요.</string>
+    <string name="home_remote_title">리모컨으로 조종하기</string>
+    <string name="studio_old_webview_title">Android System WebView 를 업데이트해 주세요</string>
+    <string name="studio_old_webview_body">스튜디오 화면은 2023년 말 이후의 WebView 에서 열려요. Play 스토어에서 ‘Android System WebView’(또는 Chrome)를 업데이트한 다음 다시 열어 주세요. 리모컨 화면들은 지금도 쓸 수 있어요.</string>
+    <string name="studio_crashed">스튜디오 화면이 멈춰서 닫았어요. 다시 열어 주세요.</string>
+    <string name="studio_no_file_window">이 휴대폰에는 파일을 고르는 창이 없어요.</string>
+    <string name="studio_open_title">무엇을 열까요?</string>
+    <string name="studio_open_phone">휴대폰에서 찾기</string>
+    <string name="studio_importing">폴더에서 로봇 파일을 가져오고 있어요…</string>
+    <string name="studio_import_nothing">그 폴더에는 로봇 파일이 없어요.</string>
 
     <!-- Home -->
     <string name="home_demo_hint">로봇이 없어도 체험 모드로 모든 화면을 써 볼 수 있어요. 보낸 패킷은 화면에만 보여요.</string>

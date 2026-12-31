@@ -66,7 +66,7 @@ test('no dead translations: every entry is a text of the page, a module or the m
   const { EN, tidy } = await load();
   const page = new Set(pageTexts().map(tidy));
   const code = tidy([...MODULES.map((name) => read(`js/${name}.js`)),
-    ...['library', 'updater', 'studio-service'].map((name) => read(`../main/${name}.js`))].join('\n'));
+    ...['main/library', 'main/updater', 'main/studio-service', 'android/host'].map((name) => read(`../${name}.js`))].join('\n'));
   const dead = Object.keys(EN).filter((ko) => !page.has(ko) && !code.includes(`'${ko}'`) && !/축/.test(ko));
   assert.deepStrictEqual(dead, []);
 });

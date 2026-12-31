@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HOVIS Studio</string>
-    <string name="app_title">HOVIS Remote</string>
+    <string name="app_title">HOVIS Studio</string>
+    <!-- Studio: the desktop app's screens -->
+    <string name="home_studio_title">Studio and playground</string>
+    <string name="home_studio_desc">Servo playground, 3D motions, block coding, loading motions into the robot, joint control and Wi-Fi fleet. Virtual robots work, too.</string>
+    <string name="home_remote_title">Drive with the remote</string>
+    <string name="studio_old_webview_title">Please update Android System WebView</string>
+    <string name="studio_old_webview_body">The Studio needs a WebView from the end of 2023 or newer. Update “Android System WebView” (or Chrome) in the Play Store and open the Studio again. The remote screens work as they are.</string>
+    <string name="studio_crashed">The Studio stopped and was closed. Please open it again.</string>
+    <string name="studio_no_file_window">This phone has no window for choosing files.</string>
+    <string name="studio_open_title">What do you want to open?</string>
+    <string name="studio_open_phone">Look on the phone</string>
+    <string name="studio_importing">Copying the robot files from the folder…</string>
+    <string name="studio_import_nothing">There are no robot files in that folder.</string>
+
     <string name="home_subtitle">Drive your HOVIS robot from your phone</string>
 
     <string name="status_idle">Not connected</string>

@@ -2,17 +2,18 @@
 'use strict';
 /**
  * Everything the services need from Electron, in one object. The services themselves never load
- * Electron, so they also run in plain Node: the browser preview (scripts/preview.js) and the tests
- * bring a host of their own.
+ * Electron, so they also run elsewhere: the browser preview (scripts/preview.js), the Android version
+ * (src/android/host.js) and the tests bring a host of their own.
  *
  * @typedef {{ name: string, extensions: string[] }} FileFilter
  * @typedef {{
- *   kind: 'electron' | 'preview' | 'test', version: string, packaged: boolean,
+ *   kind: 'electron' | 'preview' | 'test' | 'android', version: string, packaged: boolean,
  *   paths: { userData: string, appData: string, documents: string, downloads: string, temp: string },
  *   openFiles: (options: { title?: string, filters?: FileFilter[], multi?: boolean, defaultPath?: string }) => Promise<string[]>,
  *   saveFile: (options: { title?: string, filters?: FileFilter[], defaultPath?: string }) => Promise<string | null>,
  *   pickFolder: (options: { title?: string }) => Promise<string | null>,
  *   openExternal: (url: string) => Promise<void>,
+ *   updater?: () => any,
  * }} Host openFiles gives [] and the others null when the user cancels
  */
 
