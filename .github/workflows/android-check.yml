@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  upgrade:
+  released:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -29,25 +29,41 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail -50 emulator.log; adb devices; exit 1; }
-      - name: The released 0.6.0 over the HOVIS app 1.2.1
+      - name: The released 0.6.0, installed fresh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           app=io.github.tetrarobot.hovis
-          gh release download v1.2.1 -R TETRA-ROBOT/hovis-app -p '*.apk' -O old.apk
           gh release download v0.6.0 -R TETRA-ROBOT/hovis-studio -p '*.apk' -O new.apk
-          adb install old.apk
-          adb shell dumpsys package $app | grep -m1 versionName
-          for i in 1 2 3 4 5; do adb root && break; sleep 3; done; sleep 2; adb wait-for-device
-          adb shell am start -W -n $app/.MainActivity; sleep 5
-          adb shell am force-stop $app
-          adb shell "echo kept > /data/data/$app/files/probe.txt; ls -R /data/data/$app/files /data/data/$app/shared_prefs"
-          adb install -r new.apk
-          adb shell dumpsys package $app | grep -m1 versionName
-          adb shell "cat /data/data/$app/files/probe.txt; ls /data/data/$app/shared_prefs"
+          adb install new.apk
+          adb shell cmd locale set-app-locales $app --locales ko-KR
           adb logcat -c
-          adb shell am start -W -n $app/.MainActivity; sleep 6
-          adb shell am start -W -n $app/.studio.StudioActivity; sleep 12
-          adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity"
+          see() { for i in $(seq 25); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml > ui.xml || true; if grep -q "$1" ui.xml; then echo "ok   $2"; return 0; fi; sleep 2; done; echo "FAIL $2"; grep -oE '(text|content-desc)="[^"]+"' ui.xml | sort -u | head -60; exit 1; }
+          tap() { python3 - "$1" <<'PY'
+          import re, subprocess, sys
+          for n in re.findall(r'<node [^>]*>', open('ui.xml', encoding='utf8').read()):
+              if re.search(r'(text|content-desc)="[^"]*' + sys.argv[1], n):
+                  a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+                  if c > a and d > b:
+                      subprocess.run(['adb', 'shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2)], check=True)
+                      break
+          else:
+              sys.exit('nothing to tap: ' + sys.argv[1])
+          PY
+          }
+          adb shell am start -W -n $app/.MainActivity
+          see '스튜디오와 놀이터' 'the app opens'
+          tap '스튜디오와 놀이터'
+          see '가상 서보로 바로 시작' 'the Studio opens'
+          tap '가상 서보로 바로 시작'
+          see '토토' 'virtual servos are there'
+          see '모두 쉬기' 'and their buttons'
+          adb shell input keyevent BACK
+          see '가상 서보로' 'back to the first screen'
+          adb shell input keyevent BACK
+          see '리모컨으로 조종하기' 'and back to the remote control'
+          tap '체험 모드'
+          sleep 3
+          see '리모컨' 'demo mode'
           if adb logcat -d | grep "FATAL EXCEPTION"; then exit 1; fi
-          echo UPGRADE OK
+          echo "ok   no crash"
