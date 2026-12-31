@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -72,7 +73,8 @@ class Updater(private val context: Context, private val prefs: Prefs, private va
         check(manual = false)
     }
 
-    fun check(manual: Boolean) {
+    /** [install]: the user wants the new version already, so its download begins at once. */
+    fun check(manual: Boolean, install: Boolean = false) {
         if (job?.isActive == true) return
         if (manual) _state.value = UpdateState.Checking
         job = scope.launch(Dispatchers.IO) {
@@ -93,55 +95,58 @@ class Updater(private val context: Context, private val prefs: Prefs, private va
                 !manual && prefs.skippedVersion == release.version -> UpdateState.Idle
                 else -> UpdateState.Available(release, currentVersion)
             }
+            if (install && release != null && _state.value is UpdateState.Available) fetch(release)
         }
     }
 
     fun download(release: Release) {
         if (job?.isActive == true) return
-        job = scope.launch(Dispatchers.IO) {
-            _state.value = UpdateState.Downloading(release, 0, release.apkSize)
-            val file = File(dir, release.apkName)
-            try {
-                dir.mkdirs()
-                dir.listFiles()?.forEach { if (it != file) it.delete() }
-                val part = File(dir, release.apkName + ".part")
-                open(release.apkUrl).useStream { conn ->
-                    val total = conn.contentLengthLong.takeIf { it > 0 } ?: release.apkSize
-                    conn.inputStream.use { input ->
-                        part.outputStream().use { out ->
-                            val buf = ByteArray(64 * 1024)
-                            var done = 0L
-                            var shown = 0L
-                            while (true) {
-                                ensureActive()
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                out.write(buf, 0, n)
-                                done += n
-                                if (done - shown >= 128 * 1024) {
-                                    shown = done
-                                    _state.value = UpdateState.Downloading(release, done, total)
-                                }
+        job = scope.launch(Dispatchers.IO) { fetch(release) }
+    }
+
+    private suspend fun fetch(release: Release) = withContext(Dispatchers.IO) {
+        _state.value = UpdateState.Downloading(release, 0, release.apkSize)
+        val file = File(dir, release.apkName)
+        try {
+            dir.mkdirs()
+            dir.listFiles()?.forEach { if (it != file) it.delete() }
+            val part = File(dir, release.apkName + ".part")
+            open(release.apkUrl).useStream { conn ->
+                val total = conn.contentLengthLong.takeIf { it > 0 } ?: release.apkSize
+                conn.inputStream.use { input ->
+                    part.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        var done = 0L
+                        var shown = 0L
+                        while (true) {
+                            ensureActive()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            if (done - shown >= 128 * 1024) {
+                                shown = done
+                                _state.value = UpdateState.Downloading(release, done, total)
                             }
                         }
                     }
                 }
-                if (!part.renameTo(file)) throw IOException("rename")
-            } catch (e: IOException) {
-                _state.value = UpdateState.Failed(UpdateState.Reason.NETWORK, release)
-                return@launch
             }
-            val info = archiveInfo(file)
-            if (info == null || info.packageName != context.packageName || versionCode(info) <= versionCode(ownInfo())) {
-                file.delete()
-                _state.value = UpdateState.Failed(UpdateState.Reason.BAD_APK, release)
-                return@launch
-            }
-            val mine = signers(ownInfo())
-            val theirs = signers(info)
-            val sameKey = if (mine.isEmpty() || theirs.isEmpty()) null else mine == theirs
-            _state.value = UpdateState.Ready(release, file, sameKey)
+            if (!part.renameTo(file)) throw IOException("rename")
+        } catch (e: IOException) {
+            _state.value = UpdateState.Failed(UpdateState.Reason.NETWORK, release)
+            return@withContext
         }
+        val info = archiveInfo(file)
+        if (info == null || info.packageName != context.packageName || versionCode(info) <= versionCode(ownInfo())) {
+            file.delete()
+            _state.value = UpdateState.Failed(UpdateState.Reason.BAD_APK, release)
+            return@withContext
+        }
+        val mine = signers(ownInfo())
+        val theirs = signers(info)
+        val sameKey = if (mine.isEmpty() || theirs.isEmpty()) null else mine == theirs
+        _state.value = UpdateState.Ready(release, file, sameKey)
     }
 
     /**

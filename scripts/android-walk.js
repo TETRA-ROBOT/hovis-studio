@@ -2,7 +2,8 @@
 //   node scripts/android-walk.js <folder> [part ...]
 // Needs adb, one device, and the debug APK installed (only that lets us talk to its WebView). Parts:
 //   looks                                     every screen, upright and sideways: does it fit?
-//   phone                                     what only the phone has: home card, back button, Wi-Fi, files
+//   phone                                     what only the phone has: back button, Wi-Fi, files
+//   remote                                    🦾 → 🕹️: the remote control in the Studio, with its virtual robot
 //   play studio joints fleet maps care lab    the same walk as on the PC (scripts/walkthrough.js)
 // Starting a screen directly needs `adb root`, which emulators without the Play Store have.
 const { execFileSync, spawn } = require('node:child_process');
@@ -78,11 +79,17 @@ async function attach(url) {
   return { js, touch, close: () => ws.close() };
 }
 
+/** What is on the screen, the page's and Android's own things alike, as uiautomator tells it. */
+function dump() {
+  shell('uiautomator dump /sdcard/ui.xml');
+  return shell('cat /sdcard/ui.xml').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))); // emoji come as numbers
+}
+
 /** Taps what Android itself shows (its own windows, not the page): the first thing with this text or id. */
 async function tap(what, pattern, ms = 15000) {
   for (const end = Date.now() + ms; Date.now() < end; await wait(500)) {
     let ui = '';
-    try { shell('uiautomator dump /sdcard/ui.xml'); ui = shell('cat /sdcard/ui.xml'); } catch { continue; } // while something moves there is nothing to dump
+    try { ui = dump(); } catch { continue; } // while something moves there is nothing to dump
     const node = ui.match(/<node [^>]*>/g)?.find((n) => pattern.test(n));
     const at = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
     if (!at) continue;
@@ -162,7 +169,7 @@ const parts = {
       await wait(500);
       await shot(`${way}-connections`);
       await js("(document.getElementById('conn-btn').click(), document.getElementById('settings-btn').click(), 0)");
-      await wait(500);
+      await wait(1500);
       await shot(`${way}-settings`);
       shell('input keyevent BACK');
       await wait(700);
@@ -173,20 +180,19 @@ const parts = {
   },
 
   async phone() {
-    // from the home screen of the app, with a finger
+    // as the phone's home screen starts it
     shell(`pm clear ${APP}`);
     shell(`cmd locale set-app-locales ${APP} --locales ko-KR`);
     shell(`am start -W -n ${APP}/.MainActivity`);
-    await wait(4000);
-    await shot('phone-app-home');
-    await tap('the home screen offers the Studio', /text="[^"]*놀이터[^"]*"/);
     const { js, close } = await connect();
     const until = async (what, code, ms = 15000) => {
       for (const end = Date.now() + ms; Date.now() < end; await wait(150)) if (await js(`Boolean(${code})`).catch(() => false)) { check(what, true); return true; }
       check(what, false, 'timed out');
       return false;
     };
-    await until('it opens', "window.__app && document.querySelector('.home-step')");
+    await until('it opens on the first screen of the Studio', "window.__app && document.body.dataset.area === 'home' && document.querySelector('.home-step')");
+    await wait(3000);
+    await shot('phone-first');
 
     // a robot on the network: a real WebSocket to the computer that runs the emulator
     const robot = spawn(process.execPath, [path.join(__dirname, 'fake-hovis.js'), '9191', 'lite', '4'], { stdio: 'inherit' });
@@ -221,6 +227,8 @@ const parts = {
     await wait(2000);
     await shot('phone-save');
     await tap("Android's window to save it", /resource-id="android:id\/button1"/);
+    await wait(2500);
+    try { if (dump().includes('"android:id/button1"')) await tap('once more: it was still sliding in', /resource-id="android:id\/button1"/); } catch { /* it is closing */ }
     await until('it is saved', `${S}.motions[${S}.active].file && !${S}.motions[${S}.active].dirty`);
     const before = await js(`${S}.motions[${S}.active].motion.frames.length`);
     console.log(`     files: ${shell('ls -la /sdcard/Download /sdcard/Documents 2>/dev/null').replace(/\s+/g, ' ')}`);
@@ -235,8 +243,113 @@ const parts = {
     shell('input keyevent BACK');
     await wait(2500);
     const focus = shell('dumpsys activity activities | grep -m1 -E "ResumedActivity|topResumedActivity"');
-    check('and from there out to the remote control', /MainActivity/.test(focus), focus.trim());
-    await shot('phone-after-back');
+    check('and from there out of the app', !focus.includes(APP), focus.trim());
+    close();
+  },
+
+  async remote() {
+    shell('settings put secure immersive_mode_confirmations confirmed'); // Android's own hint about full screen
+    const { js, close } = await start();
+    const text = (pattern) => new RegExp(`(text|content-desc)="[^"]*${pattern}[^"]*"`);
+    const see = async (what, pattern, ms = 12000) => {
+      let ui = '';
+      for (const end = Date.now() + ms; Date.now() < end; await wait(400)) {
+        try { ui = dump(); } catch { continue; }
+        if (text(pattern).test(ui)) { check(what, true); return true; }
+      }
+      check(what, false, [...ui.matchAll(/text="([^"]+)"/g)].map((m) => m[1]).slice(0, 30).join(' | '));
+      return false;
+    };
+    const back = async () => { shell('input keyevent BACK'); await wait(1200); };
+    const robot = "document.querySelector('#conn-btn .dot-remote')";
+    await js("([...document.querySelectorAll('#area-home button')].find((b) => b.textContent.includes('🕹️')).scrollIntoView({ block: 'center' }), 0)");
+    await wait(600);
+    await tap('the first screen leads there', text('리모컨'));
+    await see('the remote is a tab of the Studio', '로봇 없이');
+    check('under the header of the Studio', (await js('document.body.dataset.area')) === 'robot' && (await js("document.querySelector('.sub-tab.active').dataset.tab")) === 'remote');
+    await js("(document.querySelector('.coach-close')?.click(), 0)");
+    await wait(900);
+    await shot('remote-home');
+    await js("(document.getElementById('conn-btn').click(), 0)");
+    await see('the list of connections', '연결 모아 보기');
+    await wait(1500);
+    await shot('remote-connections');
+    check('a window of the page lies on top', !text('파이터').test(dump()));
+    await back();
+    await see('and gives the place back', '파이터');
+    await tap('to the robots', /text="로봇 연결"/);
+    await see('cable and Bluetooth', 'USB 케이블');
+    await shot('remote-connect');
+    await back();
+    await tap('demo mode', /text="[^"가-힣]*체험 모드"/);
+    await wait(1200);
+    check('the header shows its robot', await js(`Boolean(${robot})`));
+    await shot('remote-demo');
+    shell('input swipe 540 1900 540 700 300');
+    await wait(1200);
+    await shot('remote-home-lower');
+    for (const [name, open, inside] of [['lite', '관제 대시보드', '비상 정지'], ['joints', '슬라이더로', '비상 정지'], ['map', '탐사하며', '비상 정지'], ['grasp', '껴안듯', '비상 정지'], ['help', '도움말', '1'], ['settings', '리모컨 설정', '채널']]) {
+      if (name === 'help') { shell('input swipe 540 1900 540 700 300'); await wait(1200); } // and from here on the list stays where it was
+      if (!(await tap(`${name}: open`, text(open)))) continue;
+      await see(`${name}: there`, inside);
+      await wait(2000);
+      await shot(`remote-${name}`);
+      if (name === 'lite') {
+        for (let i = 0; i < 2; i += 1) { shell('input swipe 540 1900 540 900 600'); await wait(800); }
+        await shot('remote-lite-sensors');
+      }
+      if (name === 'map') {
+        shell('input swipe 540 1900 540 1100 600');
+        await wait(800);
+        await tap('the virtual robot explores', text('탐사 \\('));
+        shell('input swipe 540 900 540 1900 300');
+        await wait(45000);
+        await shot('remote-map-explored');
+        await tap('and stops', text('비상 정지'));
+      }
+      await back();
+    }
+    for (let i = 0; i < 3; i += 1) shell('input swipe 540 900 540 2100 200');
+    await wait(1000);
+    for (const [name, open, inside] of [['motion', '태스크 실행', '모션 번호'], ['pad', '1·2·3 버튼', '앞으로'], ['fighter', '패드 3개', 'READY']]) {
+      if (!(await tap(`${name}: open`, text(open)))) continue;
+      await wait(1500);
+      await see(`${name}: there`, inside);
+      if (name !== 'motion') {
+        const size = /cur=(\d+)x(\d+)/.exec(shell('dumpsys window displays | grep -m1 cur='));
+        check(`${name}: sideways`, Number(size?.[1]) > Number(size?.[2]), size?.[0]);
+      }
+      await shot(`remote-${name}`);
+      await back();
+      await wait(1200);
+    }
+    await see('back under the header', '체험 끝내기');
+    await tap('motion once more', text('태스크 실행'));
+    await tap('a motion is sent', /text="[^"]*모션 실행"/);
+    await tap('the packets', text('패킷 보기'));
+    await see('they are listed', '지우기');
+    await wait(3000);
+    await shot('remote-packets');
+    await back();
+    await back();
+    await see('and back again', '체험 끝내기');
+    const fits = await js("Math.round(document.getElementById('area-remote').getBoundingClientRect().height)");
+    check('the area has its size again', fits > 400, `${fits} px`);
+    await turn(true);
+    await shot('remote-sideways');
+    await turn(false);
+    await js("(document.getElementById('lang-btn').click(), 0)");
+    await see('it speaks the language of the Studio', 'Demo mode');
+    await shot('remote-english');
+    await js("(document.getElementById('lang-btn').click(), window.__app.go('studio', 'motion'), 0)");
+    await wait(1500);
+    check('gone with its tab', !text('체험 끝내기').test(dump()));
+    await js("(document.getElementById('conn-btn').click(), document.querySelector('[data-conn=remote] .text-btn').click(), 0)");
+    await wait(1500);
+    check('disconnected from the list of connections', !(await js(`Boolean(${robot})`)));
+    await js("(document.getElementById('settings-btn').click(), 0)");
+    await wait(1500);
+    await shot('remote-studio-settings');
     close();
   },
 };

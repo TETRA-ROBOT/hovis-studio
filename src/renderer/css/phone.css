@@ -100,6 +100,7 @@ html.android {
     /* first screen */
     .home .home-in { padding: 14px 14px 18px; gap: 18px; justify-content: flex-start; }
     .home .home-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 0; }
+    .home .home-hero::before { content: 'HOVIS Studio'; font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); } /* the header has no room for the name */
     .home .home-bori { flex-direction: row; gap: 14px; }
     .home .home-bori .mascot { --m: .55; }
     .home .home-bubble { flex: 1; font-size: 13.5px; text-align: left; }
@@ -110,6 +111,10 @@ html.android {
     .home .home-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 0; }
     .home :is(.cable, .home-areas) { display: none; }
     .home .home-step { padding: 4px 4px 8px; }
+    /* the same cable as on the PC, one stretch of it behind each servo: three of them in a row */
+    .home .home-steps li { position: relative; }
+    .home .home-steps li::before { content: ''; position: absolute; left: 0; right: 0; top: 51px; height: 3px; background: #d64545; box-shadow: 0 4px #cfd4df, 0 8px #3f4350; } /* not a gradient: many small ones bring the Android emulator down */
+    .home .home-step { position: relative; }
     .home .servo-pic { width: 50px; height: 88px; }
     .home .home-step b { font-size: 14px; }
     .home .home-desc { font-size: 12px; }
@@ -184,6 +189,10 @@ html.android {
     .coach { grid-column: 1 / -1; }
     .areas-body { grid-column: 1 / -1; }
     .area-tab:not(.active) { font-size: 0; gap: 0; }
+    /* the first screen has the whole line for itself: name and words as on the PC */
+    body[data-area='home'] #brand, body[data-area='home'] .brand > span:last-child { display: flex; }
+    body[data-area='home'] .area-tab:not(.active) { font-size: 14px; gap: 7px; }
+    .home .home-hero::before { display: none; }
     .subnav { overflow-x: auto; scrollbar-width: none; }
     .subnav::-webkit-scrollbar { display: none; }
     .subtabs { flex: none; overflow: visible; }

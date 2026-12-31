@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const PAGE = path.join(__dirname, '..', 'src', 'renderer');
 const read = (file) => fs.readFileSync(path.join(PAGE, file), 'utf8');
-const OWN = ['main', 'shell', 'home', 'bridge', 'app', 'robots/joints-tab', 'robots/robot-view'].map((name) => `js/${name}.js`);
+const OWN = ['main', 'shell', 'home', 'bridge', 'app', 'remote-tab', 'robots/joints-tab', 'robots/robot-view'].map((name) => `js/${name}.js`);
 const holes = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 test('shell, home and joint control say everything in both languages', async () => {
@@ -28,7 +28,7 @@ test('every word the screens ask for exists', async () => {
   assert.ok(asked.size > 80, `${asked.size} words found`);
   const shell = read('js/shell.js');
   const tabs = [...shell.matchAll(/\['(\w+)', '[^\x20-\x7f]+'\]/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['build', 'motion', 'blocks', 'robot', 'calib', 'joints', 'fleet']);
+  assert.deepEqual(tabs, ['build', 'motion', 'blocks', 'robot', 'calib', 'joints', 'fleet', 'remote']);
   for (const tab of tabs) for (const kind of ['tab', 'coach']) asked.add(`${kind}.${tab}`);
   for (const s of STEPS) for (const kind of ['', '.d']) asked.add(`home.step.${s.name}${kind}`);
   for (const area of ['home', 'play', 'studio', 'robot']) asked.add(`area.${area}`);

@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import io.github.tetrarobot.hovis.ui.components.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.tetrarobot.hovis.ui.components.OutlinedButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Switch
@@ -39,9 +39,10 @@ import io.github.tetrarobot.hovis.update.Updater
 /** The newest GitHub release; GitHub redirects /latest to the current tag's page with the APK. */
 private const val RELEASES_URL = Updater.RELEASES_PAGE
 
+/** [withUpdates]: new versions and what this app is. With the Studio around it, that is in the Studio's own settings. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(prefs: Prefs, updater: Updater) {
+fun SettingsScreen(prefs: Prefs, updater: Updater, withUpdates: Boolean) {
     val context = LocalContext.current
     val channel by prefs.channel.collectAsState()
     val vibrate by prefs.vibrate.collectAsState()
@@ -56,7 +57,7 @@ fun SettingsScreen(prefs: Prefs, updater: Updater) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionCard(stringResource(R.string.settings_channel)) {
@@ -83,7 +84,7 @@ fun SettingsScreen(prefs: Prefs, updater: Updater) {
             }
         }
 
-        SectionCard(stringResource(R.string.settings_update)) {
+        if (withUpdates) SectionCard(stringResource(R.string.settings_update)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.settings_auto_update), style = MaterialTheme.typography.bodyLarge)
@@ -120,7 +121,7 @@ fun SettingsScreen(prefs: Prefs, updater: Updater) {
             }) { Text(stringResource(R.string.custom_reset)) }
         }
 
-        SectionCard(stringResource(R.string.settings_about)) {
+        if (withUpdates) SectionCard(stringResource(R.string.settings_about)) {
             Text(stringResource(R.string.settings_version, version), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.settings_company), style = MaterialTheme.typography.bodyMedium)

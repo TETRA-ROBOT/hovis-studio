@@ -101,10 +101,10 @@ USB 로 연결한 로봇(DRC-005T)에 고른 모션을 0번부터 넣어요. 넣
 
 ## 📱 Android 버전
 
-휴대폰에서도 **PC 와 같은 화면**(놀이터, 스튜디오, 관절 조절, 관제)을 써요. 여기에 휴대폰을 리모컨으로 쓰는 화면이 더 있어요: 블루투스나 USB 케이블로 HOVIS 를 조종하는 리모컨, 파이터, 모션 실행, Lite 관제, 지도·자율주행, 집기. 로봇이 없어도 가상 로봇으로 모두 해 볼 수 있어요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 0.6.0 부터 여기로 합쳐졌어요.
+휴대폰에서도 **PC 와 같은 화면**(놀이터, 스튜디오, 관절 조절, 관제)을 써요. 첫 화면과 메뉴도 같고, **🦾 로봇** 안에 휴대폰에만 있는 **🕹️ 리모컨** 이 더 있어요: 블루투스나 USB 케이블로 HOVIS 를 조종하는 패드, 파이터, 모션 실행, Lite 관제, 지도·자율주행, 집기. 로봇이 없어도 가상 로봇으로 모두 해 볼 수 있어요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 0.6.0 부터 여기로 합쳐졌어요.
 
 <p align="center">
-  <img src="docs/images/android/home.png" width="190" alt="Android 버전의 첫 화면: 스튜디오와 놀이터, 리모컨으로 조종하기">
+  <img src="docs/images/android/home.png" width="190" alt="Android 버전의 첫 화면: PC 버전과 같은 보리와 서보 여섯 개">
   <img src="docs/images/android/studio-play.png" width="190" alt="놀이터: 멈춤 단추와 신나는 동작, 가상 서보 토토의 다이얼">
   <img src="docs/images/android/studio-motion.png" width="190" alt="모션: 위에는 3D 로봇, 아래에는 관절 슬라이더와 프레임">
   <img src="docs/images/android/studio-fleet.png" width="190" alt="관제: 그린 지도 위의 로봇과 목표점까지의 초록 점선">
@@ -207,7 +207,7 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](http://www.hovis.c
 | `HOVIS.Studio-Portable-x.y.z.exe` | Windows, 설치 없이 실행 |
 | `hovis-studio_x.y.z_amd64.deb` | Ubuntu 설치판 |
 | `HOVIS.Studio-x.y.z-x86_64.AppImage` | Ubuntu, 설치 없이 실행 |
-| `HOVIS.Studio-Android-x.y.z.apk` | Android 7.0 이상 휴대폰, 로봇 조종용 |
+| `HOVIS.Studio-Android-x.y.z.apk` | Android 7.0 이상 휴대폰 |
 
 코드 서명이 없어서 Windows 에서 처음 실행할 때 SmartScreen 경고가 떠요. Ubuntu 에서는 시리얼 포트를 쓰려면 `sudo usermod -aG dialout $USER` 후 다시 로그인하세요.
 

@@ -59,7 +59,7 @@ sealed interface LinkState {
     data object Demo : LinkState
 }
 
-enum class UsbFailure { PERMISSION_DENIED, OPEN_FAILED, NO_PORT, UNPLUGGED, IO_ERROR, NOT_FOUND }
+enum class UsbFailure { PERMISSION_DENIED, OPEN_FAILED, NO_PORT, UNPLUGGED, IO_ERROR, NOT_FOUND, IN_USE }
 
 /** One line in the 패킷 보기 drawer. */
 class LogEntry(
@@ -376,11 +376,19 @@ class RobotLink(context: Context, private val prefs: Prefs) : DrcPort {
         }
     }
 
+    /** The Studio's page has this adapter open. A cable has one user, and it is not taken away while somebody works with it. */
+    var inUse: (deviceName: String) -> Boolean = { false }
+
+    /** Whether this link has the adapter, or is about to. */
+    fun uses(deviceName: String): Boolean = synchronized(lock) { (target as? Target.Usb)?.key == deviceName } &&
+        (_state.value is LinkState.Connected || _state.value is LinkState.Connecting)
+
     private suspend fun openUsb(gen: Int, adapter: UsbAdapter, baud: Int) {
         val ids = "USB ${adapter.ids} · $baud"
         fun fail(r: UsbFailure) {
             if (isCurrent(gen)) _state.value = LinkState.Failed(adapter.label, ids, LinkKind.USB, r)
         }
+        if (inUse(adapter.device.deviceName)) return fail(UsbFailure.IN_USE)
         _state.value = LinkState.Connecting(adapter.label, 1, 1, reconnect = false, kind = LinkKind.USB)
         if (!usb.hasPermission(adapter.device) && !UsbSerial.requestPermission(appContext, usb, adapter.device)) return fail(UsbFailure.PERMISSION_DENIED)
         val connection = usb.openDevice(adapter.device) ?: return fail(UsbFailure.OPEN_FAILED)

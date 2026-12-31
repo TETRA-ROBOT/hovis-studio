@@ -23,13 +23,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import io.github.tetrarobot.hovis.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.tetrarobot.hovis.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
@@ -100,7 +100,7 @@ fun ServoScreen(bus: ServoBus) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         HowToCard()
@@ -238,6 +238,7 @@ private fun busStateText(state: BusState): String = when (state) {
         BusState.Reason.NO_PORT -> stringResource(R.string.servo_err_no_port)
         BusState.Reason.UNPLUGGED -> stringResource(R.string.servo_err_unplugged)
         BusState.Reason.IO_ERROR -> stringResource(R.string.servo_err_io)
+        BusState.Reason.IN_USE -> stringResource(R.string.usb_err_in_use)
     } + (state.detail?.let { " ($it)" } ?: "")
 }
 

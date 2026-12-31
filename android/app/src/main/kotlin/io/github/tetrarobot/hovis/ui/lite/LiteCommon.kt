@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import io.github.tetrarobot.hovis.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -124,7 +124,7 @@ fun LiteHeader(lite: LiteUi, modifier: Modifier = Modifier) {
 private fun RobotHint(lite: LiteUi, s: LiteState, hint: RobotModel) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = HovisColors.Orange.copy(alpha = 0.15f),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,9 +150,9 @@ fun robotName(m: RobotModel): String = stringResource(
 private fun HeaderBar(lite: LiteUi, s: LiteState) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shadowElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        color = HovisColors.Card,
+        border = androidx.compose.foundation.BorderStroke(1.dp, HovisColors.Line),
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -234,7 +234,7 @@ private fun DriveKey(lite: LiteUi, d: Drive, glyph: Glyph, active: Boolean, size
     HoldButton(
         onFire = { lite.run { drive(d) } },
         onUp = { lite.run { drive(Drive.STOP) } },
-        color = if (active) HovisColors.Orange else HovisColors.PadKey,
+        color = if (active) HovisColors.Robot else HovisColors.PadKey,
         shape = RoundedCornerShape(18.dp),
         description = driveText(d),
         repeatMs = 150,
