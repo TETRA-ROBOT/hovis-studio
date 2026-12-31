@@ -18,7 +18,7 @@ const window = /** @type {any} */ (globalThis);
 const native = new NativeBridge(window.HovisNative);
 window.HovisNativeHost = native.host;
 Object.assign(disk, { files: window.HovisBundleFiles ?? {}, native });
-window.phoneRemote = createRemote(native);
+void createRemote;
 window.WebSocket = createWebSocket(native, localServer);
 
 const { createBackend } = require('../main/backend');
