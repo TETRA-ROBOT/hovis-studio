@@ -47,6 +47,7 @@ import io.github.tetrarobot.hovis.link.UsbSerial.usbDevice
 import io.github.tetrarobot.hovis.ui.RemotePanel
 import io.github.tetrarobot.hovis.ui.RemoteUi
 import io.github.tetrarobot.hovis.ui.Screen
+import io.github.tetrarobot.hovis.update.UpdateState
 import io.github.tetrarobot.hovis.update.Updater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +76,8 @@ class StudioActivity : ComponentActivity() {
     private lateinit var files: StudioFiles
     private lateinit var bridge: StudioBridge
     private lateinit var frame: FrameLayout
-    private lateinit var panel: ComposeView
+    /** Made when it is first needed: the Studio opens faster without it. */
+    private var panel: ComposeView? = null
     private val remote = RemoteUi()
     /** Where the page wants the remote: x, y, width, height. */
     private var place = listOf(0, 0, 0, 0)
@@ -134,8 +136,8 @@ class StudioActivity : ComponentActivity() {
         val studioHas = { deviceName: String -> bridge.uses(deviceName) }
         app.link.inUse = studioHas
         app.servoBus.inUse = studioHas
-        buildPanel()
         lifecycleScope.launch { snapshotFlow { listOf(remote.shown, remote.covered, remote.alone, remote.whole) }.collect { layPanel() } }
+        lifecycleScope.launch { app.updater.state.collect { if (it != UpdateState.Idle && panel == null) buildPanel() } } // its window is the panel's
         lifecycleScope.launch { app.link.state.combine(app.servoBus.state) { _, _ -> robotOfRemote() }.distinctUntilChanged().collect { tellRobot() } }
 
         if (chromeVersion() < MIN_CHROME) tooOld() else webView.loadUrl(START)
@@ -147,16 +149,17 @@ class StudioActivity : ComponentActivity() {
     private fun buildPanel() {
         val context = ContextThemeWrapper(this, R.style.Theme_Hovis)
         language?.let { context.applyOverrideConfiguration(Configuration().apply { setLocale(Locale.forLanguageTag(it)) }) }
-        if (::panel.isInitialized) frame.removeView(panel)
+        panel?.let(frame::removeView)
         panel = ComposeView(context).apply {
             setContent { RemotePanel(remote, app.link, app.prefs, app.servoBus, app.updater) }
+            frame.addView(this)
         }
-        frame.addView(panel)
         layPanel()
     }
 
     private fun layPanel() {
         val whole = remote.alone || remote.whole
+        val panel = panel ?: return if (whole || remote.shown) buildPanel() else Unit
         panel.visibility = when {
             whole || (remote.shown && !remote.covered) -> View.VISIBLE
             remote.shown -> View.INVISIBLE // the page has a window open over it
@@ -323,7 +326,7 @@ class StudioActivity : ComponentActivity() {
             null
         }
         "remoteLanguage" -> {
-            args.getString("code").let { if (it != language) { language = it; buildPanel() } }
+            args.getString("code").let { if (it != language) { language = it; if (panel != null) buildPanel() } }
             tellRobot() // the page has just begun, or asks again; either way it is right
             null
         }
