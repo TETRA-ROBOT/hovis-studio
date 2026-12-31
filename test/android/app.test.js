@@ -66,7 +66,7 @@ test('settings and saved dances are files of the phone', async (t) => {
   answers.openFiles = [`${dances}/hello_friends.json`];
   const dance = await window.playground.files('openMotion');
   assert.ok(dance.frames.length > 1);
-  answers.saveFile = path.join(dances, 'mine.json');
+  answers.saveFile = `${dances}/mine.json`;
   assert.equal(await window.playground.files('saveMotion', { ...own(dance), name: 'mine' }), 'mine.json');
   assert.deepEqual(JSON.parse(fs.readFileSync(answers.saveFile, 'utf8')).frames, own(dance.frames));
 });
@@ -79,7 +79,7 @@ test('kits, and a motion saved for DR-SIM comes back the same', async (t) => {
   assert.ok(robot.motorCount > 0);
   const motion = { name: '인사', axes: 2, kind: 0, header: new Array(39).fill(0), trailer: [], sourceFrames: 0,
     frames: [{ flag: 1, positions: [512, 300], time: 500, delay: 0, extra: new Array(30).fill(0) }] };
-  answers.saveFile = path.join(folders.documents, 'hi.dmt');
+  answers.saveFile = `${folders.documents}/hi.dmt`;
   await window.studio.call('saveMotion', motion);
   answers.openFiles = [answers.saveFile];
   const [back] = await window.studio.call('openMotion');

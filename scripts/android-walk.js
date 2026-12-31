@@ -78,6 +78,22 @@ async function attach(url) {
   return { js, touch, close: () => ws.close() };
 }
 
+/** Taps what Android itself shows (its own windows, not the page): the first thing with this text or id. */
+async function tap(what, pattern, ms = 15000) {
+  for (const end = Date.now() + ms; Date.now() < end; await wait(500)) {
+    let ui = '';
+    try { shell('uiautomator dump /sdcard/ui.xml'); ui = shell('cat /sdcard/ui.xml'); } catch { continue; } // while something moves there is nothing to dump
+    const node = ui.match(/<node [^>]*>/g)?.find((n) => pattern.test(n));
+    const at = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
+    if (!at) continue;
+    shell(`input tap ${(Number(at[1]) + Number(at[3])) / 2} ${(Number(at[2]) + Number(at[4])) / 2}`);
+    check(what, true);
+    return true;
+  }
+  check(what, false, 'not on the screen');
+  return false;
+}
+
 /** A fresh app, straight on the Studio page. */
 async function start({ clear = true } = {}) {
   if (clear) shell(`pm clear ${APP}`); else shell(`am force-stop ${APP}`);
@@ -163,11 +179,7 @@ const parts = {
     shell(`am start -W -n ${APP}/.MainActivity`);
     await wait(4000);
     await shot('phone-app-home');
-    shell('uiautomator dump /sdcard/ui.xml');
-    const ui = shell('cat /sdcard/ui.xml');
-    const at = /text="[^"]*(?:3D|놀이터)[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(ui);
-    check('the home screen offers the Studio', at);
-    if (at) shell(`input tap ${(Number(at[1]) + Number(at[3])) / 2} ${(Number(at[2]) + Number(at[4])) / 2}`);
+    await tap('the home screen offers the Studio', /text="[^"]*놀이터[^"]*"/);
     const { js, close } = await connect();
     const until = async (what, code, ms = 15000) => {
       for (const end = Date.now() + ms; Date.now() < end; await wait(150)) if (await js(`Boolean(${code})`).catch(() => false)) { check(what, true); return true; }
@@ -193,11 +205,30 @@ const parts = {
       await shot('phone-fleet-network');
     } finally { robot.kill(); }
 
-    // files stay when the app ends
+    // a motion goes to the phone's files and comes back
+    const S = 'window.__studio.state';
     await js("window.__studio.selectRobot('kit:humanoid-20')");
     await js("(window.__app.go('studio', 'motion'), 0)");
-    const saved = await js("(() => { document.documentElement.dataset.probe = '1'; return window.studio.call('state').then(() => true, () => true); })()");
-    check('the services answer', saved);
+    await js("(() => { const e = document.getElementById('motion-name'); e.value = 'phonetest'; e.dispatchEvent(new Event('change')); document.getElementById('frame-add').click(); })()");
+    await until('a motion that is not saved', `${S}.motions[${S}.active].dirty`);
+    await js("(window.__app.go('home'), 0)");
+    shell('input keyevent BACK');
+    await tap('leaving asks about the motion that is not saved', /text="돌아갈게요"/i);
+    await wait(700);
+    check('and stays', (await js('document.body.dataset.area')) === 'home');
+    await js("(window.__app.go('studio', 'motion'), 0)");
+    await js("(document.getElementById('motion-save').click(), 0)");
+    await wait(2000);
+    await shot('phone-save');
+    await tap("Android's window to save it", /resource-id="android:id\/button1"/);
+    await until('it is saved', `${S}.motions[${S}.active].file && !${S}.motions[${S}.active].dirty`);
+    const before = await js(`${S}.motions[${S}.active].motion.frames.length`);
+    console.log(`     files: ${shell('ls -la /sdcard/Download /sdcard/Documents 2>/dev/null').replace(/\s+/g, ' ')}`);
+    await js(`(() => { ${S}.motions.splice(0); document.getElementById('motion-open').click(); })()`);
+    await wait(2000);
+    await shot('phone-open');
+    await tap("Android's window to open it", /text="phonetest[^"]*"/);
+    await until('and it is back with all its frames', `${S}.motions.some((m) => m.name.startsWith('phonetest') && m.motion.frames.length === ${before})`);
     shell('input keyevent BACK');
     await wait(700);
     check('back leads to the first screen', (await js('document.body.dataset.area')) === 'home');

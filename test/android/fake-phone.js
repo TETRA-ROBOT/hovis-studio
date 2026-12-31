@@ -21,7 +21,7 @@ const FILES = new vm.Script(dataFiles(), { filename: 'studio-files.js' });
 function startPhone(root, { adapters = {} } = {}) {
   /** @type {any} */
   let window = null;
-  const folder = (/** @type {string} */ n) => { const d = path.join(root, n); fs.mkdirSync(d, { recursive: true }); return d; };
+  const folder = (/** @type {string} */ n) => { const d = path.join(root, n); fs.mkdirSync(d, { recursive: true }); return d.replaceAll('\\', '/'); }; // a phone has /, wherever the test runs
   const folders = { userData: folder('settings'), appData: folder('appdata'), documents: folder('documents'), downloads: folder('downloads'), temp: folder('temp') };
   /** @type {Map<number, any>} */
   const streams = new Map();
