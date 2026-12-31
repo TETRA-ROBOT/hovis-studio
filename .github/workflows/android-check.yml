@@ -65,5 +65,8 @@ jobs:
           tap '체험 모드'
           sleep 3
           see '리모컨' 'demo mode'
-          if adb logcat -d | grep "FATAL EXCEPTION"; then exit 1; fi
+          adb logcat -d | grep -A2 "FATAL EXCEPTION" || true
+          if adb logcat -d | grep -A2 "FATAL EXCEPTION" | grep "Process: $app"; then exit 1; fi
+          if adb logcat -d | grep "ANR in $app"; then exit 1; fi
+          adb shell pidof $app
           echo "ok   no crash"
