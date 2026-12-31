@@ -85,18 +85,14 @@ PC 버전과 같은 코드가 앱 안에서 돌아서, 화면과 쓰는 방법�
 
 ### 업데이트
 
-- 앱을 켤 때(12시간에 한 번) GitHub 의 HOVIS Studio 최신 릴리스를 확인하고, 새 버전이 있으면 **새 버전 x.y.z** 창을 띄워요. **받아서 설치** → 다 받으면 **설치** 를 누르면 Android 설치 화면이 나와요. 설정과 지도는 그대로 남아요.
+- 앱을 켤 때 GitHub 의 HOVIS Studio 최신 릴리스를 확인하고, 새 버전이 있으면 바뀐 점과 함께 알려 줘요. **⬇️ 내려받고 설치** → 다 받으면 **설치** 를 누르면 Android 설치 화면이 나와요. 설정과 지도는 그대로 남아요.
 - 처음 한 번은 Android 가 ‘이 출처의 앱 설치 허용’ 을 물어요. 허용하고 돌아와 **설치** 를 다시 눌러요.
-- **설정 → 업데이트 → 지금 확인** 으로 바로 확인할 수 있고, 자동 확인은 같은 곳에서 끌 수 있어요. **건너뛰기** 를 누른 버전은 자동 확인에서 다시 묻지 않아요.
+- **⚙️ 설정 → 새 버전 확인** 으로 바로 확인할 수 있어요. 자동 확인은 새 버전 창의 ‘앱을 켤 때마다 새 버전 확인’ 에서 꺼요. 건너뛴 버전은 자동 확인에서 다시 묻지 않아요.
 - 앱은 받은 APK 가 이 앱의 더 새 버전인지, 같은 서명 키인지 확인한 뒤에 설치 화면을 열어요.
 
 <p align="center">
-  <img src="images/android/update-available.png" width="240" alt="새 버전 창: 지금 버전과 받을 크기, 받아서 설치·건너뛰기·나중에 버튼">
-  <img src="images/android/update-ready.png" width="240" alt="다 받았어요 창: 설치 버튼을 누르면 Android 설치 화면이 나옴">
-  <img src="images/android/settings.png" width="240" alt="설정의 업데이트: 앱을 켤 때 새 버전 확인 스위치, 지금 확인·릴리스 페이지 열기 버튼">
+  <img src="images/android/settings.png" width="240" alt="설정 창: 언어, 소리, 전문가 모드, 지금 버전과 새 버전 확인 단추">
 </p>
-
-> 사진은 합치기 전 HOVIS 앱에서 찍어서 버전 번호가 달라요.
 
 ## 처음 연결하기
 
@@ -271,7 +267,7 @@ HOVIS Lite(20축)는 손(그리퍼)이 없어서 **양팔로 껴안듯** 집어�
 
 ## 아직 확인하지 못한 것
 
-- **0.6.0 은 Android 에뮬레이터에서만 돌려 봤어요.** 실제 휴대폰에는 설치해 보지 못했어요. 스튜디오와 놀이터는 가상 서보·가상 로봇과, 네트워크 너머의 가상 HOVIS 로 시험했어요. **USB 로 꽂은 진짜 서보와 제어기, Wi-Fi 의 진짜 로봇은 휴대폰에서 아직 시험하지 못했어요.** 리모컨 화면은 HOVIS 앱 1.2.1 과 같은 코드예요.
+- **0.6.1 의 새 화면은 Android 에뮬레이터에서만 시험했어요.** 스튜디오와 놀이터는 가상 서보·가상 로봇과, 네트워크 너머의 가상 HOVIS 로 시험했어요. **USB 로 꽂은 진짜 서보와 제어기, Wi-Fi 의 진짜 로봇은 휴대폰에서 아직 시험하지 못했어요.** 리모컨이 보내는 코드는 HOVIS 앱 1.2.1 과 같아요.
 - **HOVIS Lite 관제를 Android 휴대폰 + 실제 로봇으로 시험하지 못했어요.** 같은 방식(같은 패킷, 같은 레지스터)을 PC 의 COM4 에 연결된 실제 HOVIS Lite(DRC-005T 펌웨어 1.39)에서 읽기만 시험했어요: 응답이 끊긴 적 없이 배터리 8.26 V, 온도 30.9 °C, 서보 20개, ADC 2번 PSD 거리센서를 읽었어요. 걷기·자율주행·집기는 가상 로봇(단위 테스트와 체험 모드)으로만 확인했어요.
 - 기본 HOVIS Lite 태스크가 리모컨 코드를 받는 동안 계속 걷는지는 아직 확인하지 못했어요(로봇이 앉아 있어서 걷기는 시험하지 않음). 걷지 않으면 Lite 설정에서 ‘모션 번호’ 방식으로 바꿔 주세요.
 - **HOVIS 파이터**는 PC 의 COM4 로 같은 패킷을 보내 실제로 시험했어요(DRC-005T 펌웨어 1.39, 서보 17개): 기본 태스크가 리모컨 코드를 받는 동안 앞·뒤·좌·우로 계속 걷고, 멈춤 코드나 비상 정지에 0.2~0.5초 안에 섰어요. 어깨·팔꿈치 움직이기, 멜로디, LED 도 됐어요. Android 휴대폰으로는 아직 시험하지 못했어요.
@@ -342,9 +338,9 @@ JDK 17 과 Android SDK(플랫폼 37)가 필요해요. `android/local.properties`
 | `android/app/src/main/kotlin/.../data/Prefs.kt` | 채널·진동·모션 flag·내 버튼 저장 |
 | `android/app/src/main/kotlin/.../ui/` | 화면들(`screens/`), 공통 부품(`components/`), 색·글꼴(`theme/`) |
 | `android/app/src/main/res/values*/strings.xml` | 한국어(기본)·영어 문구 |
-| `docs/images/android/` | README 스크린샷(체험 모드, 에뮬레이터 1080×1920 을 360 px 폭으로 줄임)과 연결 그림(`connection.svg`) |
+| `docs/images/android/` | README 스크린샷(체험 모드, 에뮬레이터 화면을 360 px 폭으로 줄임)과 연결 그림(`connection.svg`) |
 | `.github/workflows/build.yml` | `v*` 태그를 올리면 테스트 → APK 빌드 → PC 설치 파일과 같은 GitHub Release |
 
-버전은 `package.json` 하나로 정해요. `android/app/build.gradle.kts` 가 거기서 `versionName` 과 `versionCode`(0.6.0 → 600)를 만들어요.
+버전은 `package.json` 하나로 정해요. `android/app/build.gradle.kts` 가 거기서 `versionName` 과 `versionCode`(0.6.1 → 601)를 만들어요.
 
 **릴리스 서명 키**: CI 는 저장소 시크릿 `HOVIS_KEYSTORE_BASE64`(키스토어 파일을 base64 로)·`HOVIS_KEYSTORE_PASSWORD`·`HOVIS_KEY_ALIAS`·`HOVIS_KEY_PASSWORD` 로 서명하고, 시크릿이 없으면 태그 빌드를 멈춰요. HOVIS 앱 1.2.1 과 같은 키여야 하고, 이 키를 잃어버리면 앱 안 업데이트가 끊기고 모두 다시 설치해야 하니 키스토어와 비밀번호를 안전한 곳에 따로 보관하세요. 로컬에서 같은 환경 변수(`HOVIS_KEYSTORE` 는 파일 경로)를 주면 `assembleRelease` 도 릴리스 키로 서명돼요. 없으면 디버그 키로 서명해요.

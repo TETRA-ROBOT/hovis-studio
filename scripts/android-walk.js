@@ -277,6 +277,10 @@ const parts = {
     check('a window of the page lies on top', !text('파이터').test(dump()));
     await back();
     await see('and gives the place back', '파이터');
+    await tap('to the robots', /text="로봇 연결"/);
+    await see('cable and Bluetooth', 'USB 케이블');
+    await shot('remote-connect');
+    await back();
     await tap('demo mode', /text="[^"가-힣]*체험 모드"/);
     await wait(1200);
     check('the header shows its robot', await js(`Boolean(${robot})`));
@@ -290,6 +294,19 @@ const parts = {
       await see(`${name}: there`, inside);
       await wait(2000);
       await shot(`remote-${name}`);
+      if (name === 'lite') {
+        for (let i = 0; i < 2; i += 1) { shell('input swipe 540 1900 540 900 600'); await wait(800); }
+        await shot('remote-lite-sensors');
+      }
+      if (name === 'map') {
+        shell('input swipe 540 1900 540 1100 600');
+        await wait(800);
+        await tap('the virtual robot explores', text('탐사 \\('));
+        shell('input swipe 540 900 540 1900 300');
+        await wait(45000);
+        await shot('remote-map-explored');
+        await tap('and stops', text('비상 정지'));
+      }
       await back();
     }
     for (let i = 0; i < 3; i += 1) shell('input swipe 540 900 540 2100 200');
@@ -307,6 +324,14 @@ const parts = {
       await wait(1200);
     }
     await see('back under the header', '체험 끝내기');
+    await tap('motion once more', text('태스크 실행'));
+    await tap('a motion is sent', /text="[^"]*모션 실행"/);
+    await tap('the packets', text('패킷 보기'));
+    await wait(1500);
+    await shot('remote-packets');
+    await back();
+    await back();
+    await see('and back again', '체험 끝내기');
     const fits = await js("Math.round(document.getElementById('area-remote').getBoundingClientRect().height)");
     check('the area has its size again', fits > 400, `${fits} px`);
     await turn(true);
