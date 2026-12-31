@@ -103,7 +103,12 @@ USB 로 연결한 로봇(DRC-005T)에 고른 모션을 0번부터 넣어요. 넣
 
 휴대폰에서도 **PC 와 같은 화면**(놀이터, 스튜디오, 관절 조절, 관제)을 써요. 여기에 휴대폰을 리모컨으로 쓰는 화면이 더 있어요: 블루투스나 USB 케이블로 HOVIS 를 조종하는 리모컨, 파이터, 모션 실행, Lite 관제, 지도·자율주행, 집기. 로봇이 없어도 가상 로봇으로 모두 해 볼 수 있어요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 0.6.0 부터 여기로 합쳐졌어요.
 
-<!-- pictures -->
+<p align="center">
+  <img src="docs/images/android/home.png" width="190" alt="Android 버전의 첫 화면: 스튜디오와 놀이터, 리모컨으로 조종하기">
+  <img src="docs/images/android/studio-play.png" width="190" alt="놀이터: 멈춤 단추와 신나는 동작, 가상 서보 토토의 다이얼">
+  <img src="docs/images/android/studio-motion.png" width="190" alt="모션: 위에는 3D 로봇, 아래에는 관절 슬라이더와 프레임">
+  <img src="docs/images/android/studio-fleet.png" width="190" alt="관제: 그린 지도 위의 로봇과 목표점까지의 초록 점선">
+</p>
 
 서보와 제어기는 휴대폰에 **USB-시리얼 변환기 + OTG 젠더**로 꽂고, 관제는 Wi-Fi 로 이어요. DR-SIM 로봇 모델은 휴대폰에 복사해 둔 DR-SIM 폴더를 고르면 읽어요. 설치와 연결 방법은 [docs/android.md](docs/android.md) 에 있어요.
 

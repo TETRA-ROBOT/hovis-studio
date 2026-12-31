@@ -60,10 +60,10 @@ test('settings and saved dances are files of the phone', async (t) => {
   assert.match(fs.readFileSync(path.join(folders.userData, 'settings.json'), 'utf8'), /토토/);
   assert.deepEqual(own(await window.playground.files('loadSettings')), { lang: 'en', meta: { 1: { name: '토토' } } });
   assert.equal(await window.playground.files('openMotion'), null, 'cancelled');
-  const dances = path.join(folders.documents, 'HerkuleX Playground');
+  const dances = `${folders.documents}/HerkuleX Playground`; // names on a phone have /, wherever this test runs
   assert.equal(asked.at(-1)?.args.folder, dances);
   assert.deepEqual(fs.readdirSync(dances).sort(), ['hello_friends.json', 'robot_arm_wave.json'], 'samples to begin with');
-  answers.openFiles = [path.join(dances, 'hello_friends.json')];
+  answers.openFiles = [`${dances}/hello_friends.json`];
   const dance = await window.playground.files('openMotion');
   assert.ok(dance.frames.length > 1);
   answers.saveFile = path.join(dances, 'mine.json');

@@ -356,7 +356,7 @@ const PARTS = {
   async care({ js, shot, wait, until, check, click, press, go, yes, type, told, quiet }) {
     await click('.home-step[data-step="motion"]');
     await until('without a dance, putting it on a robot begins with making one', "window.__app.place().tab === 'teach' && document.querySelector('.btn-snap')", 20000);
-    check('and says so', await js("/찰칵/.test(document.getElementById('toasts').textContent)"));
+    await told('and says so', '찰칵');
     await go('home');
     await click('.home-second');
     await until('for the own servos a cable can be chosen', "window.__app.place().tab === 'connect' && document.querySelector('#area-play .choice-real') && !window.__app.playground.connection()");

@@ -9,7 +9,16 @@
 
 ## 🛠️ 스튜디오와 놀이터
 
-<!-- pictures -->
+<p align="center">
+  <img src="images/android/studio-play.png" width="190" alt="놀이터: 멈춤 단추와 신나는 동작, 가상 서보 토토의 다이얼">
+  <img src="images/android/studio-build.png" width="190" alt="조립하기: 오른다리를 만드는 5단계">
+  <img src="images/android/studio-motion.png" width="190" alt="모션: 위에는 3D 로봇, 아래에는 관절 슬라이더와 프레임">
+  <img src="images/android/studio-fleet.png" width="190" alt="관제: 그린 지도 위의 로봇과 목표점까지의 초록 점선">
+</p>
+
+<p align="center">
+  <img src="images/android/studio-joints-sideways.png" width="560" alt="휴대폰을 가로로 돌린 관절 조절 화면: 왼쪽에 3D 로봇, 오른쪽에 슬라이더">
+</p>
 
 PC 버전과 같은 코드가 앱 안에서 돌아서, 화면과 쓰는 방법도 같아요. ([놀이터 설명](playground.md), [기능 전체](../README.md)) 휴대폰에서 다른 점만 적을게요.
 
@@ -33,7 +42,7 @@ PC 버전과 같은 코드가 앱 안에서 돌아서, 화면과 쓰는 방법�
 로봇 제어기(DRC)에 블루투스 모듈(DRI-0010)을 꽂거나, USB-RS232 변환기로 DRC 시리얼 포트에 연결해 쓸 수 있어요. **HOVIS Lite** 는 센서·서보 상태 보기, 누르는 동안 걷기, 지도 그리기와 자율주행, 양팔로 집기까지 할 수 있어요.
 
 <p align="center">
-  <img src="images/android/home.png" width="240" alt="홈 화면: 로봇 연결·체험 모드 버튼과 조종 화면 목록">
+  <img src="images/android/home.png" width="240" alt="첫 화면: 스튜디오와 놀이터, 로봇 연결·체험 모드 버튼과 조종 화면 목록">
   <img src="images/android/lite-dash.png" width="240" alt="Lite 관제 화면: 배터리·온도·거리와 누르는 동안 걷는 조종 패드">
   <img src="images/android/lite-map.png" width="240" alt="지도·자율주행 화면: 거리센서로 그린 지도와 로봇 위치">
 </p>
