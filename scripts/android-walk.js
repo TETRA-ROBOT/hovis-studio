@@ -169,7 +169,7 @@ const parts = {
       await wait(500);
       await shot(`${way}-connections`);
       await js("(document.getElementById('conn-btn').click(), document.getElementById('settings-btn').click(), 0)");
-      await wait(500);
+      await wait(1500);
       await shot(`${way}-settings`);
       shell('input keyevent BACK');
       await wait(700);
@@ -191,7 +191,7 @@ const parts = {
       return false;
     };
     await until('it opens on the first screen of the Studio', "window.__app && document.body.dataset.area === 'home' && document.querySelector('.home-step')");
-    await wait(1500);
+    await wait(3000);
     await shot('phone-first');
 
     // a robot on the network: a real WebSocket to the computer that runs the emulator
@@ -246,6 +246,7 @@ const parts = {
   },
 
   async remote() {
+    shell('settings put secure immersive_mode_confirmations confirmed'); // Android's own hint about full screen
     const { js, close } = await start();
     const text = (pattern) => new RegExp(`(text|content-desc)="[^"]*${pattern}[^"]*"`);
     const see = async (what, pattern, ms = 12000) => {
@@ -273,7 +274,7 @@ const parts = {
     check('a window of the page lies on top', !text('파이터').test(dump()));
     await back();
     await see('and gives the place back', '파이터');
-    await tap('demo mode', text('체험 모드'));
+    await tap('demo mode', /text="[^"가-힣]*체험 모드"/);
     await wait(1200);
     check('the header shows its robot', await js(`Boolean(${robot})`));
     await shot('remote-demo');
@@ -314,10 +315,10 @@ const parts = {
     await wait(1500);
     check('gone with its tab', !text('체험 끝내기').test(dump()));
     await js("(document.getElementById('conn-btn').click(), document.querySelector('[data-conn=remote] .text-btn').click(), 0)");
-    await wait(1000);
+    await wait(1500);
     check('disconnected from the list of connections', !(await js(`Boolean(${robot})`)));
     await js("(document.getElementById('settings-btn').click(), 0)");
-    await wait(800);
+    await wait(1500);
     await shot('remote-studio-settings');
     close();
   },

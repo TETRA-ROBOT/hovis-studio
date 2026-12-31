@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -82,6 +83,8 @@ class StudioActivity : ComponentActivity() {
     /** Where the page wants the remote: x, y, width, height. */
     private var place = listOf(0, 0, 0, 0)
     private var language: String? = null
+    /** The page has its first screen. */
+    private var ready = false
     private val app get() = application as HovisApplication
     private val usb by lazy { getSystemService(Context.USB_SERVICE) as UsbManager }
 
@@ -121,6 +124,14 @@ class StudioActivity : ComponentActivity() {
             addView(webView)
         }
         setContentView(frame)
+        // The phone keeps showing the app's sign until the first screen is there, not a page being built.
+        frame.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (ready) frame.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
+            }
+        })
+        frame.postDelayed(::showPage, 6000) // whatever happens
         ViewCompat.setOnApplyWindowInsetsListener(frame) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -143,6 +154,11 @@ class StudioActivity : ComponentActivity() {
         if (chromeVersion() < MIN_CHROME) tooOld() else webView.loadUrl(START)
     }
 
+    private fun showPage() {
+        ready = true
+        frame.invalidate()
+    }
+
     // ---- the remote control's screens ------------------------------------------------------
 
     /** In the language of the page, which need not be the phone's. */
@@ -150,10 +166,9 @@ class StudioActivity : ComponentActivity() {
         val context = ContextThemeWrapper(this, R.style.Theme_Hovis)
         language?.let { context.applyOverrideConfiguration(Configuration().apply { setLocale(Locale.forLanguageTag(it)) }) }
         panel?.let(frame::removeView)
-        panel = ComposeView(context).apply {
-            setContent { RemotePanel(remote, app.link, app.prefs, app.servoBus, app.updater) }
-            frame.addView(this)
-        }
+        val made = ComposeView(context).apply { setContent { RemotePanel(remote, app.link, app.prefs, app.servoBus, app.updater) } }
+        panel = made // before it is added: that draws it at once, and what it draws can call layPanel()
+        frame.addView(made)
         layPanel()
     }
 
@@ -205,6 +220,7 @@ class StudioActivity : ComponentActivity() {
 
     /** The remote control needs no WebView and stays. */
     private fun tooOld() {
+        showPage()
         remote.alone = true
         app.updater.autoCheck() // otherwise the page looks for new versions
         AlertDialog.Builder(this)
@@ -314,6 +330,10 @@ class StudioActivity : ComponentActivity() {
             remote.covered = args.optBoolean("covered")
             remote.shown = args.getBoolean("shown")
             layPanel()
+            null
+        }
+        "remoteReady" -> {
+            showPage()
             null
         }
         "remoteOpen" -> {

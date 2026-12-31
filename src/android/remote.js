@@ -38,6 +38,8 @@ function createRemote(native) {
     cut: () => native.call('remoteCut'),
     /** @param {'connect'} screen */
     open: (screen) => native.call('remoteOpen', { screen }),
+    /** The first screen is there. */
+    ready() { native.call('remoteReady').catch((err) => console.error(err)); },
     /** @param {string} code */
     language(code) { native.call('remoteLanguage', { code }).catch((err) => console.error(err)); },
   };

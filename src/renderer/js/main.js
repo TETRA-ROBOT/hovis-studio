@@ -10,7 +10,7 @@ import { createPlayground } from './playground/index.js';
 import { state as studio, on as onStudio, showMotion, showTab, refreshPorts, errorText as studioErrorText } from './app.js';
 import { openInStudio } from './bridge.js';
 import { setupJointsTab, showJoints, rejoin as rejoinJoints, connection as jointsLink } from './robots/joints-tab.js';
-import { hasRemote, setupRemote, connection as remoteLink, cut as cutRemote, openConnect } from './remote-tab.js';
+import { hasRemote, setupRemote, connection as remoteLink, cut as cutRemote, openConnect, ready } from './remote-tab.js';
 import './update.js';
 
 const $ = (id) => document.getElementById(id);
@@ -124,4 +124,4 @@ window.__app = { go, place, playground, joints, expert(on) { prefs.expert = on; 
 start().catch((e) => {
   console.error(e);
   toast(studioErrorText(e), 'error');
-});
+}).finally(ready);

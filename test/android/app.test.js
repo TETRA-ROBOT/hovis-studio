@@ -200,6 +200,8 @@ test('the remote control: placed in real pixels, told once, and its robot is kno
   ]);
   let news = 0;
   remote.onState(() => { news += 1; });
+  remote.ready();
+  assert.ok(asked.some((a) => a.method === 'remoteReady'));
   assert.equal(remote.state, null);
   event('remote', { kind: 'bluetooth', name: 'HOVIS' });
   await until(() => news === 1, 'a robot');

@@ -47,5 +47,7 @@ export function showRemote(on) {
 
 /** @returns {{ kind: 'bluetooth' | 'usb' | 'demo', name: string } | null} */
 export const connection = () => phone?.state ?? null;
+/** The page has its first screen: Android can take its own away. */
+export const ready = () => phone?.ready();
 export const cut = () => phone.cut();
 export const openConnect = () => phone.open('connect');
