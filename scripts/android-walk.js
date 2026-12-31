@@ -121,7 +121,8 @@ const parts = {
       console.log(`     ${way}: ${await js("innerWidth + ' x ' + innerHeight + ', Chrome ' + /Chrome\\/(\\d+)/.exec(navigator.userAgent)[1]")}`);
       for (const [area, tab] of places) {
         await js(`window.__app.go(${JSON.stringify(area)}, ${JSON.stringify(tab ?? null)} ?? undefined, { autoSim: ${tab !== 'connect'} })`);
-        await wait(tab === 'play' ? 4000 : 1200);
+        await wait(area === 'play' ? 3500 : 1500);
+        await js('new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 2000); }).then(() => 0)');
         if (tab === 'joints') {
           await js("(document.querySelector('.robot-card[data-robot=\"hovis_lite\"]')?.click(), 0)");
           await wait(1200);

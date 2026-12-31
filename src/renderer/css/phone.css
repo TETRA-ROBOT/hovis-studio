@@ -41,7 +41,8 @@ html.android {
     #lang-btn { display: none; } /* the settings have it, too */
     body:not([data-area='home']) #brand { display: none; }
     .shell-right { min-width: 0; }
-    #conn-btn { flex: 0 1 auto; min-width: 0; max-width: 116px; overflow: hidden; padding: 5px 8px; font-size: 12.5px; }
+    #conn-btn { min-height: 38px; padding: 5px 8px; font-size: 0; gap: 4px; } /* a plug and a dot for each connection; the words are in its window */
+    #conn-btn::before { content: '🔌'; font-size: 15px; }
     #settings-btn { min-height: 38px; }
 
     .subnav { padding: 0 4px; min-height: 40px; gap: 0 6px; }
@@ -64,7 +65,9 @@ html.android {
     #area-studio .fleet-map-tools .seg { margin: 0; }
     #area-studio .fleet-map-tools .btn { padding: 4px 8px; font-size: 12.5px; }
     #area-studio .fleet-map-hint { top: auto; bottom: 10px; width: max-content; max-width: calc(100% - 20px); }
-    #area-studio .fleet-map-empty { width: calc(100% - 24px); padding: 8px 12px; font-size: 13px; line-height: 1.45; }
+    #area-studio .fleet-map-empty { top: auto; bottom: 34px; transform: translateX(-50%); width: calc(100% - 16px); padding: 5px 10px; font-size: 12px; line-height: 1.4; }
+    #area-studio .fleet-map-tools .check { min-height: 26px; font-size: 12px; }
+    #area-studio .fleet-map-tools input[type=checkbox] { width: 17px; height: 17px; }
 
     #area-studio #joints-state { right: 8px; top: 8px; padding: 4px 10px; font-size: 12px; }
     #area-studio .joints-detail { height: 112px; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; padding: 8px 36px 6px 12px; font-size: 12.5px; }
@@ -72,16 +75,27 @@ html.android {
     #area-studio .detail-joint { min-width: 0; max-width: 130px; }
     #area-studio .detail-joint strong { font-size: 21px; }
     #area-studio .detail-notes { grid-column: 1 / -1; }
+    #area-studio .joints-detail .x { right: 2px; top: 2px; min-width: 32px; min-height: 32px; }
+    #area-studio .servo-list :is(th, td) { padding-right: 9px; }
+    #area-studio .servo-list :is(th, td):nth-child(3) { display: none; } /* the model */
     #area-studio .joint-row { grid-template-columns: 96px minmax(0, 1fr) 56px 10px; padding: 4px; }
     #area-studio .track { height: 32px; }
     #area-studio .track input::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -9px; }
     #area-studio .track .mark { left: calc(12px + (100% - 24px) * var(--at, .5)); top: 7px; }
     #area-studio .joint { grid-template-columns: 22px 84px minmax(0, 1fr) 56px; }
 
-    #area-studio .timeline { padding: 6px 8px; }
-    #area-studio .timeline-bar { flex-wrap: wrap; gap: 6px; }
-    #area-studio .timeline-bar .btn { min-height: 36px; padding: 5px 10px; }
-    #area-studio #scrub { flex: 1 1 90px; min-width: 60px; }
+    /* the sliders first, then the list of motions; one line for a frame */
+    #area-studio .joints-box { order: -1; flex: none; }
+    #area-studio .joint-list { overflow: visible; }
+    #area-studio .timeline { padding: 5px 8px; gap: 5px; }
+    #area-studio .timeline-bar { flex-wrap: wrap; gap: 5px; }
+    #area-studio .timeline-bar .btn { min-height: 34px; padding: 4px 9px; font-size: 12.5px; }
+    #area-studio .timeline-bar :is(.check, .muted) { font-size: 12px; }
+    #area-studio #scrub { flex: 1 1 56px; min-width: 50px; }
+    #area-studio .frames { min-height: 0; padding-bottom: 2px; }
+    #area-studio .frame { width: auto; flex-direction: row; align-items: center; gap: 6px; padding: 3px 8px; }
+    #area-studio .frame label { gap: 4px; }
+    #area-studio .frame input { width: 46px; min-height: 30px; }
     #area-studio:is([data-tab='build'], [data-tab='blocks']) .timeline { display: none; }
     #area-studio .block-bar { flex-wrap: wrap; gap: 6px; }
 
@@ -109,6 +123,18 @@ html.android {
     .pg .screen { padding: 12px 12px 20px; }
     .pg .panel { padding: 14px; margin-bottom: 14px; }
     .pg .btn-big { min-height: 52px; font-size: 17px; padding: 9px 18px; }
+    .pg .btn:not(.btn-big, .btn-small, .btn-round) { min-height: 42px; padding: 6px 12px; font-size: 14.5px; }
+    .pg .toolbar { gap: 8px; margin-bottom: 10px; justify-content: flex-start; }
+    .pg .toolbar-group { display: contents; }
+    .pg .speed-row { padding: 2px 6px; gap: 0; }
+    .pg .speed-row .muted { display: none; }
+    .pg .speed { width: 36px; height: 36px; font-size: 20px; }
+    .pg .btn.btn-stop { flex: 1; min-height: 44px; font-size: 18px; border-radius: 16px; }
+    .pg .motion-bar { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px 10px 12px; margin-bottom: 12px; border-radius: 16px; }
+    .pg .motion-bar > * { flex: none; }
+    .pg .playbar :is(.seg-row, .btn:not(.btn-primary, .btn-danger, .btn-3d)) { order: 1; } /* play, stop and the 3D robot in the first line */
+    .pg .film-count { display: none; }
+    .pg .hint-bar { padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
     .pg .hero { gap: 14px; }
     .pg .hero .mascot { --m: .7; }
     .pg .speech { padding: 12px 14px; }
@@ -125,6 +151,8 @@ html.android {
     .pg .need-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pg .section-title { font-size: 20px; }
     .pg .modal { padding: 20px 16px; max-height: calc(100vh - 24px); overflow-y: auto; }
+    .pg #toasts { left: 12px; right: 12px; bottom: 16px; transform: none; }
+    .pg #toasts > * { max-width: 100%; font-size: 14px; }
     #overlay .bridge-robots { grid-template-columns: minmax(0, 1fr); }
   }
 }
@@ -156,16 +184,22 @@ html.android {
     .coach { grid-column: 1 / -1; }
     .areas-body { grid-column: 1 / -1; }
     .area-tab:not(.active) { font-size: 0; gap: 0; }
+    .subnav { overflow-x: auto; scrollbar-width: none; }
+    .subnav::-webkit-scrollbar { display: none; }
+    .subtabs { flex: none; overflow: visible; }
+    .sub-tab { padding: 4px 7px; font-size: 13px; }
     .studio-tools { flex: none; padding: 0; gap: 4px; }
     .studio-tools .field { font-size: 0; gap: 0; }
     .studio-tools #robot-select { max-width: 130px; font-size: 13px; }
-    #conn-btn { max-width: 90px; }
 
     #area-studio main { grid-template-columns: minmax(0, 1fr) minmax(290px, 42%); grid-template-rows: minmax(0, 1fr) auto; }
     #area-studio[data-tab='blocks'] main { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); }
-    #area-studio .frames { min-height: 0; padding-bottom: 0; }
-    #area-studio .frame { width: auto; min-width: 74px; padding: 3px 6px; }
+    /* the timeline goes under the picture, so the sliders keep the whole height */
+    #area-studio .timeline { grid-column: 1; min-width: 0; }
+    #area-studio .panel { grid-column: 2; grid-row: 1 / -1; }
     #area-studio .timeline-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    #area-studio .timeline-bar > * { flex: none; }
+    #area-studio #scrub { width: 90px; }
 
     .home .home-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .home .home-links { grid-template-columns: repeat(4, minmax(0, 1fr)); }

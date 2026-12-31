@@ -418,7 +418,8 @@ export function setupBlocks() {
     defineBlocks();
     workspace = Blockly.inject($('blockly'), {
       toolbox: toolbox(), media: '../../node_modules/blockly/media/', sounds: false, trashcan: true,
-      zoom: { controls: true, wheel: true, startScale: 0.9 }, grid: { spacing: 24, length: 3, colour: '#e3e8f2', snap: true },
+      modalInputs: false, // on a phone, too, a number is typed in its block and not in a window of the browser
+      zoom: { controls: true, wheel: true, pinch: true, startScale: 0.9 }, grid: { spacing: 24, length: 3, colour: '#e3e8f2', snap: true },
     });
     if (program) load(program);
     workspace.addChangeListener((e) => { if (!e.isUiEvent) save(); });

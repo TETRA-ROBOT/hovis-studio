@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -91,6 +92,7 @@ class StudioActivity : ComponentActivity() {
             settings.allowContentAccess = false
             settings.textZoom = 100 // the page has its own sizes; bigger letters would push buttons out of sight
             webViewClient = Client()
+            webChromeClient = WebChromeClient() // without one, "delete all blocks?" is answered no and nobody sees the question
         }
         val frame = FrameLayout(this).apply {
             setBackgroundColor(Color.WHITE)
