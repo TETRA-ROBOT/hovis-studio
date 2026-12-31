@@ -122,6 +122,9 @@ const parts = {
       for (const [area, tab] of places) {
         await js(`window.__app.go(${JSON.stringify(area)}, ${JSON.stringify(tab ?? null)} ?? undefined, { autoSim: ${tab !== 'connect'} })`);
         await wait(area === 'play' ? 3500 : 1500);
+        await js("(document.querySelector('#coach:not(.hidden) .coach-close')?.click(), 0)"); // the help was seen by the walk of the PC
+        if (tab === 'build' && !sideways) await js("(document.getElementById('build-demo-take').click(), window.__app.go('studio', 'build'), document.querySelectorAll('#build-steps li')[4]?.click(), 0)");
+        if (tab === 'motion') { await js('(window.__studio.selectFrame(1), 0)'); await wait(800); }
         await js('new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 2000); }).then(() => 0)');
         if (tab === 'joints') {
           await js("(document.querySelector('.robot-card[data-robot=\"hovis_lite\"]')?.click(), 0)");

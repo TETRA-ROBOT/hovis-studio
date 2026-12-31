@@ -89,7 +89,7 @@ html.android {
     #area-studio .joint-list { overflow: visible; }
     #area-studio .timeline { padding: 5px 8px; gap: 5px; }
     #area-studio .timeline-bar { flex-wrap: wrap; gap: 5px; }
-    #area-studio .timeline-bar .btn { min-height: 34px; padding: 4px 9px; font-size: 12.5px; }
+    #area-studio .timeline-bar .btn { min-height: 34px; padding: 4px 7px; font-size: 12px; }
     #area-studio .timeline-bar :is(.check, .muted) { font-size: 12px; }
     #area-studio #scrub { flex: 1 1 56px; min-width: 50px; }
     #area-studio .frames { min-height: 0; padding-bottom: 2px; }
@@ -133,6 +133,7 @@ html.android {
     .pg .motion-bar { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px 10px 12px; margin-bottom: 12px; border-radius: 16px; }
     .pg .motion-bar > * { flex: none; }
     .pg .playbar :is(.seg-row, .btn:not(.btn-primary, .btn-danger, .btn-3d)) { order: 1; } /* play, stop and the 3D robot in the first line */
+    .pg .playbar .seg { padding: 6px 9px; }
     .pg .film-count { display: none; }
     .pg .hint-bar { padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
     .pg .hero { gap: 14px; }
@@ -170,6 +171,7 @@ html.android {
     #area-studio[data-tab='joints'] main { grid-template-rows: minmax(0, 44%) minmax(0, 1fr) auto; }
     #area-studio[data-tab='fleet'] main { grid-template-rows: minmax(0, 44%) minmax(0, 1fr) auto; }
     #area-studio .panel { border-left: 0; border-top: 1px solid var(--line); }
+    #area-studio .servo-list :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; } /* direction and zero: sideways there is room */
   }
 }
 
