@@ -95,6 +95,9 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb install app-debug.apk
       - run: node scripts/android-walk.js screenshots ${{ matrix.parts }}
+      - name: What the emulator said
+        if: failure()
+        run: tail -40 emulator.log; free -m; sudo dmesg | tail -15
       - uses: actions/upload-artifact@v4
         if: always()
         with:
