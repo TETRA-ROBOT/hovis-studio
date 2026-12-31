@@ -58,6 +58,8 @@ jobs:
         include:
           - name: looks
             parts: phone looks
+          - name: remote
+            parts: remote
           - name: studio
             parts: play studio joints
           - name: fleet

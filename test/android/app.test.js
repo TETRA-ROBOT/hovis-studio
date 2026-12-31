@@ -182,3 +182,29 @@ test('updates: only a release with an APK is news', async (t) => {
   assert.equal(r.kind, 'android');
   assert.equal(r.asset.name, 'HOVIS.Studio-Android-10.0.0.apk');
 });
+
+test('the remote control: placed in real pixels, told once, and its robot is known to the page', async (t) => {
+  const { window, asked, event } = phone(t);
+  const remote = window.phoneRemote;
+  const places = () => asked.filter((a) => a.method === 'remotePlace').map((a) => own(a.args));
+  const area = { x: 0, y: 86.5, width: 360, height: 600.25, scale: 3, covered: false };
+  remote.show(area);
+  remote.show(area);
+  remote.show({ ...area, covered: true });
+  remote.hide();
+  await until(() => places().length >= 3, 'the places arrive');
+  assert.deepEqual(places(), [
+    { shown: true, covered: false, x: 0, y: 260, width: 1080, height: 1800 },
+    { shown: true, covered: true, x: 0, y: 260, width: 1080, height: 1800 },
+    { shown: false },
+  ]);
+  let news = 0;
+  remote.onState(() => { news += 1; });
+  assert.equal(remote.state, null);
+  event('remote', { kind: 'bluetooth', name: 'HOVIS' });
+  await until(() => news === 1, 'a robot');
+  assert.deepEqual(own(remote.state), { kind: 'bluetooth', name: 'HOVIS' });
+  event('remote', {});
+  await until(() => news === 2, 'and none');
+  assert.equal(remote.state, null);
+});

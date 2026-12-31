@@ -34,7 +34,7 @@ sealed interface BusState {
     data class Open(val label: String, val baud: Int) : BusState
     data class Failed(val reason: Reason, val detail: String? = null) : BusState
 
-    enum class Reason { PERMISSION_DENIED, OPEN_FAILED, NO_PORT, UNPLUGGED, IO_ERROR }
+    enum class Reason { PERMISSION_DENIED, OPEN_FAILED, NO_PORT, UNPLUGGED, IO_ERROR, IN_USE }
 }
 
 /** Snapshot of one servo's live RAM status (addresses 48..65). */
@@ -92,8 +92,17 @@ class ServoBus(context: Context) {
 
     // ---- open / close --------------------------------------------------------------------
 
+    /** The Studio's page has this adapter open, see RobotLink.inUse. */
+    var inUse: (deviceName: String) -> Boolean = { false }
+
+    fun uses(deviceName: String): Boolean = openDevice?.deviceName == deviceName
+
     fun open(adapter: UsbAdapter, baud: Int) {
         closePort(BusState.Closed)
+        if (inUse(adapter.device.deviceName)) {
+            _state.value = BusState.Failed(BusState.Reason.IN_USE)
+            return
+        }
         _state.value = BusState.Opening(adapter.label)
         scope.launch {
             if (!usb.hasPermission(adapter.device) && !UsbSerial.requestPermission(appContext, usb, adapter.device)) {

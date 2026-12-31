@@ -33,21 +33,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Hovis">
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-        <!-- The desktop app's screens (playground, Studio, joint control, fleet) in a WebView. -->
-        <activity
             android:name=".studio.StudioActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
             android:windowSoftInputMode="adjustResize" />
+        <!-- The name the app has always been started by, so its sign on the phone's home screen stays after an update. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:exported="true"
+            android:targetActivity=".studio.StudioActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <!-- Hands a downloaded update APK (cache/updates/) to the system installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -5,6 +5,7 @@ import { t } from './common/i18n.js';
 import { sound } from './common/sound.js';
 import { prefs, save } from './common/prefs.js';
 import { createMascot } from './playground/widgets/mascot.js';
+import { hasRemote } from './remote-tab.js';
 
 /** In the order a beginner goes. `to` is the screen the step happens on. */
 export const STEPS = [
@@ -17,6 +18,7 @@ export const STEPS = [
 ];
 /** For people who know what they are looking for. */
 const DIRECT = [['studio', 'build', '🔧'], ['studio', 'calib', '🎯'], ['studio', 'robot', '⬇️'], ['robot', 'fleet', '🛰️'], ['play', 'care', '🛠️']];
+if (hasRemote) DIRECT.unshift(['robot', 'remote', '🕹️']);
 
 /** Pages of the makers. The QR codes are for a phone; a click opens the page on this computer. */
 const LINKS = [

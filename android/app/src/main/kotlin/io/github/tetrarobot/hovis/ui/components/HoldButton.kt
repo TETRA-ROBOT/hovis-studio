@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,11 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,14 +60,18 @@ fun HoldButton(
     val down by rememberUpdatedState(onDown)
     val up by rememberUpdatedState(onUp)
     val scope = rememberCoroutineScope()
-    val bg = if (pressed) Color.Black.copy(alpha = 0.22f).compositeOver(color) else color
+    val bg = if (pressed) Color.Black.copy(alpha = 0.08f).compositeOver(color) else color
+    val edge = if (color.luminance() > 0.9f) Color(0xFFCBD4E8) else Color.Black.copy(alpha = 0.28f).compositeOver(color)
     Box(
         modifier
-            .scale(if (pressed) 0.94f else 1f)
-            .shadow(if (pressed) 1.dp else 5.dp, shape)
+            .padding(bottom = 4.dp)
+            .drawBehind {
+                translate(top = 4.dp.toPx()) { drawOutline(shape.createOutline(size, layoutDirection, this), edge) }
+            }
+            .offset(y = if (pressed) 3.dp else 0.dp)
             .clip(shape)
             .background(bg)
-            .border(2.dp, Color.Black.copy(alpha = 0.08f), shape)
+            .border(1.dp, edge, shape)
             .semantics {
                 role = Role.Button
                 contentDescription = description

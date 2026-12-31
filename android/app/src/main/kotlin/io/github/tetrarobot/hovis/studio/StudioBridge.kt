@@ -101,6 +101,9 @@ class StudioBridge(
         onStreams(streams.size)
     }
 
+    /** Whether the page has this adapter open. */
+    fun uses(deviceName: String): Boolean = streams.values.any { it is SerialStream && it.deviceName == deviceName }
+
     /** The adapter with this device name was pulled out. */
     fun unplugged(deviceName: String) =
         streams.values.filterIsInstance<SerialStream>().filter { it.deviceName == deviceName }.forEach { it.unplugged() }

@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">HOVIS Studio</string>
     <string name="app_title">HOVIS Studio</string>
-    <string name="home_subtitle">호비스 로봇을 휴대폰으로 조종해요</string>
 
     <!-- Connection status chip -->
     <string name="status_idle">연결 안 됨</string>
@@ -21,19 +20,14 @@
     <string name="action_back">뒤로</string>
     <string name="action_close">닫기</string>
     <string name="action_packets">패킷 보기</string>
-    <string name="action_settings">설정</string>
-    <string name="action_help">도움말</string>
     <string name="action_cancel">취소</string>
     <string name="action_save">저장</string>
     <string name="action_delete">삭제</string>
 
     <!-- Studio: the desktop app's screens -->
-    <string name="home_studio_title">스튜디오와 놀이터</string>
-    <string name="home_studio_desc">서보 놀이터, 3D 모션 만들기, 블록 코딩, 로봇에 넣기, 관절 조절, Wi-Fi 관제. 가상 로봇으로도 할 수 있어요.</string>
-    <string name="home_remote_title">리모컨으로 조종하기</string>
     <string name="studio_old_webview_title">Android System WebView 를 업데이트해 주세요</string>
-    <string name="studio_old_webview_body">스튜디오 화면은 2023년 말 이후의 WebView 에서 열려요. Play 스토어에서 ‘Android System WebView’(또는 Chrome)를 업데이트한 다음 다시 열어 주세요. 리모컨 화면들은 지금도 쓸 수 있어요.</string>
-    <string name="studio_crashed">스튜디오 화면이 멈춰서 닫았어요. 다시 열어 주세요.</string>
+    <string name="studio_old_webview_body">HOVIS Studio 화면은 2023년 말 이후의 WebView 에서 열려요. Play 스토어에서 ‘Android System WebView’(또는 Chrome)를 업데이트한 다음 앱을 다시 켜 주세요. 리모컨은 지금도 쓸 수 있어요.</string>
+    <string name="studio_crashed">화면이 멈춰서 다시 열었어요.</string>
     <string name="studio_no_file_window">이 휴대폰에는 파일을 고르는 창이 없어요.</string>
     <string name="studio_open_title">무엇을 열까요?</string>
     <string name="studio_open_phone">휴대폰에서 찾기</string>
@@ -137,7 +131,7 @@
     <string name="custom_motion_value">모션 %1$d</string>
     <string name="custom_remocon_value">코드 %1$s</string>
 
-    <string name="settings_title">설정</string>
+    <string name="settings_title">리모컨 설정</string>
     <string name="settings_channel">리모컨 채널</string>
     <string name="settings_channel_help">로봇 태스크가 기다리는 채널과 같아야 해요. 보통은 채널 0 (0x61) 이에요.</string>
     <string name="settings_vibrate">버튼을 누를 때 진동</string>
@@ -207,7 +201,6 @@
     <string name="help_replaced_body">이 앱은 예전의 ‘로봇 리모콘(호비스 블루투스 리모콘)’과 ‘HOVIS Fighter’ 앱을 하나로 바꾼 앱이에요. 버튼마다 예전 앱과 똑같은 코드를 보내요. 예전 앱과 달리 연결이 끊기면 스스로 다시 연결하고, 보낸 패킷을 볼 수 있어요.</string>
 
     <!-- Added with the screens -->
-    <string name="home_footer">HOVIS 로봇(휴림에이텍 로봇사업부)을 위한 Apache-2.0 오픈소스 앱</string>
     <string name="home_reconnect_last">지난번 로봇 다시 연결: %1$s</string>
     <string name="connect_open_app_settings">앱 설정 열기</string>
     <string name="fighter_hint">누르는 순간 보내요. 노란 테두리 버튼은 누르고 있는 동안 1초마다 다시 보내요.</string>
@@ -223,7 +216,7 @@
     <string name="help_trouble_reconnect">연결이 끊기면 앱이 스스로 다시 연결해요(최대 5번). 그래도 안 되면 ‘다시 시도’를 눌러요.</string>
 
     <!-- HerkuleX servo test (USB) -->
-    <string name="mode_servo">서보 테스트 (USB)</string>
+    <string name="mode_servo">서보 테스트</string>
     <string name="mode_servo_desc">USB 선으로 허큘렉스 서보를 찾고 직접 움직여요</string>
     <string name="servo_title">서보 테스트 (USB)</string>
     <string name="servo_usb_section">USB 연결</string>
@@ -528,4 +521,8 @@
     <string name="lite_no_sensor_short">센서 없음</string>
     <string name="nav_no_sensor">거리센서가 없어서 자율주행을 시작하지 않았어요</string>
     <string name="lite_map_no_sensor">거리센서가 연결되어 있지 않아요. 앞을 보지 못한 채 걷게 되므로 탐사·둘러보기·가기·출발점으로는 시작하지 않아요. 조종 화면에서 직접 걷게 할 수는 있어요.</string>
+    <string name="home_footer">HOVIS 로봇(휴림에이텍 로봇사업부)을 위한 Apache-2.0 오픈소스 앱</string>
+    <string name="remote_home_title">리모컨</string>
+    <string name="home_tools_title">도구와 설정</string>
+    <string name="usb_err_in_use">놀이터나 스튜디오가 이 케이블을 쓰고 있어요. 위쪽 🔌 에서 그 연결을 끊고 다시 눌러 주세요.</string>
 </resources>

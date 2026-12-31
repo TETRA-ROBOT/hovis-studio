@@ -5,7 +5,9 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,14 +20,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.tetrarobot.hovis.R
 import io.github.tetrarobot.hovis.data.Prefs
 import io.github.tetrarobot.hovis.link.LinkKind
@@ -107,52 +111,51 @@ fun usbFailureText(r: UsbFailure?): String = stringResource(
         UsbFailure.NO_PORT -> R.string.usb_err_no_port
         UsbFailure.UNPLUGGED -> R.string.usb_err_unplugged
         UsbFailure.NOT_FOUND -> R.string.usb_err_not_found
+        UsbFailure.IN_USE -> R.string.usb_err_in_use
         UsbFailure.IO_ERROR, null -> R.string.usb_err_io
     },
 )
 
 // ---- top bar ----------------------------------------------------------------------------
 
+/** The remote's own row under the Studio's tabs, in their colours: back, the screen's name, the robot, the packets. */
 @Composable
 fun ScreenTopBar(
     title: String,
     link: RobotLink,
     prefs: Prefs,
-    compact: Boolean,
     onBack: () -> Unit,
     onStatus: () -> Unit,
     onPackets: () -> Unit,
 ) {
     val state by link.state.collectAsState()
     val channel by prefs.channel.collectAsState()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(if (compact) 48.dp else 60.dp)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val back = stringResource(R.string.action_back)
-        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            GlyphIcon(Glyph.BACK, MaterialTheme.colorScheme.onBackground, size = 28.dp)
-        }
-        Text(
-            title,
-            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (channel != 0) {
+    Column(Modifier.fillMaxWidth().background(HovisColors.RobotTint)) {
+        Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            val back = stringResource(R.string.action_back)
+            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
+                GlyphIcon(Glyph.BACK, HovisColors.Robot, size = 24.dp)
+            }
             Text(
-                stringResource(R.string.channel_chip, channel),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(end = 8.dp),
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            if (channel != 0) {
+                Text(
+                    stringResource(R.string.channel_chip, channel),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            StatusChip(state, onClick = onStatus, modifier = Modifier.widthIn(max = 190.dp))
+            val packets = stringResource(R.string.action_packets)
+            IconButton(onClick = onPackets, modifier = Modifier.semantics { contentDescription = packets }) { Text("📜", fontSize = 18.sp) }
         }
-        StatusChip(state, onClick = onStatus)
-        TextButton(onClick = onPackets) { Text(stringResource(R.string.action_packets)) }
+        HorizontalDivider(color = HovisColors.RobotLine)
     }
 }
 
@@ -184,7 +187,8 @@ fun LastPacketBar(link: RobotLink, onClick: () -> Unit = {}, modifier: Modifier 
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(HovisColors.Card)
+            .border(1.dp, HovisColors.Line, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
@@ -243,11 +247,11 @@ fun SectionCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shadowElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        color = HovisColors.Card,
+        border = BorderStroke(1.dp, HovisColors.Line),
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }

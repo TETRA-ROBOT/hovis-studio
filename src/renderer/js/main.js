@@ -10,6 +10,7 @@ import { createPlayground } from './playground/index.js';
 import { state as studio, on as onStudio, showMotion, showTab, refreshPorts, errorText as studioErrorText } from './app.js';
 import { openInStudio } from './bridge.js';
 import { setupJointsTab, showJoints, rejoin as rejoinJoints, connection as jointsLink } from './robots/joints-tab.js';
+import { hasRemote, setupRemote, connection as remoteLink, cut as cutRemote, openConnect } from './remote-tab.js';
 import './update.js';
 
 const $ = (id) => document.getElementById(id);
@@ -43,6 +44,7 @@ function connections() {
   const drc = studio.connection;
   const joints = jointsLink();
   const on = fleet.filter((r) => r.state === 'on');
+  const remote = remoteLink();
   const cut = (action) => () => Promise.resolve(action()).catch((e) => toast(errorText(e), 'error'));
   return [
     { key: 'play', icon: '🎮', title: t('shell.conn.play'), on: Boolean(play), text: play?.kind === 'sim' ? t('shell.conn.virtualServo') : play?.label ?? '',
@@ -52,7 +54,9 @@ function connections() {
       cut: cut(() => window.robots.call('disconnect')), go: () => go('robot', 'joints') },
     { key: 'fleet', icon: '🛰️', title: t('shell.conn.fleet'), on: on.length > 0, text: t('shell.conn.fleetOn', { n: on.length }),
       cut: cut(() => Promise.all(on.map((r) => window.studio.call('fleetDisconnect', r.id)))), go: () => go('robot', 'fleet') },
-  ];
+    hasRemote && { key: 'remote', icon: '🕹️', title: t('shell.conn.remote'), on: Boolean(remote), text: remote?.kind === 'demo' ? t('shell.conn.demo') : remote?.name ?? '',
+      cut: cut(cutRemote), go: () => { go('robot', 'remote'); if (!remoteLink()) openConnect(); } },
+  ].filter(Boolean);
 }
 
 /** Opened files have no `own`: only what the app brought along by itself says no. */
@@ -82,6 +86,7 @@ const homeOptions = {
 };
 
 const joints = setupJointsTab({ onChange: renderConnections, onMoved: () => finish('joints') });
+setupRemote({ onChange: renderConnections });
 onStudio('tab', (name) => showJoints(name === 'joints'));
 onStudio('connection', renderConnections);
 onStudio('need-robot', () => toggleCenter(true));

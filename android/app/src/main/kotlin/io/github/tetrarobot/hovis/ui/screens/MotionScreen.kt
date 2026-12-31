@@ -20,11 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import io.github.tetrarobot.hovis.ui.components.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.tetrarobot.hovis.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -80,7 +80,7 @@ fun MotionScreen(link: RobotLink, prefs: Prefs) {
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SectionCard(stringResource(R.string.motion_section)) {
@@ -88,6 +88,7 @@ fun MotionScreen(link: RobotLink, prefs: Prefs) {
                     FilledTonalButton(
                         onClick = { motionText = ((motion ?: 1) - 1).coerceIn(Drc.MOTION_MIN, Drc.MOTION_MAX).toString() },
                         modifier = Modifier.size(56.dp).semantics { contentDescription = minusDesc },
+                        shape = MaterialTheme.shapes.medium,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                     ) { Text("−", style = MaterialTheme.typography.headlineSmall) }
                     OutlinedTextField(
@@ -103,6 +104,7 @@ fun MotionScreen(link: RobotLink, prefs: Prefs) {
                     FilledTonalButton(
                         onClick = { motionText = ((motion ?: -1) + 1).coerceIn(Drc.MOTION_MIN, Drc.MOTION_MAX).toString() },
                         modifier = Modifier.size(56.dp).semantics { contentDescription = plusDesc },
+                        shape = MaterialTheme.shapes.medium,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                     ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
                 }
@@ -184,7 +186,7 @@ fun MotionScreen(link: RobotLink, prefs: Prefs) {
                 }
             }
         }
-        LastPacketBar(link, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        LastPacketBar(link, modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp))
     }
 
     editing?.let { index ->

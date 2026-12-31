@@ -6,7 +6,7 @@ export const ko = {
   /* areas and tabs */
   'area.home': '처음', 'area.play': '놀이터', 'area.studio': '스튜디오', 'area.robot': '로봇',
   'tab.build': '조립하기', 'tab.motion': '모션', 'tab.blocks': '블록 코딩', 'tab.robot': '로봇에 넣기', 'tab.calib': '영점 보정',
-  'tab.joints': '관절 조절', 'tab.fleet': '관제',
+  'tab.joints': '관절 조절', 'tab.fleet': '관제', 'tab.remote': '리모컨',
   'coach.build': '로봇을 고르고 다음 ▶ 을 누르면서 조립 순서를 따라가요. 부품이 없어도 3D로 볼 수 있어요.',
   'coach.motion': '관절을 움직이고 ➕ 지금 자세 추가를 누르면 아래에 프레임이 늘어나요. 고칠 때는 프레임을 고르고 관절을 움직인 다음 ✏️ 선택한 프레임에 저장을 눌러요.',
   'coach.blocks': '왼쪽에서 블록을 끌어다 이어 붙이고 ▶ 실행을 눌러요. 3D 로봇이 먼저 해 봐요.',
@@ -14,13 +14,14 @@ export const ko = {
   'coach.calib': '진짜 로봇을 3D 로봇과 같은 자세로 잡고 읽으면, 서보마다 틀어진 만큼을 고쳐 줘요.',
   'coach.joints': '로봇을 고르고 “가상 로봇으로 연습”을 눌러 보세요. 슬라이더를 움직이면 로봇이 따라와요.',
   'coach.fleet': '“가상 HOVIS 로 연습하기”를 누르면 로봇이 없어도 걷고, 지도를 그리고, 길을 찾아볼 수 있어요.',
+  'coach.remote': '블루투스나 USB 케이블로 HOVIS 를 연결하면 휴대폰이 리모컨이 돼요. 로봇이 없으면 “체험 모드”를 눌러 보세요.',
   'coach.close': '알겠어요', 'coach.open': '이 화면은 어떻게 써요?',
 
   /* connections */
   'shell.conn': '연결', 'shell.conn.none': '연결 없음', 'shell.conn.some': '{n}곳 연결됨',
   'shell.conn.title': '연결 모아 보기',
   'shell.conn.rule': 'USB 선 하나는 한 번에 한 곳에서만 쓸 수 있어요. 다른 곳에서 쓰고 있으면 넘겨받을지 먼저 물어봐요.',
-  'shell.conn.play': '놀이터 서보', 'shell.conn.studio': '스튜디오 로봇 (DRC-005T)', 'shell.conn.joints': '관절 조절 로봇', 'shell.conn.fleet': '관제 로봇',
+  'shell.conn.play': '놀이터 서보', 'shell.conn.studio': '스튜디오 로봇 (DRC-005T)', 'shell.conn.joints': '관절 조절 로봇', 'shell.conn.fleet': '관제 로봇', 'shell.conn.remote': '리모컨 로봇', 'shell.conn.demo': '체험 모드',
   'shell.conn.off': '연결 안 됨', 'shell.conn.go': '연결하러 가기', 'shell.conn.see': '보러 가기', 'shell.conn.cut': '연결 끊기',
   'shell.conn.virtualServo': '가상 서보', 'shell.conn.virtualRobot': '가상 로봇', 'shell.conn.fleetOn': '{n}대 연결됨',
   'shell.conn.cables': '쓰고 있는 USB 선', 'shell.conn.usedBy': '{path} — {who} 쓰는 중',
@@ -111,7 +112,7 @@ export const ko = {
 export const en = {
   'area.home': 'Home', 'area.play': 'Playground', 'area.studio': 'Studio', 'area.robot': 'Robots',
   'tab.build': 'Build', 'tab.motion': 'Motions', 'tab.blocks': 'Block coding', 'tab.robot': 'Load to robot', 'tab.calib': 'Zero calibration',
-  'tab.joints': 'Joint control', 'tab.fleet': 'Fleet',
+  'tab.joints': 'Joint control', 'tab.fleet': 'Fleet', 'tab.remote': 'Remote',
   'coach.build': 'Pick a robot and press Next ▶ to follow the steps. You can look at it in 3D without any parts.',
   'coach.motion': 'Move the joints and add the pose: each one becomes a frame below. To change one, pick the frame, move the joints and press ✏️ Save to this frame.',
   'coach.blocks': 'Drag blocks from the left, snap them together and press ▶ Run. The 3D robot tries it first.',
@@ -119,12 +120,13 @@ export const en = {
   'coach.calib': 'Hold the real robot in the same pose as the 3D one and read it. Each servo that is off gets corrected.',
   'coach.joints': 'Pick a robot and press “Practise with a virtual robot”. Move a slider and the robot follows.',
   'coach.fleet': 'Press “Practise with a virtual HOVIS” to walk, draw a map and find a path without a robot.',
+  'coach.remote': 'Connect a HOVIS over Bluetooth or a USB cable and the phone is its remote control. No robot? Press “Demo mode”.',
   'coach.close': 'Got it', 'coach.open': 'How does this screen work?',
 
   'shell.conn': 'Connections', 'shell.conn.none': 'Not connected', 'shell.conn.some': '{n} connected',
   'shell.conn.title': 'All connections',
   'shell.conn.rule': 'One USB cable can only be used in one place at a time. If another screen has it, the app asks before taking it over.',
-  'shell.conn.play': 'Playground servos', 'shell.conn.studio': 'Studio robot (DRC-005T)', 'shell.conn.joints': 'Joint control robot', 'shell.conn.fleet': 'Fleet robots',
+  'shell.conn.play': 'Playground servos', 'shell.conn.studio': 'Studio robot (DRC-005T)', 'shell.conn.joints': 'Joint control robot', 'shell.conn.fleet': 'Fleet robots', 'shell.conn.remote': 'Remote control robot', 'shell.conn.demo': 'Demo mode',
   'shell.conn.off': 'Not connected', 'shell.conn.go': 'Go and connect', 'shell.conn.see': 'Show', 'shell.conn.cut': 'Disconnect',
   'shell.conn.virtualServo': 'Virtual servos', 'shell.conn.virtualRobot': 'Virtual robot', 'shell.conn.fleetOn': '{n} connected',
   'shell.conn.cables': 'USB cables in use', 'shell.conn.usedBy': '{path} — used by {who}',

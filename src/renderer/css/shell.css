@@ -57,6 +57,7 @@ button, input, select, textarea { font: inherit; }
 .dot-studio { background: var(--studio); }
 .dot-joints { background: var(--robot); }
 .dot-fleet { background: #d99a00; }
+.dot-remote { background: #d6457f; }
 
 /* ─── tabs of the open area ─── */
 .subnav { grid-row: 2; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding: 0 14px; min-height: 44px; background: color-mix(in srgb, var(--area) 6%, white); border-bottom: 1px solid color-mix(in srgb, var(--area) 18%, white); }

@@ -7,11 +7,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Color
 import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.ContextThemeWrapper
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -22,24 +26,32 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.hoho.android.usbserial.driver.UsbSerialPort
 import io.github.tetrarobot.hovis.HovisApplication
-import io.github.tetrarobot.hovis.MainActivity
 import io.github.tetrarobot.hovis.R
+import io.github.tetrarobot.hovis.link.BusState
 import io.github.tetrarobot.hovis.link.LinkKind
 import io.github.tetrarobot.hovis.link.LinkState
 import io.github.tetrarobot.hovis.link.UsbSerial
 import io.github.tetrarobot.hovis.link.UsbSerial.usbDevice
+import io.github.tetrarobot.hovis.ui.RemotePanel
+import io.github.tetrarobot.hovis.ui.RemoteUi
+import io.github.tetrarobot.hovis.ui.Screen
 import io.github.tetrarobot.hovis.update.Updater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -48,16 +60,26 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 /**
- * The desktop app's screens and services in a WebView: playground, Studio, joint control, fleet. They are the
+ * The app. The desktop app's screens and services in a WebView: playground, Studio, joint control, fleet. They are the
  * same files (scripts/android-bundle.js packs them into the assets); this activity gives them what Electron and
  * Node give on a computer: files, file windows, USB-serial ports and connections to robots on the Wi-Fi.
+ *
+ * One tab of the page, 🦾 로봇 → 🕹️ 리모컨, is only here: the phone as a remote control. Its screens are native
+ * (ui/RemotePanel.kt) and lie over the empty area the page keeps for them (renderer/js/remote-tab.js).
  */
 class StudioActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var files: StudioFiles
     private lateinit var bridge: StudioBridge
+    private lateinit var frame: FrameLayout
+    private lateinit var panel: ComposeView
+    private val remote = RemoteUi()
+    /** Where the page wants the remote: x, y, width, height. */
+    private var place = listOf(0, 0, 0, 0)
+    private var language: String? = null
     private val app get() = application as HovisApplication
     private val usb by lazy { getSystemService(Context.USB_SERVICE) as UsbManager }
 
@@ -76,11 +98,9 @@ class StudioActivity : ComponentActivity() {
 
     @SuppressLint("SetJavaScriptEnabled") // only pages from our own assets, see serve()
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Dark signs on the page's white, whatever the phone's own theme is.
+        enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1B, 0x1B, 0x1B)))
         super.onCreate(savedInstanceState)
-        // A USB cable has one user. The remote's Bluetooth link does not get in the way and stays.
-        app.servoBus.close()
-        (app.link.state.value as? LinkState.Connected)?.let { if (it.kind == LinkKind.USB) app.link.disconnect() }
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.WHITE)
@@ -94,7 +114,7 @@ class StudioActivity : ComponentActivity() {
             webViewClient = Client()
             webChromeClient = WebChromeClient() // without one, "delete all blocks?" is answered no and nobody sees the question
         }
-        val frame = FrameLayout(this).apply {
+        frame = FrameLayout(this).apply {
             setBackgroundColor(Color.WHITE)
             addView(webView)
         }
@@ -109,10 +129,57 @@ class StudioActivity : ComponentActivity() {
         bridge = StudioBridge(webView, files, app.updater.currentVersion, onCall = ::onCall, onStreams = ::onStreams)
         webView.addJavascriptInterface(bridge, "HovisNative")
         ContextCompat.registerReceiver(this, detached, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED), ContextCompat.RECEIVER_EXPORTED) // system broadcast
-        onBackPressedDispatcher.addCallback(this) { bridge.event("back") }
+        onBackPressedDispatcher.addCallback(this) { if (remote.alone) finish() else bridge.event("back") }
 
-        if (chromeVersion() < MIN_CHROME) tooOld() else webView.loadUrl(START + intent.getStringExtra(EXTRA_PLACE).orEmpty())
+        val studioHas = { deviceName: String -> bridge.uses(deviceName) }
+        app.link.inUse = studioHas
+        app.servoBus.inUse = studioHas
+        buildPanel()
+        lifecycleScope.launch { snapshotFlow { listOf(remote.shown, remote.covered, remote.alone, remote.whole) }.collect { layPanel() } }
+        lifecycleScope.launch { app.link.state.combine(app.servoBus.state) { _, _ -> robotOfRemote() }.distinctUntilChanged().collect { tellRobot() } }
+
+        if (chromeVersion() < MIN_CHROME) tooOld() else webView.loadUrl(START)
     }
+
+    // ---- the remote control's screens ------------------------------------------------------
+
+    /** In the language of the page, which need not be the phone's. */
+    private fun buildPanel() {
+        val context = ContextThemeWrapper(this, R.style.Theme_Hovis)
+        language?.let { context.applyOverrideConfiguration(Configuration().apply { setLocale(Locale.forLanguageTag(it)) }) }
+        if (::panel.isInitialized) frame.removeView(panel)
+        panel = ComposeView(context).apply {
+            setContent { RemotePanel(remote, app.link, app.prefs, app.servoBus, app.updater) }
+        }
+        frame.addView(panel)
+        layPanel()
+    }
+
+    private fun layPanel() {
+        val whole = remote.alone || remote.whole
+        panel.visibility = when {
+            whole || (remote.shown && !remote.covered) -> View.VISIBLE
+            remote.shown -> View.INVISIBLE // the page has a window open over it
+            else -> View.GONE
+        }
+        val (x, y, width, height) = place
+        panel.layoutParams = if (whole) FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+        else FrameLayout.LayoutParams(width, height).apply { setMargins(x, y, 0, 0) }
+    }
+
+    /** What the page shows in its list of connections. */
+    private fun robotOfRemote(): Map<String, String> {
+        val link = app.link.state.value
+        val bus = app.servoBus.state.value
+        return when {
+            link is LinkState.Connected -> mapOf("kind" to if (link.kind == LinkKind.USB) "usb" else "bluetooth", "name" to link.name)
+            link == LinkState.Demo -> mapOf("kind" to "demo", "name" to "")
+            bus is BusState.Open -> mapOf("kind" to "usb", "name" to bus.label)
+            else -> emptyMap()
+        }
+    }
+
+    private fun tellRobot() = bridge.event("remote", JSONObject(robotOfRemote()))
 
     override fun onPause() {
         super.onPause()
@@ -120,6 +187,8 @@ class StudioActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        app.link.inUse = { false }
+        app.servoBus.inUse = { false }
         bridge.close()
         unregisterReceiver(detached)
         (webView.parent as? FrameLayout)?.removeView(webView)
@@ -131,12 +200,14 @@ class StudioActivity : ComponentActivity() {
     private fun chromeVersion(): Int =
         Regex("""Chrome/(\d+)""").find(webView.settings.userAgentString)?.groupValues?.get(1)?.toIntOrNull() ?: 0
 
+    /** The remote control needs no WebView and stays. */
     private fun tooOld() {
+        remote.alone = true
+        app.updater.autoCheck() // otherwise the page looks for new versions
         AlertDialog.Builder(this)
             .setTitle(R.string.studio_old_webview_title)
             .setMessage(R.string.studio_old_webview_body)
-            .setPositiveButton(android.R.string.ok) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 
@@ -152,9 +223,12 @@ class StudioActivity : ComponentActivity() {
             return true
         }
 
+        /** Begins again with a fresh page, unless that just happened. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             Toast.makeText(this@StudioActivity, R.string.studio_crashed, Toast.LENGTH_LONG).show()
-            finish()
+            val again = SystemClock.elapsedRealtime() - lastCrash < 20_000
+            lastCrash = SystemClock.elapsedRealtime()
+            if (again) finish() else recreate()
             return true // or Android would end the whole app
         }
     }
@@ -229,9 +303,28 @@ class StudioActivity : ComponentActivity() {
         "openExternal" -> openOutside(args.getString("url"))
         "latestRelease" -> withContext(Dispatchers.IO) { latestRelease() }
         "openUpdates" -> {
-            app.updater.check(manual = true)
-            // To the front, not instead of this screen: motions that are not saved stay where they are.
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            app.updater.check(manual = true, install = true)
+            null
+        }
+        "remotePlace" -> {
+            if (args.getBoolean("shown")) place = listOf("x", "y", "width", "height").map(args::getInt)
+            remote.covered = args.optBoolean("covered")
+            remote.shown = args.getBoolean("shown")
+            layPanel()
+            null
+        }
+        "remoteOpen" -> {
+            remote.open(Screen.CONNECT)
+            null
+        }
+        "remoteCut" -> {
+            app.link.disconnect()
+            app.servoBus.close()
+            null
+        }
+        "remoteLanguage" -> {
+            args.getString("code").let { if (it != language) { language = it; buildPanel() } }
+            tellRobot() // the page has just begun, or asks again; either way it is right
             null
         }
         "finish" -> {
@@ -258,6 +351,9 @@ class StudioActivity : ComponentActivity() {
         val adapter = UsbSerial.adapters(usb).find { key.substringBeforeLast('#') == it.key }
         val port = adapter?.driver?.ports?.find { it.portNumber.toString() == key.substringAfterLast('#') }
             ?: throw StudioError("not_found", "File not found: $key")
+        // The cable has one user, and here somebody has just asked for it: the remote lets go.
+        if (app.link.uses(adapter.key)) app.link.disconnect()
+        if (app.servoBus.uses(adapter.key)) app.servoBus.close()
         if (!usb.hasPermission(adapter.device) && !UsbSerial.requestPermission(this, usb, adapter.device)) {
             throw StudioError("permission", "Permission denied")
         }
@@ -369,8 +465,8 @@ class StudioActivity : ComponentActivity() {
     }
 
     companion object {
-        /** Where to begin, e.g. "#studio/motion". */
-        const val EXTRA_PLACE = "place"
+        /** When a page last died; it is shared by the activity that ended and the one that takes over. */
+        private var lastCrash = -60_000L
         private const val HOST = "studio.hovis.invalid"
         private const val START = "https://$HOST/src/renderer/index.html"
         /** CSS nesting, which every style sheet of the page uses. */
@@ -383,11 +479,5 @@ class StudioActivity : ComponentActivity() {
             "webp" to "image/webp", "cur" to "image/x-icon", "mp3" to "audio/mpeg", "wav" to "audio/wav", "ogg" to "audio/ogg",
             "woff2" to "font/woff2", "yaml" to "text/plain", "stl" to "model/stl",
         )
-
-        fun open(context: Context, place: String = "") {
-            context.startActivity(
-                Intent(context, StudioActivity::class.java).putExtra(EXTRA_PLACE, place).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
-            )
-        }
     }
 }

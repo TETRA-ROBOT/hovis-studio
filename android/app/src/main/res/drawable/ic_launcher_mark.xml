@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bori in one colour, for phones that tint their icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.15" android:scaleY="0.15" android:translateX="15.4" android:translateY="18">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M248,90h16v66h-16z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M256,68m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="18"
+            android:pathData="M165,157h182a70,70 0,0 1,70 70v136a70,70 0,0 1,-70 70h-182a70,70 0,0 1,-70 -70v-136a70,70 0,0 1,70 -70z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M62,235h18v100h-18zM432,235h18v100h-18z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M202,261m-22,0a22,31 0,1 1,44 0a22,31 0,1 1,-44 0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M312,261m-22,0a22,31 0,1 1,44 0a22,31 0,1 1,-44 0" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="16" android:pathData="M206,348Q256,398 306,348" />
+    </group>
+</vector>

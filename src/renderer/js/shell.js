@@ -4,8 +4,9 @@ import { h } from './common/ui.js';
 import { t, language, onLanguage } from './common/i18n.js';
 import { sound } from './common/sound.js';
 import { prefs, save as savePrefs, on as onPrefs } from './common/prefs.js';
-import { openSettings } from './common/settings.js';
+import { openSettings, settingRow } from './common/settings.js';
 import { createMascot } from './playground/widgets/mascot.js';
+import { hasRemote, showRemote } from './remote-tab.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,6 +17,8 @@ const AREAS = [
   { name: 'studio', emoji: '🛠️', tabs: [['build', '🔧'], ['motion', '🎬'], ['blocks', '🧩'], ['robot', '⬇️'], ['calib', '🎯']] },
   { name: 'robot', emoji: '🦾', tabs: [['joints', '🎚️'], ['fleet', '🛰️']] },
 ];
+/** Only a phone can be the remote control in somebody's hand. */
+if (hasRemote) AREAS[3].tabs.push(['remote', '🕹️']);
 /** Tabs that work on the Studio's robot model and its DRC-005T connection. */
 const MODEL_TABS = ['build', 'motion', 'blocks', 'robot', 'calib'];
 
@@ -48,8 +51,10 @@ export function go(area, tab, options) {
 
   document.body.dataset.area = shell.area;
   for (const a of ['home', 'play']) $(`area-${a}`).classList.toggle('hidden', a !== shell.area);
-  $('area-studio').classList.toggle('hidden', !known.tabs);
-  showTab(shell.tab);
+  const remote = shell.tab === 'remote';
+  $('area-studio').classList.toggle('hidden', !known.tabs || remote);
+  showTab(remote ? null : shell.tab);
+  showRemote(remote);
   if (shell.area === 'play') playground.show(tab, options);
   if (shell.area === 'home') shell.parts.renderHome();
   if (known.tabs) prefs.lastTab = { ...prefs.lastTab, [known.name]: shell.tab };
@@ -178,6 +183,10 @@ export function toggleCenter(open = $('conn-center').classList.contains('hidden'
   }
 }
 
+/** The header of a phone has no room for the version button of the PC. */
+const versionRow = () => settingRow(`⬆️ HOVIS Studio ${$('update-btn').textContent}`,
+  h('button', { class: 'btn btn-small', onclick: () => $('update-btn').click() }, t('shell.update')));
+
 export function setLang(code) {
   prefs.lang = code;
   savePrefs();
@@ -191,7 +200,7 @@ export function startShell(parts) {
   $('brand-bori').append(createMascot({ size: 'tiny' }).el);
   $('brand').addEventListener('click', () => go('home'));
   $('lang-btn').addEventListener('click', () => { sound('click'); setLang(language() === 'ko' ? 'en' : 'ko'); });
-  $('settings-btn').addEventListener('click', () => { sound('click'); openSettings(); });
+  $('settings-btn').addEventListener('click', () => { sound('click'); openSettings({ extra: hasRemote ? versionRow : undefined }); });
   $('coach-btn').addEventListener('click', () => setCoach(false));
   $('conn-btn').addEventListener('click', (e) => { e.stopPropagation(); toggleCenter(); });
   $('studio-conn').addEventListener('click', (e) => { e.stopPropagation(); toggleCenter(); });
