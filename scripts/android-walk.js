@@ -327,7 +327,8 @@ const parts = {
     await tap('motion once more', text('태스크 실행'));
     await tap('a motion is sent', /text="[^"]*모션 실행"/);
     await tap('the packets', text('패킷 보기'));
-    await wait(1500);
+    await see('they are listed', '지우기');
+    await wait(3000);
     await shot('remote-packets');
     await back();
     await back();
