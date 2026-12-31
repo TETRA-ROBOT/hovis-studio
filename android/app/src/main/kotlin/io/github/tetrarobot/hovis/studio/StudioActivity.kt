@@ -101,7 +101,7 @@ class StudioActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled") // only pages from our own assets, see serve()
     override fun onCreate(savedInstanceState: Bundle?) {
         // Dark signs on the page's white, whatever the phone's own theme is.
-        enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1B, 0x1B, 0x1B)))
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         webView = WebView(this).apply {
