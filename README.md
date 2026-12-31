@@ -1,6 +1,6 @@
 # HOVIS Studio
 
-**서보 하나부터 로봇 한 대까지** 한 앱에서 해요. HerkuleX 서보를 화면 속에서 돌려 보고, 춤을 만들어 3D 로봇에 입히고, 블록으로 프로그래밍하고, HOVIS 휴머노이드(Lite·Fighter)와 로봇팔을 움직여요. 서보도 로봇도 없어도 **가상 서보와 가상 로봇**으로 모두 연습할 수 있어요. 한국어와 영어로 볼 수 있고, Windows 와 Ubuntu 에서 돌아가요.
+**서보 하나부터 로봇 한 대까지** 한 앱에서 해요. HerkuleX 서보를 화면 속에서 돌려 보고, 춤을 만들어 3D 로봇에 입히고, 블록으로 프로그래밍하고, HOVIS 휴머노이드(Lite·Fighter)와 로봇팔을 움직여요. 서보도 로봇도 없어도 **가상 서보와 가상 로봇**으로 모두 연습할 수 있어요. 한국어와 영어로 볼 수 있고, Windows, Ubuntu, [Android 휴대폰](docs/android.md)에서 돌아가요.
 
 ![처음 화면: 서보 하나에서 로봇 한 대까지 여섯 단계가 한 줄에 꽂힌 서보로 그려져 있어요](docs/images/home.png)
 
@@ -99,6 +99,19 @@ USB 로 연결한 로봇(DRC-005T)에 고른 모션을 0번부터 넣어요. 넣
 
 내려받은 파일은 GitHub 이 알려 준 sha256 값과 맞는지 확인한 다음에 실행해요. 앱을 켤 때 확인하지 않으려면 업데이트 창의 "앱을 켤 때마다 새 버전 확인" 을 끄세요.
 
+## 📱 Android 버전
+
+휴대폰에서도 **PC 와 같은 화면**(놀이터, 스튜디오, 관절 조절, 관제)을 써요. 여기에 휴대폰을 리모컨으로 쓰는 화면이 더 있어요: 블루투스나 USB 케이블로 HOVIS 를 조종하는 리모컨, 파이터, 모션 실행, Lite 관제, 지도·자율주행, 집기. 로봇이 없어도 가상 로봇으로 모두 해 볼 수 있어요. 따로 있던 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app)이 0.6.0 부터 여기로 합쳐졌어요.
+
+<p align="center">
+  <img src="docs/images/android/home.png" width="190" alt="Android 버전의 첫 화면: 스튜디오와 놀이터, 리모컨으로 조종하기">
+  <img src="docs/images/android/studio-play.png" width="190" alt="놀이터: 멈춤 단추와 신나는 동작, 가상 서보 토토의 다이얼">
+  <img src="docs/images/android/studio-motion.png" width="190" alt="모션: 위에는 3D 로봇, 아래에는 관절 슬라이더와 프레임">
+  <img src="docs/images/android/studio-fleet.png" width="190" alt="관제: 그린 지도 위의 로봇과 목표점까지의 초록 점선">
+</p>
+
+서보와 제어기는 휴대폰에 **USB-시리얼 변환기 + OTG 젠더**로 꽂고, 관제는 Wi-Fi 로 이어요. DR-SIM 로봇 모델은 휴대폰에 복사해 둔 DR-SIM 폴더를 고르면 읽어요. 설치와 연결 방법은 [docs/android.md](docs/android.md) 에 있어요.
+
 ## 내장 가상 로봇 (설치 없이 바로)
 
 로봇 목록의 **가상 로봇** 묶음에 들어 있어요. 모양은 이 앱이 직접 그린 단순한 도형이고, 관절 수와 ID 배치는 각 키트의 조립 설명서와 같아요.
@@ -194,6 +207,7 @@ DR-SIM 설치 파일은 [휴림에이텍 사용자 가이드](http://www.hovis.c
 | `HOVIS.Studio-Portable-x.y.z.exe` | Windows, 설치 없이 실행 |
 | `hovis-studio_x.y.z_amd64.deb` | Ubuntu 설치판 |
 | `HOVIS.Studio-x.y.z-x86_64.AppImage` | Ubuntu, 설치 없이 실행 |
+| `HOVIS.Studio-Android-x.y.z.apk` | Android 7.0 이상 휴대폰, 로봇 조종용 |
 
 코드 서명이 없어서 Windows 에서 처음 실행할 때 SmartScreen 경고가 떠요. Ubuntu 에서는 시리얼 포트를 쓰려면 `sudo usermod -aG dialout $USER` 후 다시 로그인하세요.
 
@@ -261,9 +275,10 @@ Windows 파일에 서명하려면 인증서를 `CSC_LINK`, 비밀번호를 `CSC_
 | `src/robots/` | 로봇 정의 파일의 복사본 (`npm run robots:sync` 가 만들어요) |
 | `src/kits/` | 내장 가상 로봇 (JSON: 링크 트리, 조립 단계, 시범 동작) |
 | `src/renderer/` | 화면. 틀과 처음 화면(`js/shell.js`, `js/home.js`), 놀이터(`js/playground/`), 스튜디오(`js/app.js` 와 `*-tab.js`), 관절 조절(`js/robots/`). 스튜디오의 영어는 `js/studio-en.js` 에 한국어 문장을 열쇠로 적어요 |
+| `android/` | Android 버전 (Kotlin + Jetpack Compose). 빌드 방법은 [docs/android.md](docs/android.md#개발) |
 | `scripts/` | 개발용: 미리보기, 가짜 로봇, 화면 검사, 가짜 릴리즈 |
 
-관련 프로젝트: 이 앱의 놀이터가 된 [HerkuleX Playground](https://github.com/TETRA-ROBOT/herkulex-playground), ROS 2 드라이버 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy).
+관련 프로젝트: 이 앱의 놀이터가 된 [HerkuleX Playground](https://github.com/TETRA-ROBOT/herkulex-playground), Android 버전이 된 [HOVIS 앱](https://github.com/TETRA-ROBOT/hovis-app), ROS 2 드라이버 [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy).
 
 ## 라이선스
 

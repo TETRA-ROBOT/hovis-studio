@@ -88,7 +88,7 @@ const PARTS = {
     await press('취소', '#overlay');
     await go('play', 'teach');
     await wait(500);
-    const inSight = (selector) => `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })()`;
+    const inSight = (selector) => `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; })()`; // a phone has parts of a pixel
     await until('the servos and the play buttons are in sight together', `${inSight('#area-play .playbar')} && ${inSight('#area-play .dial')}`);
     await shot('03-teach');
     await press('3D 로봇', '#area-play');
@@ -356,7 +356,7 @@ const PARTS = {
   async care({ js, shot, wait, until, check, click, press, go, yes, type, told, quiet }) {
     await click('.home-step[data-step="motion"]');
     await until('without a dance, putting it on a robot begins with making one', "window.__app.place().tab === 'teach' && document.querySelector('.btn-snap')", 20000);
-    check('and says so', await js("/찰칵/.test(document.getElementById('toasts').textContent)"));
+    await told('and says so', '찰칵');
     await go('home');
     await click('.home-second');
     await until('for the own servos a cable can be chosen', "window.__app.place().tab === 'connect' && document.querySelector('#area-play .choice-real') && !window.__app.playground.connection()");

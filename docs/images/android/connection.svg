@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" font-family="'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#5b6470"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#c9c4b8;stroke-width:1.5}
+      .phone{fill:#1f5aa6}
+      .t{font-size:15px;fill:#1d1d1f;text-anchor:middle}
+      .s{font-size:12px;fill:#6b6f76;text-anchor:middle}
+      .w{font-size:15px;fill:#fff;text-anchor:middle;font-weight:700}
+      .h{font-size:16px;font-weight:700;fill:#1d1d1f}
+      .l{font-size:12px;fill:#5b6470;text-anchor:middle}
+      .ln{stroke:#5b6470;stroke-width:2;fill:none}
+      .bt{stroke:#1f5aa6;stroke-width:2;stroke-dasharray:6 5;fill:none}
+    </style>
+  </defs>
+  <rect width="880" height="470" rx="16" fill="#f7f4ec"/>
+
+  <!-- 1. Bluetooth -->
+  <text x="24" y="40" class="h">① 블루투스 — 리모컨·파이터·모션·Lite 화면</text>
+  <rect x="24" y="58" width="150" height="64" rx="12" class="phone"/>
+  <text x="99" y="86" class="w">휴대폰</text><text x="99" y="106" class="w" style="font-size:12px;font-weight:400">HOVIS 앱</text>
+  <path d="M178 90H300" class="bt" marker-end="url(#a)"/>
+  <text x="239" y="80" class="l">블루투스 (PIN 0000)</text>
+  <rect x="304" y="58" width="170" height="64" rx="12" class="box"/>
+  <text x="389" y="86" class="t">블루투스 모듈</text><text x="389" y="106" class="s">DRI-0010</text>
+  <path d="M478 90H560" class="ln" marker-end="url(#a)"/>
+  <text x="519" y="80" class="l">꽂기</text>
+  <rect x="564" y="58" width="150" height="64" rx="12" class="box"/>
+  <text x="639" y="86" class="t">로봇 제어기</text><text x="639" y="106" class="s">DRC (예: DRC-005T)</text>
+  <path d="M718 90H760" class="ln" marker-end="url(#a)"/>
+  <rect x="764" y="58" width="92" height="64" rx="12" class="box"/>
+  <text x="810" y="86" class="t">로봇</text><text x="810" y="106" class="s">서보·센서</text>
+
+  <!-- 2. USB cable -->
+  <text x="24" y="190" class="h">② USB 케이블 — 같은 화면을 더 빠르게 (Lite 센서 0.06초마다)</text>
+  <rect x="24" y="208" width="150" height="64" rx="12" class="phone"/>
+  <text x="99" y="236" class="w">휴대폰</text><text x="99" y="256" class="w" style="font-size:12px;font-weight:400">HOVIS 앱</text>
+  <path d="M178 240H300" class="ln" marker-end="url(#a)"/>
+  <text x="239" y="230" class="l">OTG 젠더</text>
+  <rect x="304" y="208" width="170" height="64" rx="12" class="box"/>
+  <text x="389" y="236" class="t">USB-RS232 변환기</text><text x="389" y="256" class="s">FTDI·CP210x·CH340·PL2303</text>
+  <path d="M478 240H560" class="ln" marker-end="url(#a)"/>
+  <text x="519" y="230" class="l">RS232</text>
+  <rect x="564" y="208" width="150" height="64" rx="12" class="box"/>
+  <text x="639" y="236" class="t">DRC 시리얼 포트</text><text x="639" y="256" class="s">보통 115200 bps</text>
+  <path d="M718 240H760" class="ln" marker-end="url(#a)"/>
+  <rect x="764" y="208" width="92" height="64" rx="12" class="box"/>
+  <text x="810" y="236" class="t">로봇</text><text x="810" y="256" class="s">서보·센서</text>
+
+  <!-- 3. Servo test -->
+  <text x="24" y="340" class="h">③ 서보 테스트 (USB) — 허큘렉스 서보 하나를 바로</text>
+  <rect x="24" y="358" width="150" height="64" rx="12" class="phone"/>
+  <text x="99" y="386" class="w">휴대폰</text><text x="99" y="406" class="w" style="font-size:12px;font-weight:400">서보 테스트 화면</text>
+  <path d="M178 390H300" class="ln" marker-end="url(#a)"/>
+  <text x="239" y="380" class="l">OTG 젠더</text>
+  <rect x="304" y="358" width="170" height="64" rx="12" class="box"/>
+  <text x="389" y="386" class="t">USB-시리얼 변환기</text><text x="389" y="406" class="s">FTDI·CP210x·CH340·CDC</text>
+  <path d="M478 390H560" class="ln" marker-end="url(#a)"/>
+  <text x="519" y="380" class="l">TX·RX·GND</text>
+  <rect x="564" y="358" width="150" height="64" rx="12" class="box"/>
+  <text x="639" y="386" class="t">허큘렉스 서보</text><text x="639" y="406" class="s">공장 기본 115200</text>
+  <path d="M760 390H718" class="ln" marker-end="url(#a)"/>
+  <rect x="764" y="358" width="92" height="64" rx="12" fill="#fff4e0" stroke="#f0b040" stroke-width="1.5"/>
+  <text x="810" y="386" class="t">전원</text><text x="810" y="406" class="s">7~12 V 따로</text>
+  <text x="440" y="450" class="s">휴대폰 USB 전원으로는 서보가 돌지 않아요.</text>
+</svg>

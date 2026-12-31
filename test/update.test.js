@@ -25,7 +25,7 @@ test('install kind follows how the app was installed', () => {
 });
 
 test('each kind picks its own file from the release', () => {
-  const assets = ['HOVIS.Studio-Setup-0.5.0.exe', 'HOVIS.Studio-Portable-0.5.0.exe', 'HOVIS.Studio-0.5.0-x86_64.AppImage', 'hovis-studio_0.5.0_amd64.deb']
+  const assets = ['HOVIS.Studio-Setup-0.5.0.exe', 'HOVIS.Studio-Portable-0.5.0.exe', 'HOVIS.Studio-0.5.0-x86_64.AppImage', 'hovis-studio_0.5.0_amd64.deb', 'HOVIS.Studio-Android-0.5.0.apk']
     .map((name) => ({ name }));
   assert.equal(U.pickAsset(assets, 'win-setup')?.name, 'HOVIS.Studio-Setup-0.5.0.exe');
   assert.equal(U.pickAsset(assets, 'win-portable')?.name, 'HOVIS.Studio-Portable-0.5.0.exe');

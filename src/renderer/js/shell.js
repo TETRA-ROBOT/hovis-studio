@@ -92,6 +92,7 @@ function render() {
     class: `sub-tab ${x.name === current ? 'active' : ''}`, dataset: { tab: x.name }, 'aria-current': x.name === current ? 'page' : null,
     onclick: () => { if (x.name !== current) { sound('click'); go(shell.area, x.name); } },
   }, h('span', { class: 'emoji' }, x.emoji), x.label)));
+  $('subtabs').querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // on a phone the tabs are wider than the screen
   $('studio-tools').classList.toggle('hidden', !MODEL_TABS.includes(shell.tab));
   renderCoach();
   renderConnections();

@@ -430,6 +430,8 @@ export const EN = {
   // ─── update.js ───
   '⬇️ 내려받고 새 버전 켜기': '⬇️ Download and start the new version',
   '⬇️ 내려받고 설치 창 열기': '⬇️ Download and open the installer',
+  '⬇️ 업데이트 창 열기': '⬇️ Open the update window',
+  '업데이트 창을 열었어요.': 'The update window is open.',
   '🌐 릴리즈 페이지 열기': '🌐 Open the release page',
   '아직 올라온 릴리즈가 없어요.': 'There are no releases yet.',
   '새 버전을 확인하지 못했어요. 인터넷 연결을 확인해 주세요.': 'Could not look for a new version. Please check the internet connection.',

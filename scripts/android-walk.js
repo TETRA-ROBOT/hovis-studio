@@ -1,0 +1,277 @@
+// Dev only: goes through the phone app on an emulator or a phone with USB debugging and saves screenshots.
+//   node scripts/android-walk.js <folder> [part ...]
+// Needs adb, one device, and the debug APK installed (only that lets us talk to its WebView). Parts:
+//   looks                                     every screen, upright and sideways: does it fit?
+//   phone                                     what only the phone has: home card, back button, Wi-Fi, files
+//   play studio joints fleet maps care lab    the same walk as on the PC (scripts/walkthrough.js)
+// Starting a screen directly needs `adb root`, which emulators without the Play Store have.
+const { execFileSync, spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const APP = 'io.github.tetrarobot.hovis';
+const PORT = 9333;
+const PC_PARTS = ['play', 'studio', 'joints', 'fleet', 'maps', 'care', 'lab'];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 << 20 });
+const shell = (command) => adb('shell', command);
+
+const [folder = 'screenshots', ...wanted] = process.argv.slice(2);
+fs.mkdirSync(folder, { recursive: true });
+let failures = 0;
+const check = (what, ok, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail === '' ? '' : ` (${detail})`}`);
+  if (!ok) failures += 1;
+};
+const shot = async (name) => {
+  fs.writeFileSync(path.join(folder, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 << 20 }));
+};
+
+/** The page in the WebView, over the DevTools protocol. */
+async function connect() {
+  for (const end = Date.now() + 40000; ; await wait(500)) {
+    try {
+      const socket = `webview_devtools_remote_${shell(`pidof ${APP} || true`).trim()}`; // the one of an app that was just closed can still be listed
+      if (!shell('cat /proc/net/unix').includes(`@${socket}\n`)) throw new Error('no WebView yet');
+      adb('forward', `tcp:${PORT}`, `localabstract:${socket}`);
+      const pages = await (await fetch(`http://localhost:${PORT}/json`)).json();
+      const page = pages.find((p) => p.url.includes('studio.hovis.invalid'));
+      if (!page) throw new Error('the Studio page is not open');
+      return await attach(page.webSocketDebuggerUrl);
+    } catch (err) {
+      if (Date.now() > end) throw err;
+    }
+  }
+}
+
+async function attach(url) {
+  const ws = new WebSocket(url);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('DevTools refused')); });
+  const waiting = new Map();
+  let id = 0;
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    id += 1;
+    waiting.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id) {
+      const w = waiting.get(m.id);
+      waiting.delete(m.id);
+      if (m.error) w.reject(new Error(m.error.message)); else w.resolve(m.result);
+    } else if (m.method === 'Runtime.exceptionThrown') {
+      const e = m.params.exceptionDetails;
+      check('no error in the page', false, e.exception?.description ?? e.text);
+    } else if (m.method === 'Runtime.consoleAPICalled' && /^(error|warning)$/.test(m.params.type)) {
+      console.log(`[page ${m.params.type}] ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+    }
+  };
+  ws.onclose = () => { for (const w of waiting.values()) w.reject(new Error('the page went away')); };
+  await send('Runtime.enable');
+  const js = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  return { js, touch, close: () => ws.close() };
+}
+
+/** Taps what Android itself shows (its own windows, not the page): the first thing with this text or id. */
+async function tap(what, pattern, ms = 15000) {
+  for (const end = Date.now() + ms; Date.now() < end; await wait(500)) {
+    let ui = '';
+    try { shell('uiautomator dump /sdcard/ui.xml'); ui = shell('cat /sdcard/ui.xml'); } catch { continue; } // while something moves there is nothing to dump
+    const node = ui.match(/<node [^>]*>/g)?.find((n) => pattern.test(n));
+    const at = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
+    if (!at) continue;
+    shell(`input tap ${(Number(at[1]) + Number(at[3])) / 2} ${(Number(at[2]) + Number(at[4])) / 2}`);
+    check(what, true);
+    return true;
+  }
+  check(what, false, 'not on the screen');
+  return false;
+}
+
+/** A fresh app, straight on the Studio page. */
+async function start({ clear = true } = {}) {
+  if (clear) shell(`pm clear ${APP}`); else shell(`am force-stop ${APP}`);
+  shell(`cmd locale set-app-locales ${APP} --locales ko-KR`);
+  shell(`am start -W -n ${APP}/.studio.StudioActivity`);
+  const page = await connect();
+  for (const end = Date.now() + 40000; !(await page.js("document.readyState === 'complete' && Boolean(window.__app && document.querySelector('.home-step'))")); await wait(200)) {
+    if (Date.now() > end) throw new Error('the page does not start');
+  }
+  return page;
+}
+
+const turn = async (sideways) => {
+  shell('settings put system accelerometer_rotation 0');
+  shell(`settings put system user_rotation ${sideways ? 1 : 0}`);
+  await wait(2500);
+};
+
+/** Buttons and fields that are cut off at the side, unless something around them scrolls. */
+const CUT_OFF = `(() => { const out = [];
+  for (const e of document.querySelectorAll('button, input, select, a, h1, h2, .box-head')) {
+    if (!e.offsetParent) continue;
+    const r = e.getBoundingClientRect();
+    if (!r.width || (r.left >= -1 && r.right <= innerWidth + 1)) continue;
+    let p = e.parentElement;
+    while (p && !(p.scrollWidth > p.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(p).overflowX))) p = p.parentElement;
+    if (!p) out.push((e.id || e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 20) + ' ' + Math.round(r.left) + '-' + Math.round(r.right));
+  }
+  return out.slice(0, 8); })()`;
+
+const parts = {
+  async looks() {
+    const { js, close } = await start();
+    await js("window.studio.call('connect', 'virtual', 115200)").catch((e) => check('virtual DRC', false, e.message));
+    await js("window.__studio.selectRobot('kit:humanoid-20')");
+    const places = [['home'], ['play', 'connect'], ['play', 'play'], ['play', 'teach'], ['play', 'care'], ['play', 'learn'], ['studio', 'build'], ['studio', 'motion'],
+      ['studio', 'blocks'], ['studio', 'robot'], ['studio', 'calib'], ['robot', 'joints'], ['robot', 'fleet']];
+    for (const sideways of [false, true]) {
+      await turn(sideways);
+      const way = sideways ? 'sideways' : 'upright';
+      console.log(`     ${way}: ${await js("innerWidth + ' x ' + innerHeight + ', Chrome ' + /Chrome\\/(\\d+)/.exec(navigator.userAgent)[1]")}`);
+      for (const [area, tab] of places) {
+        await js(`window.__app.go(${JSON.stringify(area)}, ${JSON.stringify(tab ?? null)} ?? undefined, { autoSim: ${tab !== 'connect'} })`);
+        await wait(area === 'play' ? 3500 : 1500);
+        await js("(document.querySelector('#coach:not(.hidden) .coach-close')?.click(), 0)"); // the help was seen by the walk of the PC
+        if (tab === 'build' && !sideways) await js("(document.getElementById('build-demo-take').click(), window.__app.go('studio', 'build'), document.querySelectorAll('#build-steps li')[4]?.click(), 0)");
+        if (tab === 'motion') { await js('(window.__studio.selectFrame(1), 0)'); await wait(800); }
+        for (let i = 0; i < 40 && await js("Boolean(document.querySelector('.toast'))"); i += 1) await wait(250);
+        await js('new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 2000); }).then(() => 0)');
+        if (tab === 'joints') {
+          await js("(document.querySelector('.robot-card[data-robot=\"hovis_lite\"]')?.click(), 0)");
+          await wait(1200);
+          await js("(document.querySelector('#joints-virtual')?.click(), 0)");
+          await wait(1500);
+          await js("(window.__app.joints.select('right_shoulder_pitch'), 0)");
+          await wait(800);
+        }
+        if (tab === 'fleet' && !sideways) { await js("(document.getElementById('fleet-practice').click(), 0)"); await wait(2500); }
+        await shot(`${way}-${area}${tab ? `-${tab}` : ''}`);
+        const cut = await js(CUT_OFF);
+        check(`${way} ${area} ${tab ?? ''}: nothing is cut off`, !cut.length, cut.join(' | '));
+        const wide = await js('document.documentElement.scrollWidth - innerWidth');
+        if (wide > 1) check(`${way} ${area} ${tab ?? ''}: not wider than the screen`, false, `${wide} px`);
+      }
+      await js("(document.getElementById('conn-btn').click(), 0)");
+      await wait(500);
+      await shot(`${way}-connections`);
+      await js("(document.getElementById('conn-btn').click(), document.getElementById('settings-btn').click(), 0)");
+      await wait(500);
+      await shot(`${way}-settings`);
+      shell('input keyevent BACK');
+      await wait(700);
+      check(`${way}: the back button closes a window first`, (await js("!document.querySelector('#overlay .modal-backdrop') && document.body.dataset.area")) === 'robot');
+    }
+    await turn(false);
+    close();
+  },
+
+  async phone() {
+    // from the home screen of the app, with a finger
+    shell(`pm clear ${APP}`);
+    shell(`cmd locale set-app-locales ${APP} --locales ko-KR`);
+    shell(`am start -W -n ${APP}/.MainActivity`);
+    await wait(4000);
+    await shot('phone-app-home');
+    await tap('the home screen offers the Studio', /text="[^"]*놀이터[^"]*"/);
+    const { js, close } = await connect();
+    const until = async (what, code, ms = 15000) => {
+      for (const end = Date.now() + ms; Date.now() < end; await wait(150)) if (await js(`Boolean(${code})`).catch(() => false)) { check(what, true); return true; }
+      check(what, false, 'timed out');
+      return false;
+    };
+    await until('it opens', "window.__app && document.querySelector('.home-step')");
+
+    // a robot on the network: a real WebSocket to the computer that runs the emulator
+    const robot = spawn(process.execPath, [path.join(__dirname, 'fake-hovis.js'), '9191', 'lite', '4'], { stdio: 'inherit' });
+    try {
+      await wait(1500);
+      await js("(window.__app.go('robot', 'fleet'), 0)");
+      await js(`(() => { document.getElementById('fleet-add').classList.remove('hidden');
+        document.getElementById('fleet-add-name').value = '거실 Lite'; document.getElementById('fleet-add-address').value = '10.0.2.2:9191';
+        document.getElementById('fleet-add').requestSubmit(); })()`);
+      const st = 'window.__fleet.status.get(window.__fleet.selected)';
+      if (await until('a robot on the network answers', st)) {
+        const before = await js(`${st}.steps`);
+        for (let i = 0; i < 12; i += 1) { await js("window.studio.call('fleetDrive', window.__fleet.selected, 0.1, 0, 0)"); await wait(150); }
+        await until('and walks', `${st}.steps > ${before}`);
+      }
+      await shot('phone-fleet-network');
+    } finally { robot.kill(); }
+
+    // a motion goes to the phone's files and comes back
+    const S = 'window.__studio.state';
+    await js("window.__studio.selectRobot('kit:humanoid-20')");
+    await js("(window.__app.go('studio', 'motion'), 0)");
+    await js("(() => { const e = document.getElementById('motion-name'); e.value = 'phonetest'; e.dispatchEvent(new Event('change')); document.getElementById('frame-add').click(); })()");
+    await until('a motion that is not saved', `${S}.motions[${S}.active].dirty`);
+    await js("(window.__app.go('home'), 0)");
+    shell('input keyevent BACK');
+    await tap('leaving asks about the motion that is not saved', /text="돌아갈게요"/i);
+    await wait(700);
+    check('and stays', (await js('document.body.dataset.area')) === 'home');
+    await js("(window.__app.go('studio', 'motion'), 0)");
+    await js("(document.getElementById('motion-save').click(), 0)");
+    await wait(2000);
+    await shot('phone-save');
+    await tap("Android's window to save it", /resource-id="android:id\/button1"/);
+    await until('it is saved', `${S}.motions[${S}.active].file && !${S}.motions[${S}.active].dirty`);
+    const before = await js(`${S}.motions[${S}.active].motion.frames.length`);
+    console.log(`     files: ${shell('ls -la /sdcard/Download /sdcard/Documents 2>/dev/null').replace(/\s+/g, ' ')}`);
+    await js(`(() => { ${S}.motions.splice(0); document.getElementById('motion-open').click(); })()`);
+    await wait(2000);
+    await shot('phone-open');
+    await tap("Android's window to open it", /text="phonetest[^"]*"/);
+    await until('and it is back with all its frames', `${S}.motions.some((m) => m.name.startsWith('phonetest') && m.motion.frames.length === ${before})`);
+    shell('input keyevent BACK');
+    await wait(700);
+    check('back leads to the first screen', (await js('document.body.dataset.area')) === 'home');
+    shell('input keyevent BACK');
+    await wait(2500);
+    const focus = shell('dumpsys activity activities | grep -m1 -E "ResumedActivity|topResumedActivity"');
+    check('and from there out to the remote control', /MainActivity/.test(focus), focus.trim());
+    await shot('phone-after-back');
+    close();
+  },
+};
+
+for (const name of PC_PARTS) {
+  parts[name] = async () => {
+    const page = await start();
+    process.env.WALK = name;
+    const win = { webContents: { sendInputEvent({ type, x, y }) { // the PC walk clicks with a mouse, here it is a finger
+      if (type === 'mouseDown') page.touch('touchStart', x, y);
+      if (type === 'mouseUp') page.touch('touchEnd', x, y);
+    } } };
+    await require('./walkthrough.js')({ js: page.js, shot: (n) => shot(`${name}-${n}`), wait, win });
+    page.close();
+  };
+}
+
+(async () => {
+  for (let tries = 5; ; tries -= 1) { // right after the start adbd is not always ready to begin again
+    try { adb('root'); break; } catch (err) { if (!tries) throw err; }
+    await wait(3000);
+    adb('wait-for-device');
+  }
+  await wait(1500);
+  adb('wait-for-device');
+  for (const name of wanted.length ? wanted : Object.keys(parts)) {
+    console.log(`── ${name}`);
+    shell('logcat -c');
+    try { await parts[name](); } catch (err) {
+      check(`${name} went through`, false, err.stack);
+      await shot(`${name}-stopped`);
+    }
+    const crash = shell(`logcat -d -s AndroidRuntime:E chromium:E | grep -v "^-----" | tail -40`).trim();
+    if (crash) console.log(`     logcat:\n${crash}`);
+    if (/FATAL EXCEPTION/.test(crash)) check('the app did not crash', false);
+  }
+  process.exit(failures || process.exitCode ? 1 : 0);
+})();

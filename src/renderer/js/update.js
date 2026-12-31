@@ -13,6 +13,7 @@ let version = '';
 function installText(kind) {
   if (kind === 'win-setup') return tr('⬇️ 내려받고 설치');
   if (kind === 'win-portable' || kind === 'appimage') return tr('⬇️ 내려받고 새 버전 켜기');
+  if (kind === 'android') return tr('⬇️ 업데이트 창 열기');
   if (kind === 'deb') return tr('⬇️ 내려받고 설치 창 열기');
   return tr('🌐 릴리즈 페이지 열기');
 }
