@@ -39,15 +39,10 @@ sh('root'); time.sleep(3); sh('wait-for-device')
 URL = 'https://api.github.com/repos/TETRA-ROBOT/hovis-studio/releases/latest'
 def rate(): print('GitHub, asked without a name:', re.findall(r'(?i)(HTTP/\S+ \d+|x-ratelimit-(?:limit|remaining): \d+)', subprocess.run(['curl', '-sSI', URL], capture_output=True, text=True).stdout), flush=True)
 print(sh('install', 'old.apk')); shell(f'cmd locale set-app-locales {APP} --locales ko-KR'); shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow')
-rate(); start(); ok = bool(find('새 버전 v?0.6.1', 25)); print('offer by itself:', ok, flush=True); rate()
-if not ok:
-    down('설정"'); tap('설정"', 'settings'); down('지금 확인'); tap('지금 확인', 'check now'); ok = bool(see('새 버전 v?0.6.1', 'a new version', 20)); rate()
-if not ok: sys.exit(1)
-shot('1-offer'); tap('받아서 설치', 'download'); see('[^"]*받았어요', 'downloaded', 60); shot('2-downloaded'); tap('설치"', 'install'); time.sleep(3); shot('3-android')
-tap('(Update|업데이트|Install|설치)"', "Android's own question", 20)
-for _ in range(20):
-    if version() == '0.6.1': break
-    time.sleep(2)
-say(version() == '0.6.1', 'version', version()); shot('4-done')
-shell('input keyevent HOME'); time.sleep(1); start(); see('[^"]*가상 서보로 바로 시작', 'opens as the Studio', 40); shot('5-after')
-say('FATAL EXCEPTION' not in sh('logcat', '-d'), 'no crash'); sys.exit(bool(bad))
+
+print('curl in the phone:', shell('which curl').strip())
+APK = 'https://github.com/TETRA-ROBOT/hovis-studio/releases/download/v0.6.1/HOVIS.Studio-Android-0.6.1.apk'
+for k in range(12): # the phone's own curl, nothing of the app: does the emulator's network hold?
+    for name, u in (('api', URL), ('apk', APK)):
+        r = shell(f"curl -sSL --connect-timeout 15 -m 40 -o /dev/null -w '%{{http_code}} %{{size_download}} bytes %{{time_total}} s' {u} 2>&1").strip().replace('\n', ' | ')
+        print('NET ' + WAY, k, name, r, flush=True)
