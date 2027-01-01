@@ -228,7 +228,10 @@ const parts = {
     await shot('phone-save');
     await tap("Android's window to save it", /resource-id="android:id\/button1"/);
     await wait(2500);
-    try { if (dump().includes('"android:id/button1"')) await tap('once more: it was still sliding in', /resource-id="android:id\/button1"/); } catch { /* it is closing */ }
+    try { // once more if it was still sliding in; whether it worked is what the next line tells
+      const at = /resource-id="android:id\/button1"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(dump());
+      if (at) shell(`input tap ${(Number(at[1]) + Number(at[3])) / 2} ${(Number(at[2]) + Number(at[4])) / 2}`);
+    } catch { /* it is closing */ }
     await until('it is saved', `${S}.motions[${S}.active].file && !${S}.motions[${S}.active].dirty`);
     const before = await js(`${S}.motions[${S}.active].motion.frames.length`);
     console.log(`     files: ${shell('ls -la /sdcard/Download /sdcard/Documents 2>/dev/null').replace(/\s+/g, ' ')}`);
