@@ -44,7 +44,8 @@ else:
     sh('logcat', '-c'); start()
     offer = find('새 버전 v?0.6.1', 25); say(bool(offer), 'the 0.6.0 app tells of 0.6.1 by itself'); shot('1-offer')
     if offer: tap('나중에', 'later')
-    tap('설정"', 'settings'); tap('3 · 0x64', 'channel 3'); shot('2-channel'); back()
+    down('설정"'); tap('설정"', 'settings'); tap('3 · 0x64', 'channel 3'); shot('2-channel'); back()
+    for _ in range(6): shell('input swipe 540 900 540 1900 300')
     tap('[^"]*체험 모드', 'demo mode'); down('[^"]*탐사하며'); tap('[^"]*탐사하며', 'the map'); down('탐사 \\('); tap('탐사 \\(', 'explores'); time.sleep(40)
     shell('input swipe 540 900 540 1900 300'); shell('input swipe 540 900 540 1900 300'); time.sleep(1); shot('3-map'); tap('비상 정지', 'stop'); back(); time.sleep(3); back(); time.sleep(2)
     shell('input keyevent HOME'); time.sleep(3)
@@ -54,7 +55,7 @@ else:
     else:
         shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow'); shell(f'am force-stop {APP}'); start()
         if not find('새 버전 v?0.6.1', 8):
-            tap('설정"', 'settings'); down('지금 확인'); tap('지금 확인', 'check now'); see('새 버전 v?0.6.1', 'a new version', 30)
+            down('설정"'); tap('설정"', 'settings'); down('지금 확인'); tap('지금 확인', 'check now'); see('새 버전 v?0.6.1', 'a new version', 30)
         tap('받아서 설치', 'download'); see('[^"]*받았어요', 'downloaded', 90); shot('4-downloaded'); tap('설치"', 'install')
         tap('(Update|업데이트|Install|설치)"', "Android's own question", 30); shot('5-android')
         for _ in range(40):
