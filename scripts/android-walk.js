@@ -169,9 +169,10 @@ const parts = {
       await wait(500);
       await shot(`${way}-connections`);
       await js("(document.getElementById('conn-btn').click(), document.getElementById('settings-btn').click(), 0)");
-      await wait(1500);
+      await wait(3000);
       await shot(`${way}-settings`);
       shell('input keyevent BACK');
+      for (let i = 0; i < 20 && (await js("Boolean(document.querySelector('#overlay .modal-backdrop'))")); i += 1) await wait(250); // a busy emulator takes its time
       await wait(700);
       check(`${way}: the back button closes a window first`, (await js("!document.querySelector('#overlay .modal-backdrop') && document.body.dataset.area")) === 'robot');
     }
@@ -296,8 +297,8 @@ const parts = {
     await wait(1200);
     check('the header shows its robot', await js(`Boolean(${robot})`));
     await shot('remote-demo');
-    shell('input swipe 540 1900 540 700 300');
-    await wait(1200);
+    await scrollTo(text('껴안듯'));
+    await wait(600);
     await shot('remote-home-lower');
     for (const [name, open, inside] of [['lite', '관제 대시보드', '비상 정지'], ['joints', '슬라이더로', '비상 정지'], ['map', '탐사하며', '비상 정지'], ['grasp', '껴안듯', '비상 정지'], ['help', '도움말', '1'], ['settings', '리모컨 설정', '채널']]) {
       if (name === 'help') { shell('input swipe 540 1900 540 700 300'); await wait(1200); } // and from here on the list stays where it was
