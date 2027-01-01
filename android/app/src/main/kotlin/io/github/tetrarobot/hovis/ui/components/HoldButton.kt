@@ -61,7 +61,7 @@ fun HoldButton(
     val up by rememberUpdatedState(onUp)
     val scope = rememberCoroutineScope()
     val bg = if (pressed) Color.Black.copy(alpha = 0.08f).compositeOver(color) else color
-    val edge = if (color.luminance() > 0.9f) Color(0xFFCBD4E8) else Color.Black.copy(alpha = 0.28f).compositeOver(color)
+    val edge = if (color.luminance() > 0.9f) Color(0xFFC7D7D4) else Color.Black.copy(alpha = 0.28f).compositeOver(color)
     Box(
         modifier
             .padding(bottom = 4.dp)

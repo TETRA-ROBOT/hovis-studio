@@ -1,7 +1,7 @@
 // "관절 조절": shows any robot that has a definition file and moves its joints. Everything about the
 // robot (joints, limits, servos, poses, what is still unverified) comes from the file; there is no robot name here.
-// Without a connection only the picture moves. Connected, the green mark is where the robot says it
-// is, the blue handle where it should go.
+// Without a connection only the picture moves. Connected, the black mark is where the robot says it
+// is, the green handle where it should go.
 import { h, toast, confirmBox, forgetTyped, isModalOpen, takesSpace } from '../common/ui.js';
 import { t, language, errorText, onLanguage } from '../common/i18n.js';
 import { sound } from '../common/sound.js';

@@ -130,7 +130,7 @@ export class Viewer extends Stage3D {
   highlight(joint) {
     this.selected = joint;
     for (const n of this.nodes) {
-      for (const m of n.meshes) m.material.emissive?.setHex(joint >= 0 && n.joint === joint ? 0x2f4fbf : 0x000000);
+      for (const m of n.meshes) m.material.emissive?.setHex(joint >= 0 && n.joint === joint ? 0x007a68 : 0x000000);
     }
     this.invalidate();
   }
@@ -146,7 +146,7 @@ export class Viewer extends Stage3D {
     this.nodes.forEach((n, i) => {
       n.object.visible = !show || show.has(links[i]);
       for (const m of n.meshes) {
-        m.material.emissive?.setHex(glow.has(links[i]) ? 0x1d5fe0 : 0x000000);
+        m.material.emissive?.setHex(glow.has(links[i]) ? 0x009d85 : 0x000000);
         m.material.emissiveIntensity = glow.has(links[i]) ? 0.45 : 1;
       }
     });

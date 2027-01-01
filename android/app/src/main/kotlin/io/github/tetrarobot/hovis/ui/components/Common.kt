@@ -73,7 +73,7 @@ fun statusColor(state: LinkState): Color = when (state) {
     is LinkState.Connecting -> HovisColors.Orange
     is LinkState.Connected -> HovisColors.Green
     is LinkState.Failed -> HovisColors.Red
-    LinkState.Demo -> HovisColors.Purple
+    LinkState.Demo -> HovisColors.Demo
 }
 
 @Composable
@@ -172,7 +172,7 @@ fun packetStatusText(status: LogEntry.Status): String = when (status) {
 
 fun packetStatusColor(status: LogEntry.Status): Color = when (status) {
     LogEntry.Status.SENT -> HovisColors.Green
-    LogEntry.Status.DEMO -> HovisColors.Purple
+    LogEntry.Status.DEMO -> HovisColors.Demo
     LogEntry.Status.NOT_CONNECTED -> HovisColors.Grey
     LogEntry.Status.FAILED -> HovisColors.Red
     LogEntry.Status.RECEIVED -> HovisColors.Blue

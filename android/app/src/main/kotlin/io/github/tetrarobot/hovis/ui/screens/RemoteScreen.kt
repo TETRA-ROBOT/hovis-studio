@@ -61,9 +61,9 @@ fun RemoteScreen(link: RobotLink, prefs: Prefs) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val buttons = listOf(
-                    r.BUTTON_1 to HovisColors.Orange,
-                    r.BUTTON_2 to HovisColors.Green,
-                    r.BUTTON_3 to HovisColors.ButtonBlue,
+                    r.BUTTON_1 to HovisColors.Robot,
+                    r.BUTTON_2 to HovisColors.Yellow,
+                    r.BUTTON_3 to HovisColors.Gray,
                 )
                 buttons.forEachIndexed { i, (control, color) ->
                     Box(Modifier.weight(1f).widthIn(max = 150.dp).aspectRatio(1f)) {

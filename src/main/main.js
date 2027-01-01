@@ -52,7 +52,7 @@ function start() {
 /** @param {import('./host').Host} host */
 function createWindow(host) {
   const win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 1100, minHeight: 700, backgroundColor: '#f3f5fa', title: 'HOVIS Studio',
+    width: 1440, height: 900, minWidth: 1100, minHeight: 700, backgroundColor: '#f1f6f5', title: 'HOVIS Studio',
     icon: path.join(__dirname, '..', '..', 'build', 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

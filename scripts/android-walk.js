@@ -169,9 +169,10 @@ const parts = {
       await wait(500);
       await shot(`${way}-connections`);
       await js("(document.getElementById('conn-btn').click(), document.getElementById('settings-btn').click(), 0)");
-      await wait(1500);
+      await wait(3000);
       await shot(`${way}-settings`);
       shell('input keyevent BACK');
+      for (let i = 0; i < 20 && (await js("Boolean(document.querySelector('#overlay .modal-backdrop'))")); i += 1) await wait(250); // a busy emulator takes its time
       await wait(700);
       check(`${way}: the back button closes a window first`, (await js("!document.querySelector('#overlay .modal-backdrop') && document.body.dataset.area")) === 'robot');
     }
@@ -228,7 +229,10 @@ const parts = {
     await shot('phone-save');
     await tap("Android's window to save it", /resource-id="android:id\/button1"/);
     await wait(2500);
-    try { if (dump().includes('"android:id/button1"')) await tap('once more: it was still sliding in', /resource-id="android:id\/button1"/); } catch { /* it is closing */ }
+    try { // once more if it was still sliding in; whether it worked is what the next line tells
+      const at = /resource-id="android:id\/button1"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(dump());
+      if (at) shell(`input tap ${(Number(at[1]) + Number(at[3])) / 2} ${(Number(at[2]) + Number(at[4])) / 2}`);
+    } catch { /* it is closing */ }
     await until('it is saved', `${S}.motions[${S}.active].file && !${S}.motions[${S}.active].dirty`);
     const before = await js(`${S}.motions[${S}.active].motion.frames.length`);
     console.log(`     files: ${shell('ls -la /sdcard/Download /sdcard/Documents 2>/dev/null').replace(/\s+/g, ' ')}`);
@@ -261,6 +265,14 @@ const parts = {
       return false;
     };
     const back = async () => { shell('input keyevent BACK'); await wait(1200); };
+    // A swipe carries a list further on one run than on another, so this scrolls in small steps until the thing shows.
+    const scrollTo = async (pattern, from = 1700, to = 1100) => {
+      for (let i = 0; i < 8; i += 1) {
+        try { if (pattern.test(dump())) return; } catch { /* still moving */ }
+        shell(`input swipe 540 ${from} 540 ${to} 600`);
+        await wait(900);
+      }
+    };
     const robot = "document.querySelector('#conn-btn .dot-remote')";
     await js("([...document.querySelectorAll('#area-home button')].find((b) => b.textContent.includes('🕹️')).scrollIntoView({ block: 'center' }), 0)");
     await wait(600);
@@ -285,11 +297,12 @@ const parts = {
     await wait(1200);
     check('the header shows its robot', await js(`Boolean(${robot})`));
     await shot('remote-demo');
-    shell('input swipe 540 1900 540 700 300');
-    await wait(1200);
+    await scrollTo(text('껴안듯'));
+    await wait(600);
     await shot('remote-home-lower');
     for (const [name, open, inside] of [['lite', '관제 대시보드', '비상 정지'], ['joints', '슬라이더로', '비상 정지'], ['map', '탐사하며', '비상 정지'], ['grasp', '껴안듯', '비상 정지'], ['help', '도움말', '1'], ['settings', '리모컨 설정', '채널']]) {
       if (name === 'help') { shell('input swipe 540 1900 540 700 300'); await wait(1200); } // and from here on the list stays where it was
+      await scrollTo(text(open));
       if (!(await tap(`${name}: open`, text(open)))) continue;
       await see(`${name}: there`, inside);
       await wait(2000);
@@ -302,7 +315,7 @@ const parts = {
         shell('input swipe 540 1900 540 1100 600');
         await wait(800);
         await tap('the virtual robot explores', text('탐사 \\('));
-        shell('input swipe 540 900 540 1900 300');
+        await scrollTo(text('비상 정지'), 1100, 1900);
         await wait(45000);
         await shot('remote-map-explored');
         await tap('and stops', text('비상 정지'));

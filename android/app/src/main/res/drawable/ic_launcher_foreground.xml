@@ -5,26 +5,26 @@
     android:viewportWidth="108" android:viewportHeight="108">
     <group android:scaleX="0.15" android:scaleY="0.15" android:translateX="15.4" android:translateY="18">
         <!-- antenna -->
-        <path android:fillColor="#FF2B2D42" android:pathData="M248,90h16v66h-16z" />
-        <path android:fillColor="#FF38D0F0" android:strokeColor="#FF2B2D42" android:strokeWidth="11"
+        <path android:fillColor="#FF28302F" android:pathData="M248,90h16v66h-16z" />
+        <path android:fillColor="#FFF8B62D" android:strokeColor="#FF28302F" android:strokeWidth="11"
             android:pathData="M256,68m-23,0a23,23 0,1 1,46 0a23,23 0,1 1,-46 0" />
         <!-- ears -->
-        <path android:fillColor="#FF7C6CF0" android:strokeColor="#FF2B2D42" android:strokeWidth="9"
+        <path android:fillColor="#FF009D85" android:strokeColor="#FF28302F" android:strokeWidth="9"
             android:pathData="M76,235h20v100h-20a9,9 0,0 1,-9 -9v-82a9,9 0,0 1,9 -9z" />
-        <path android:fillColor="#FF7C6CF0" android:strokeColor="#FF2B2D42" android:strokeWidth="9"
+        <path android:fillColor="#FF009D85" android:strokeColor="#FF28302F" android:strokeWidth="9"
             android:pathData="M416,235h20a9,9 0,0 1,9 9v82a9,9 0,0 1,-9 9h-20z" />
         <!-- head -->
-        <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF2B2D42" android:strokeWidth="14"
+        <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF28302F" android:strokeWidth="14"
             android:pathData="M165,157h182a70,70 0,0 1,70 70v136a70,70 0,0 1,-70 70h-182a70,70 0,0 1,-70 -70v-136a70,70 0,0 1,70 -70z" />
         <!-- eyes -->
-        <path android:fillColor="#FF2B2D42" android:pathData="M202,261m-22,0a22,31 0,1 1,44 0a22,31 0,1 1,-44 0" />
-        <path android:fillColor="#FF2B2D42" android:pathData="M312,261m-22,0a22,31 0,1 1,44 0a22,31 0,1 1,-44 0" />
+        <path android:fillColor="#FF28302F" android:pathData="M202,261m-22,0a22,31 0,1 1,44 0a22,31 0,1 1,-44 0" />
+        <path android:fillColor="#FF28302F" android:pathData="M312,261m-22,0a22,31 0,1 1,44 0a22,31 0,1 1,-44 0" />
         <path android:fillColor="#FFFFFFFF" android:pathData="M197,248m-7,0a7,8 0,1 1,14 0a7,8 0,1 1,-14 0" />
         <path android:fillColor="#FFFFFFFF" android:pathData="M307,248m-7,0a7,8 0,1 1,14 0a7,8 0,1 1,-14 0" />
         <!-- cheeks -->
         <path android:fillColor="#FFFFB3BF" android:pathData="M150,326m-20,0a20,14 0,1 1,40 0a20,14 0,1 1,-40 0" />
         <path android:fillColor="#FFFFB3BF" android:pathData="M370,326m-20,0a20,14 0,1 1,40 0a20,14 0,1 1,-40 0" />
         <!-- smile -->
-        <path android:strokeColor="#FF2B2D42" android:strokeWidth="14" android:pathData="M206,348Q256,398 306,348" />
+        <path android:strokeColor="#FF28302F" android:strokeWidth="14" android:pathData="M206,348Q256,398 306,348" />
     </group>
 </vector>
