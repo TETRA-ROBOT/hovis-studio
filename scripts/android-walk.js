@@ -302,7 +302,7 @@ const parts = {
         shell('input swipe 540 1900 540 1100 600');
         await wait(800);
         await tap('the virtual robot explores', text('탐사 \\('));
-        shell('input swipe 540 900 540 1900 300');
+        for (let i = 0; i < 2; i += 1) { shell('input swipe 540 900 540 1900 300'); await wait(500); } // all the way up, where the stop button is
         await wait(45000);
         await shot('remote-map-explored');
         await tap('and stops', text('비상 정지'));
