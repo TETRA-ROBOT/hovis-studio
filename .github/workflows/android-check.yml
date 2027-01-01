@@ -7,7 +7,7 @@ concurrency:
   group: android-check-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test:
@@ -104,3 +104,45 @@ jobs:
         with:
           name: screenshots-${{ matrix.name }}
           path: screenshots
+
+  pc:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - {name: before, ref: main}
+          - {name: after, ref: ci-colors}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq; sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-color-emoji
+      - run: npm ci
+      - run: node scripts/walkthrough.js shots 1440x900 || WALK=play node scripts/shots.js shots scripts/walkthrough.js
+      - run: mkdir out; cd shots; for f in $(find . -name "*.png"); do cp "$f" "../out/pc-${{ matrix.name }}-$(basename $f)"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-pc-${{ matrix.name }}
+          path: out
+
+  pictures:
+    needs: [emulator, pc]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screenshots-*
+          path: pictures
+          merge-multiple: true
+      - run: |
+          cd pictures
+          git init -q -b android-screens
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Screenshots of ${{ github.sha }}"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q -f "https://github.com/$GITHUB_REPOSITORY" android-screens
+        env:
+          TOKEN: ${{ github.token }}
