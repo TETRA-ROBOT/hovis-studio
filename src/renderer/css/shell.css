@@ -13,7 +13,7 @@
   --robot: var(--hy-deep);
   --area: var(--play); /* the colour of the open area */
   --font: 'Pretendard', 'Segoe UI', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
-  color-scheme: light; accent-color: var(--hy-green);
+  color-scheme: light; accent-color: var(--hy-fill); /* lighter, Chromium draws the rest of a slider black */
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }

@@ -233,7 +233,7 @@
   .wheel-row { display: none; width: 100%; font-size: 22px; }
   .servo-card.wheel-mode .wheel-row { display: flex; }
   .servo-card.wheel-mode .quick-row { display: none; }
-  .wheel-slider { flex: 1; accent-color: var(--purple); height: 28px; }
+  .wheel-slider { flex: 1; accent-color: var(--hy-fill); height: 28px; }
   .toggle {
     width: 100%; min-height: 52px; border-radius: 18px; border: 3px solid var(--line); cursor: pointer;
     background: #fff6dd; font-size: 19px; font-weight: 800; color: #9a6b00; box-shadow: 0 4px 0 var(--line);
@@ -389,7 +389,7 @@
   .mini-needle { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
   .mini-hub { fill: var(--yellow); }
   .frame-time { display: flex; align-items: center; gap: 4px; font-size: 14px; }
-  .frame-time input { flex: 1; min-width: 0; accent-color: var(--purple); }
+  .frame-time input { flex: 1; min-width: 0; accent-color: var(--hy-fill); }
   .frame-seconds { width: 40px; text-align: right; font-weight: 800; }
   .frame-actions { display: flex; justify-content: space-between; }
   /* Always at the bottom edge: in a low window, too, the servos are in sight when Play or Stop is pressed. */
@@ -433,7 +433,7 @@
 
   /* ─── connect: every baud rate ────────────── */
   .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
-  .check input { width: 18px; height: 18px; accent-color: var(--purple); }
+  .check input { width: 18px; height: 18px; accent-color: var(--hy-fill); }
   .baud-group { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: #f5f9f9; align-items: flex-start; }
   .baud-label { font-size: 18px; }
   .friends.left { justify-content: flex-start; min-height: 0; }
