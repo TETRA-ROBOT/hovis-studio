@@ -1,7 +1,7 @@
 /* The first screen: six servos on one cable, from the first servo to a whole robot. */
 .home {
   overflow: auto;
-  background: linear-gradient(178deg, #e7f6f3 0%, #ebf7f5 62%, #f6fcfb 100%);
+  background: linear-gradient(178deg, #e6f5f1 0%, #f4faf8 62%, #fdfcf7 100%);
 
   .home-in { min-height: 100%; max-width: 1320px; margin: 0 auto; padding: 26px 34px 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 26px; }
 

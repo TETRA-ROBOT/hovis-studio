@@ -16,7 +16,7 @@ const arc = (from, to, r = R) => {
 };
 
 export const LED_CSS = {
-  off: '#9aa5c4', red: '#ff5d5d', yellow: '#ffc531', green: '#3ccf6e',
+  off: '#9fa0a0', red: '#ff5d5d', yellow: '#ffc531', green: '#3ccf6e',
   cyan: '#38d0f0', blue: '#4a7dff', pink: '#d36bff', white: '#c9d3ea',
 };
 

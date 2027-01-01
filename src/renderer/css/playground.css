@@ -142,7 +142,7 @@
   .toast-out { opacity: 0; transform: translateY(10px); transition: all 0.4s; }
 
   /* ─── dial ────────────────────────────────── */
-  .dial { --led: #9aa5c4; touch-action: none; cursor: grab; overflow: visible; }
+  .dial { --led: var(--hy-gray); touch-action: none; cursor: grab; overflow: visible; }
   .dial:active { cursor: grabbing; }
   .dial.disabled { cursor: default; opacity: 0.6; }
   .dial-track { fill: none; stroke: #ecf3f1; stroke-width: 16; stroke-linecap: round; }
@@ -162,7 +162,7 @@
   .mascot-tiny { --m: 0.3; }
   .mascot-antenna { position: absolute; left: 50%; top: 0; width: calc(6px * var(--m)); height: calc(26px * var(--m)); background: var(--ink); transform: translateX(-50%); border-radius: 3px; }
   .mascot-bulb {
-    --bulb: #8bccc0;
+    --bulb: var(--hy-yellow);
     position: absolute; top: calc(-12px * var(--m)); left: 50%; transform: translateX(-50%);
     width: calc(20px * var(--m)); height: calc(20px * var(--m)); border-radius: 50%;
     background: var(--bulb); border: calc(3px * var(--m)) solid var(--ink);
@@ -197,7 +197,7 @@
 
   /* ─── servo card ──────────────────────────── */
   .servo-card {
-    --led: #9aa5c4;
+    --led: var(--hy-gray);
     position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px;
     background: var(--card); border-radius: 28px; padding: 18px 18px 20px;
     border: 3px solid transparent; box-shadow: var(--shadow);
