@@ -149,7 +149,7 @@ private fun Body(text: String) {
 @Composable
 internal fun Step(n: Int, text: String) {
     Row(verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(28.dp).background(HovisColors.Blue, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).background(HovisColors.Robot, CircleShape), contentAlignment = Alignment.Center) {
             Text("$n", color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
         Spacer(Modifier.width(12.dp))

@@ -113,7 +113,7 @@ html.android {
     .home .home-step { padding: 4px 4px 8px; }
     /* the same cable as on the PC, one stretch of it behind each servo: three of them in a row */
     .home .home-steps li { position: relative; }
-    .home .home-steps li::before { content: ''; position: absolute; left: 0; right: 0; top: 51px; height: 3px; background: #d64545; box-shadow: 0 4px #cfd4df, 0 8px #3f4350; } /* not a gradient: many small ones bring the Android emulator down */
+    .home .home-steps li::before { content: ''; position: absolute; left: 0; right: 0; top: 51px; height: 3px; background: #d64545; box-shadow: 0 4px #cfd4df, 0 8px #3e4543; } /* not a gradient: many small ones bring the Android emulator down */
     .home .home-step { position: relative; }
     .home .servo-pic { width: 50px; height: 88px; }
     .home .home-step b { font-size: 14px; }

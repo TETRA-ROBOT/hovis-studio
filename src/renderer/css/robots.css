@@ -4,20 +4,20 @@
   .joints-stage { position: absolute; inset: 0; display: none; grid-template-rows: minmax(0, 1fr) auto; container-type: size; }
   .joints-stage > .viewer { position: relative; inset: auto; min-height: 0; overflow: hidden; }
   &[data-tab='joints'] {
-    --accent: #0a776b; --accent-soft: #dff3f0;
+    --accent: var(--hy-fill); --accent-soft: var(--hy-soft);
     .joints-stage { display: grid; }
     #viewer, #stage > .viewer-tools, #empty-robot, .timeline { display: none !important; }
     main { grid-template-columns: minmax(0, 1fr) 420px; }
   }
 
   .joints-stage .views { display: flex; gap: 6px; }
-  #joints-state { position: absolute; right: 12px; top: 12px; padding: 6px 13px; font-size: 13px; font-weight: 600; box-shadow: 0 1px 4px rgba(30, 42, 70, .08); }
+  #joints-state { position: absolute; right: 12px; top: 12px; padding: 6px 13px; font-size: 13px; font-weight: 600; box-shadow: 0 1px 4px rgba(32, 45, 43, 0.08); }
   #joints-state.off { background: #fff; }
 
   /* robots */
   .robot-shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .robot-card { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; align-items: center; align-content: center; text-align: left; padding: 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
-  .robot-card:hover { border-color: #b7c3da; }
+  .robot-card:hover { border-color: #b3c6c3; }
   .robot-card.active { border-color: var(--accent); background: var(--accent-soft); }
   .robot-card.broken { border-style: dashed; color: var(--muted); }
   .robot-card .robot-icon { grid-row: span 2; font-size: 27px; line-height: 1; }
@@ -27,7 +27,7 @@
   .robot-own { position: relative; display: grid; }
   .robot-own b { padding-right: 16px; } /* room for the × */
   .robot-own .x { position: absolute; top: 4px; right: 4px; border: 0; background: none; font-size: 17px; line-height: 1; color: var(--muted); padding: 3px 7px; border-radius: 7px; cursor: pointer; }
-  .robot-own .x:hover { background: #eef2f8; }
+  .robot-own .x:hover { background: #edf3f2; }
   .robot-summary { margin: 0; }
 
   /* connection and commands */
@@ -39,7 +39,7 @@
   .joints-live b { font-variant-numeric: tabular-nums; }
   .joint-commands { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; }
   .joint-commands .btn { padding: 9px 6px; font-weight: 600; }
-  .joint-commands .btn.is-on { background: var(--accent-soft); border-color: var(--accent); color: #075e54; }
+  .joint-commands .btn.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--hy-deep); }
   .joint-commands .btn.stop { font-size: 15px; font-weight: 700; }
   .relaxed-note { margin: 0; padding: 7px 10px; border-radius: 9px; background: #fff7e0; color: #7a5b00; }
   .row-label { flex: 0 0 48px; }
@@ -48,11 +48,11 @@
   /* joints */
   .legend { display: inline-flex; align-items: center; gap: 5px; font-weight: 400; font-size: 12px; color: var(--muted); }
   .legend i { display: inline-block; }
-  .legend .goal { width: 11px; height: 11px; border-radius: 50%; background: #3b82f6; }
-  .legend .now { width: 4px; height: 13px; border-radius: 2px; background: var(--accent); margin-left: 8px; }
+  .legend .goal { width: 11px; height: 11px; border-radius: 50%; background: var(--hy-green); }
+  .legend .now { width: 4px; height: 13px; border-radius: 2px; background: var(--ink); margin-left: 8px; }
   .joint-group h4 { margin: 6px 2px 2px; font-size: 12.5px; font-weight: 650; color: var(--muted); }
   .joint-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 58px 10px; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 9px; }
-  .joint-row:hover { background: #f6f8fc; }
+  .joint-row:hover { background: #f5f9f8; }
   .joint-row.selected { background: var(--accent-soft); }
   .joint-row.trouble .joint-name { color: var(--bad); font-weight: 650; }
   .joint-name { border: 0; background: none; padding: 5px 0; text-align: left; color: var(--ink); font-size: 13.5px; line-height: 1.25; word-break: keep-all; cursor: pointer; }
@@ -63,11 +63,11 @@
   /* The handle is the goal, the mark is where the joint is now. Both run from half a handle to half a handle. */
   .track { position: relative; display: block; height: 24px; }
   .track input[type=range] { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
-  .track input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #dfe5f0; }
-  .track input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; border: 2.5px solid #fff; background: #3b82f6; box-shadow: 0 1px 4px rgba(20, 40, 90, .35); }
+  .track input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #dde7e5; }
+  .track input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; border: 2.5px solid #fff; background: var(--hy-green); box-shadow: 0 1px 4px rgba(11, 49, 42, 0.35); }
   .track input:disabled { cursor: default; }
-  .track input:disabled::-webkit-slider-thumb { background: #aeb8cb; }
-  .track .mark { position: absolute; z-index: 1; top: 3px; left: calc(9px + (100% - 18px) * var(--at, .5)); width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+  .track input:disabled::-webkit-slider-thumb { background: #acbbb8; }
+  .track .mark { position: absolute; z-index: 1; top: 3px; left: calc(9px + (100% - 18px) * var(--at, .5)); width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--ink); pointer-events: none; }
 
   /* The chosen joint, under the picture. Always the same height, so the robot does not jump when a joint is picked. */
   .joints-detail { position: relative; box-sizing: border-box; height: 126px; overflow: auto; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 4px 30px; align-items: start; padding: 12px 40px 10px 18px; background: var(--card); border-top: 1px solid var(--line); font-size: 13px; }
@@ -75,14 +75,14 @@
   .joints-detail.empty-detail { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; padding-right: 18px; color: var(--muted); }
   .joints-detail.empty-detail p { margin: 0; font-size: 13.5px; }
   .joints-detail .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 19px; line-height: 1; color: var(--muted); padding: 3px 7px; border-radius: 7px; cursor: pointer; }
-  .joints-detail .x:hover { background: #eef2f8; }
+  .joints-detail .x:hover { background: #edf3f2; }
   .detail-joint { display: grid; justify-items: start; min-width: 132px; max-width: 190px; }
   .detail-joint b { font-size: 15.5px; word-break: keep-all; }
-  .detail-joint strong { font-size: 26px; line-height: 1.25; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .detail-joint code { margin-top: 4px; font-size: 11.5px; background: #eef2f8; color: var(--muted); padding: 1px 6px; border-radius: 5px; }
+  .detail-joint strong { font-size: 26px; line-height: 1.25; font-weight: 700; color: var(--hy-deep); font-variant-numeric: tabular-nums; }
+  .detail-joint code { margin-top: 4px; font-size: 11.5px; background: #edf3f2; color: var(--muted); padding: 1px 6px; border-radius: 5px; }
   .servo-list { border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .servo-list th { padding: 2px 14px 4px 0; text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-  .servo-list td { padding: 4px 14px 4px 0; border-top: 1px solid #e8ecf4; white-space: nowrap; }
+  .servo-list td { padding: 4px 14px 4px 0; border-top: 1px solid #e7edec; white-space: nowrap; }
   @container (max-width: 860px) {
     .joints-detail { height: 158px; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; }
     .detail-notes { grid-column: 1 / -1; }
@@ -101,9 +101,9 @@
 
 /* choosing a robot for a playground motion (in the shared dialog) */
 #overlay .bridge-robots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; max-height: 44vh; overflow-y: auto; }
-#overlay .bridge-robot { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 14px; border: 2px solid #dfe5f2; border-radius: 14px; background: #fff; font-size: 15px; cursor: pointer; }
-#overlay .bridge-robot span { font-size: 13px; color: #6b6f8a; }
-#overlay .bridge-robot.active { border-color: #7c6cf2; background: #efeaff; }
+#overlay .bridge-robot { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 14px; border: 2px solid #dce7e5; border-radius: 14px; background: #fff; font-size: 15px; cursor: pointer; }
+#overlay .bridge-robot span { font-size: 13px; color: #677371; }
+#overlay .bridge-robot.active { border-color: var(--hy-green); background: var(--hy-soft); }
 
 @media (max-width: 1180px) {
   .studio[data-tab='joints'] main { grid-template-columns: minmax(0, 1fr) 380px; }

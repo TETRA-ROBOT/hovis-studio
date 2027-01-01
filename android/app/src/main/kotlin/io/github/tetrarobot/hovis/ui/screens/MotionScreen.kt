@@ -113,7 +113,7 @@ fun MotionScreen(link: RobotLink, prefs: Prefs) {
                         onClick = { motion?.let { haptics.buzz(60); link.playMotion(it) } },
                         enabled = motion != null,
                         modifier = Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = HovisColors.Green),
+                        colors = ButtonDefaults.buttonColors(containerColor = HovisColors.Robot),
                     ) {
                         GlyphIcon(Glyph.PLAY, Color.White, size = 22.dp)
                         Spacer(Modifier.width(6.dp))
@@ -208,7 +208,7 @@ fun MotionScreen(link: RobotLink, prefs: Prefs) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CustomButtonView(b: CustomButton, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val color = if (b.kind == CustomButton.Kind.MOTION) HovisColors.Green else HovisColors.Orange
+    val color = if (b.kind == CustomButton.Kind.MOTION) HovisColors.Robot else HovisColors.Orange
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = color,

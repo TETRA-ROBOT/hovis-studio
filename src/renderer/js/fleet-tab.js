@@ -454,7 +454,7 @@ function fit() {
 function drawGrid(w, h) {
   const s = fleet.view.scale;
   const step = s > 40 ? 1 : s > 8 ? 5 : 10;
-  ctx.strokeStyle = '#d9e0ec';
+  ctx.strokeStyle = '#d7e2e0';
   ctx.lineWidth = 1;
   ctx.beginPath();
   const [x0, y1] = [fleet.view.cx - w / 2 / s, fleet.view.cy + h / 2 / s];
@@ -471,7 +471,7 @@ function drawGrid(w, h) {
   ctx.stroke();
   // origin cross
   const [ox, oy] = toScreen(0, 0, w, h);
-  ctx.strokeStyle = '#9aa6bd';
+  ctx.strokeStyle = '#97a9a6';
   ctx.beginPath();
   ctx.moveTo(ox - 8, oy); ctx.lineTo(ox + 8, oy);
   ctx.moveTo(ox, oy - 8); ctx.lineTo(ox, oy + 8);
@@ -515,7 +515,7 @@ function draw() {
     fleet.view.cy = Math.max(st.y - my, Math.min(st.y + my, fleet.view.cy));
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#eef2f8';
+  ctx.fillStyle = '#edf3f2';
   ctx.fillRect(0, 0, w, h);
   const m = fleet.map;
   if (m) {

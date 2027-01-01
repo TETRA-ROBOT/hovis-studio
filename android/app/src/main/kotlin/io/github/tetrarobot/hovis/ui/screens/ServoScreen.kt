@@ -421,7 +421,7 @@ private fun ServoTestCard(bus: ServoBus, servo: FoundServo, enabled: Boolean, sc
             Button(
                 onClick = { send(Herkulex.torque(id, Herkulex.TORQUE_ON), "TORQUE ON → $id") },
                 enabled = enabled, contentPadding = pad, modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = HovisColors.Green),
+                colors = ButtonDefaults.buttonColors(containerColor = HovisColors.Robot),
             ) { Text(stringResource(R.string.servo_torque_on), maxLines = 1) }
             Button(
                 onClick = { send(Herkulex.torque(id, Herkulex.TORQUE_BRAKE), "TORQUE BRAKE → $id") },

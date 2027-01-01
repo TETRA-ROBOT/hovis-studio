@@ -14,56 +14,59 @@ import androidx.compose.ui.unit.sp
 
 /** The colours of the Studio's page (src/renderer/css/shell.css and studio.css); the remote is a tab of its 🦾 robot area. */
 object HovisColors {
-    /** The robot area: its tabs, its buttons. */
-    val Robot = Color(0xFF0A776B)
+    /** Hyulim Green, darker so that white letters on it are easy to read (--hy-fill in shell.css). */
+    val Robot = Color(0xFF008470)
     /** 6 % and 18 % of it in white: the row of tabs and the line under it. */
     val RobotTint = Color(0xFFF0F7F6)
-    val RobotLine = Color(0xFFD3E7E4)
+    val RobotLine = Color(0xFFD1E7E3)
     val Card = Color(0xFFFFFFFF)
-    val Line = Color(0xFFDDE3EE)
-    val InkSoft = Color(0xFF626B86)
+    val Line = Color(0xFFDBE5E3)
+    val InkSoft = Color(0xFF606F6C)
 
     val Blue = Color(0xFF2563DD)
-    val BlueLight = Color(0xFFE5EDFF)
+    val RobotSoft = Color(0xFFE3F5F1)
     val Orange = Color(0xFFB45F06)
     val Green = Color(0xFF15803D)
     val ButtonBlue = Color(0xFF2563DD)
     val Red = Color(0xFFDC2626)
     /** The ink of every text. */
-    val Black = Color(0xFF232A42)
-    val Yellow = Color(0xFFF2B705)
+    val Black = Color(0xFF222D2B)
+    val Yellow = Color(0xFFF8B62D)
     val Purple = Color(0xFF6452E0)
+    /** Demo mode: a dark shade of Hyulim Yellow. */
+    val Demo = Color(0xFF7A5200)
+    val Gray = Color(0xFF6A6F6E)
     /** What lies behind the cards. */
-    val Page = Color(0xFFF3F5FA)
-    val PadBase = Color(0xFFE4E9F4)
+    val Page = Color(0xFFF1F6F5)
+    val PadBase = Color(0xFFE1EBE9)
     val PadKey = Color(0xFFFFFFFF)
-    val Grey = Color(0xFF7D86A0)
+    val Grey = Color(0xFF788A87)
 }
 
 private val scheme = lightColorScheme(
     primary = HovisColors.Robot,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD9EFEC),
-    onPrimaryContainer = Color(0xFF043B35),
+    primaryContainer = Color(0xFFDDF2ED),
+    onPrimaryContainer = Color(0xFF003D34),
     secondary = HovisColors.Robot,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD9EFEC),
-    onSecondaryContainer = Color(0xFF043B35),
-    tertiary = HovisColors.Purple,
+    secondaryContainer = Color(0xFFDDF2ED),
+    onSecondaryContainer = Color(0xFF003D34),
+    tertiary = HovisColors.Demo,
     onTertiary = Color.White,
     background = HovisColors.Page,
     onBackground = HovisColors.Black,
     surface = HovisColors.Page,
     onSurface = HovisColors.Black,
-    surfaceVariant = Color(0xFFE9EDF5),
+    surfaceVariant = Color(0xFFE8EEED),
     onSurfaceVariant = HovisColors.InkSoft,
-    outline = Color(0xFFB9C1D3),
+    outline = Color(0xFFB6C4C1),
     outlineVariant = HovisColors.Line,
     surfaceContainerLowest = HovisColors.Card,
     surfaceContainerLow = HovisColors.Card,
     surfaceContainer = HovisColors.Card,
     surfaceContainerHigh = HovisColors.Card,
-    surfaceContainerHighest = Color(0xFFE9EDF5),
+    surfaceContainerHighest = Color(0xFFE8EEED),
     error = HovisColors.Red,
 )
 

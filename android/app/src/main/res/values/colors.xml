@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- the page of the Studio, and Bori on its sign (../../../../../build/icon.png) -->
-    <color name="hovis_background">#FFF3F5FA</color>
-    <color name="hovis_icon_bg">#FFE8F5FF</color>
+    <color name="hovis_background">#FFF1F6F5</color>
+    <color name="hovis_icon_bg">#FFE3F5F1</color>
 </resources>

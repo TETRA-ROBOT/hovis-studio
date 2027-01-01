@@ -16,8 +16,8 @@ const SERVO_SIZE = {
 };
 const servoSize = (model) => SERVO_SIZE[/DRS-?(0[46])/.exec(String(model))?.[1] ?? '01'];
 
-const ACCENT = 0x0c8577;
-const GHOST = 0x3b82f6;
+const ACCENT = 0x009d85;
+const GHOST = 0x009d85;
 const LIMIT = 0xe8590c;
 
 const standard = (color, roughness = 0.62) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness, metalness: 0.04 });
