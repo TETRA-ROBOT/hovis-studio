@@ -47,7 +47,7 @@ else:
     down('설정"'); tap('설정"', 'settings'); tap('3 · 0x64', 'channel 3'); shot('2-channel'); back()
     for _ in range(6): shell('input swipe 540 900 540 1900 300')
     tap('[^"가-힣]*체험 모드"', 'demo mode'); down('[^"]*탐사하며'); tap('[^"]*탐사하며', 'the map'); down('탐사 \\('); tap('탐사 \\(', 'explores'); time.sleep(40)
-    shell('input swipe 540 900 540 1900 300'); shell('input swipe 540 900 540 1900 300'); time.sleep(1); shot('3-map'); tap('비상 정지', 'stop'); back(); time.sleep(3); back(); time.sleep(2)
+    shell('input swipe 540 900 540 1900 300'); shell('input swipe 540 900 540 1900 300'); time.sleep(1); shot('3-map'); tap('비상 정지', 'stop'); down('지도 저장'); tap('지도 저장', 'saves the map'); back(); time.sleep(3); back(); time.sleep(2)
     shell('input keyevent HOME'); time.sleep(3)
     before = data(); print(before); say('lite_map.bin' in before, 'a map is kept'); say('"3"' in before, 'channel 3 is kept')
     if WAY == 'file':
@@ -55,7 +55,12 @@ else:
     else:
         shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow'); shell(f'am force-stop {APP}'); start()
         if not find('새 버전 v?0.6.1', 8):
-            down('설정"'); tap('설정"', 'settings'); down('지금 확인'); tap('지금 확인', 'check now'); see('새 버전 v?0.6.1', 'a new version', 30)
+            down('설정"'); tap('설정"', 'settings'); down('지금 확인'); 
+            for k in range(3): # the emulators share their address, and GitHub answers only so many asks an hour
+                tap('지금 확인', 'check now')
+                if find('새 버전 v?0.6.1', 15): break
+                print(k, [m for n in nodes() for m in re.findall(r'text="([^"]+)"', n)][:6]); tap('닫기', 'close'); time.sleep(20)
+            if not see('새 버전 v?0.6.1', 'a new version', 2): sys.exit(1)
         tap('받아서 설치', 'download'); see('[^"]*받았어요', 'downloaded', 90); shot('4-downloaded'); tap('설치"', 'install')
         tap('(Update|업데이트|Install|설치)"', "Android's own question", 30); shot('5-android')
         for _ in range(40):
