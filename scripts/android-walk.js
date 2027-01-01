@@ -261,6 +261,14 @@ const parts = {
       return false;
     };
     const back = async () => { shell('input keyevent BACK'); await wait(1200); };
+    // A swipe carries a list further on one run than on another, so this scrolls in small steps until the thing shows.
+    const scrollTo = async (pattern, from = 1700, to = 1100) => {
+      for (let i = 0; i < 8; i += 1) {
+        try { if (pattern.test(dump())) return; } catch { /* still moving */ }
+        shell(`input swipe 540 ${from} 540 ${to} 600`);
+        await wait(900);
+      }
+    };
     const robot = "document.querySelector('#conn-btn .dot-remote')";
     await js("([...document.querySelectorAll('#area-home button')].find((b) => b.textContent.includes('🕹️')).scrollIntoView({ block: 'center' }), 0)");
     await wait(600);
@@ -290,6 +298,7 @@ const parts = {
     await shot('remote-home-lower');
     for (const [name, open, inside] of [['lite', '관제 대시보드', '비상 정지'], ['joints', '슬라이더로', '비상 정지'], ['map', '탐사하며', '비상 정지'], ['grasp', '껴안듯', '비상 정지'], ['help', '도움말', '1'], ['settings', '리모컨 설정', '채널']]) {
       if (name === 'help') { shell('input swipe 540 1900 540 700 300'); await wait(1200); } // and from here on the list stays where it was
+      await scrollTo(text(open));
       if (!(await tap(`${name}: open`, text(open)))) continue;
       await see(`${name}: there`, inside);
       await wait(2000);
@@ -302,7 +311,7 @@ const parts = {
         shell('input swipe 540 1900 540 1100 600');
         await wait(800);
         await tap('the virtual robot explores', text('탐사 \\('));
-        for (let i = 0; i < 2; i += 1) { shell('input swipe 540 900 540 1900 300'); await wait(500); } // all the way up, where the stop button is
+        await scrollTo(text('비상 정지'), 1100, 1900);
         await wait(45000);
         await shot('remote-map-explored');
         await tap('and stops', text('비상 정지'));
