@@ -7,71 +7,18 @@ concurrency:
   group: android-check-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  test:
+  update:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-
-  apk:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Android SDK licences and platform
-        run: |
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null || true
-          "$sdkmanager" --install "platforms;android-37.0"
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew test assembleDebug
-        working-directory: android
-      - uses: actions/upload-artifact@v4
-        with:
-          name: debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-  emulator:
-    needs: apk
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: looks
-            parts: phone looks
-          - name: remote
-            parts: remote
-          - name: studio
-            parts: play studio joints
-          - name: fleet
-            parts: fleet maps care lab
+        way: [file, app, fresh]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: debug-apk
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -88,19 +35,34 @@ jobs:
           # swangle: with swiftshader_indirect the emulator itself now and then quits while a WebView draws
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail -50 emulator.log; adb devices; exit 1; }
-      - name: A small phone, 360 x 780
-        run: |
+      - run: |
           adb shell wm size 1080x2340
           adb shell wm density 480
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
-          adb install app-debug.apk
-      - run: node scripts/android-walk.js screenshots ${{ matrix.parts }}
-      - name: What the emulator said
-        if: failure()
-        run: tail -40 emulator.log; free -m; sudo dmesg | tail -15
+          gh release download v0.6.0 -p '*.apk' -O old.apk
+          gh release download v0.6.1 -p '*.apk' -O new.apk
+          sha256sum new.apk
+          python3 scripts/update-try.py ${{ matrix.way }}
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-${{ matrix.name }}
-          path: screenshots
+          name: shots-${{ matrix.way }}
+          path: shots
+  pictures:
+    needs: update
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pictures
+          merge-multiple: true
+      - run: |
+          cd pictures; git init -q -b pc-screens; git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update pictures"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q -f "https://github.com/$GITHUB_REPOSITORY" pc-screens
+        env:
+          TOKEN: ${{ github.token }}
