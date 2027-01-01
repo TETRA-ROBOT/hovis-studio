@@ -40,9 +40,19 @@ URL = 'https://api.github.com/repos/TETRA-ROBOT/hovis-studio/releases/latest'
 def rate(): print('GitHub, asked without a name:', re.findall(r'(?i)(HTTP/\S+ \d+|x-ratelimit-(?:limit|remaining): \d+)', subprocess.run(['curl', '-sSI', URL], capture_output=True, text=True).stdout), flush=True)
 print(sh('install', 'old.apk')); shell(f'cmd locale set-app-locales {APP} --locales ko-KR'); shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow')
 
-print('curl in the phone:', shell('which curl').strip())
-APK = 'https://github.com/TETRA-ROBOT/hovis-studio/releases/download/v0.6.1/HOVIS.Studio-Android-0.6.1.apk'
-for k in range(12): # the phone's own curl, nothing of the app: does the emulator's network hold?
-    for name, u in (('api', URL), ('apk', APK)):
-        r = shell(f"curl -sSL --connect-timeout 15 -m 40 -o /dev/null -w '%{{http_code}} %{{size_download}} bytes %{{time_total}} s' {u} 2>&1").strip().replace('\n', ' | ')
-        print('NET ' + WAY, k, name, r, flush=True)
+
+start(); first = bool(find('새 버전 v?0.6.1', 20)); print('NET', WAY, 'by itself', first, flush=True)
+if first: tap('나중에', 'later')
+down('설정"'); tap('설정"', 'settings'); down('지금 확인')
+t0 = time.time(); k = 0
+while time.time() - t0 < 200:
+    k += 1; sh('logcat', '-c'); tap('지금 확인', 'check now', 8)
+    f = find('(새 버전 v?0.6.1|업데이트하지 못했어요)', 35); step = 'check'; good = bool(f) and '새 버전' in f[0]
+    if good:
+        tap('받아서 설치', 'download', 5); f = find('([^"]*받았어요|업데이트하지 못했어요)', 60); step = 'download'; good = bool(f) and '받았어요' in f[0]
+    host = subprocess.run(['curl', '-sSI', '-m', '10', '-o', '/dev/null', '-w', '%{http_code}', URL], capture_output=True, text=True).stdout
+    print('NET', WAY, k, step, 'good' if good else 'BAD', 'runner', host, flush=True)
+    if not good:
+        log = [l for l in sh('logcat', '-d').splitlines() if re.search(r'(?i)NetworkMonitor|ConnectivityService|PROBE|Wifi.*(disconnect|lost|roam)|radio|DnsResolver|resolv', l)]
+        for l in log[-12:]: print('NET', WAY, k, 'log', l[:230])
+    tap('(나중에|닫기)"', 'close', 5)
