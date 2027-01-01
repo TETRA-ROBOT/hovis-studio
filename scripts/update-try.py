@@ -46,7 +46,7 @@ else:
     if offer: tap('나중에', 'later')
     down('설정"'); tap('설정"', 'settings'); tap('3 · 0x64', 'channel 3'); shot('2-channel'); back()
     for _ in range(6): shell('input swipe 540 900 540 1900 300')
-    tap('[^"]*체험 모드', 'demo mode'); down('[^"]*탐사하며'); tap('[^"]*탐사하며', 'the map'); down('탐사 \\('); tap('탐사 \\(', 'explores'); time.sleep(40)
+    tap('[^"가-힣]*체험 모드"', 'demo mode'); down('[^"]*탐사하며'); tap('[^"]*탐사하며', 'the map'); down('탐사 \\('); tap('탐사 \\(', 'explores'); time.sleep(40)
     shell('input swipe 540 900 540 1900 300'); shell('input swipe 540 900 540 1900 300'); time.sleep(1); shot('3-map'); tap('비상 정지', 'stop'); back(); time.sleep(3); back(); time.sleep(2)
     shell('input keyevent HOME'); time.sleep(3)
     before = data(); print(before); say('lite_map.bin' in before, 'a map is kept'); say('"3"' in before, 'channel 3 is kept')
