@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: [file, app]
+        way: [a, b, c]
     steps:
       - uses: actions/checkout@v4
       - name: Start the emulator
